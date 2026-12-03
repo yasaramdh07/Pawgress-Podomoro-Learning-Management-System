@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'weekly_goal_minutes' => 300,
+
     'seed' => [
         'owner' => [
             'username' => env('SEED_OWNER_USERNAME'),

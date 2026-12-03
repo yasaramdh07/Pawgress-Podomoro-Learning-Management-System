@@ -483,6 +483,11 @@ svg {
   border: var(--bw) solid var(--ink);
 }
 
+.px-dialog__avatar--lg {
+  background: transparent;
+  border-color: transparent;
+}
+
 .px-dialog__avatar img {
   width: 100%;
   height: 100%;
@@ -1069,6 +1074,104 @@ svg {
     padding-bottom: var(--s3);
     border-bottom: var(--bw) solid var(--ink);
   }
+}
+
+/* Beranda */
+.px-dash-greeting {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  padding: var(--s3) var(--s4);
+  background: var(--panel);
+  border: var(--bw) solid var(--ink);
+  box-shadow: var(--shadow);
+}
+
+.px-dash-greeting__user {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  min-width: 0;
+}
+
+.px-dash-greeting__avatar {
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  background: var(--bg-deep);
+  border: var(--bw) solid var(--ink);
+  overflow: hidden;
+}
+
+.px-dash-greeting__avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  image-rendering: pixelated;
+}
+
+.px-dash-greeting__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s3);
+}
+
+.px-dash-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.px-dash-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  padding: var(--s2) 0;
+  border-bottom: 2px solid var(--panel-2);
+}
+
+.px-dash-row:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.px-dash-row:first-child {
+  padding-top: 0;
+}
+
+.px-dash-partner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--s3);
+}
+
+.px-dash-partner__info {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  min-width: 0;
+}
+
+.px-dash-partner__avatar {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  background: var(--bg-deep);
+  border: var(--bw) solid var(--ink);
+  overflow: hidden;
+}
+
+.px-dash-partner__avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  image-rendering: pixelated;
 }
 
 /* Reduced motion */

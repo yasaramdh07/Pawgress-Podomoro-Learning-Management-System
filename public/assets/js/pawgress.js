@@ -20,6 +20,7 @@
       }
 
       const fullText = textEl.textContent.trim();
+      textEl.dataset.pxFullText = fullText;
       textEl.textContent = '';
       let index = 0;
       let timer = null;
@@ -47,7 +48,17 @@
         }
       }, 30);
 
+      dialog._pxFinishTyping = finish;
       dialog.addEventListener('click', finish, { once: true });
+    });
+  }
+
+  function resetDialogsBeforeCache() {
+    document.querySelectorAll('[data-px-dialog]').forEach((dialog) => {
+      if (typeof dialog._pxFinishTyping === 'function') {
+        dialog._pxFinishTyping();
+      }
+      delete dialog.dataset.pxInit;
     });
   }
 
@@ -221,4 +232,5 @@
 
   document.addEventListener('DOMContentLoaded', boot);
   document.addEventListener('turbo:load', boot);
+  document.addEventListener('turbo:before-cache', resetDialogsBeforeCache);
 })();

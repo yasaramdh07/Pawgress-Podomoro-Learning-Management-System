@@ -1,0 +1,162 @@
+<x-layouts.app title="Hari ini">
+    <div class="d-flex flex-column gap-4">
+        {{-- Sapaan & aksi utama --}}
+        <section class="px-dash-greeting" aria-label="Sapaan pengguna">
+            <div class="px-dash-greeting__user">
+                <div class="px-dash-greeting__avatar">
+                    <img
+                        src="{{ $dashboard['greeting']['avatar_url'] }}"
+                        alt="Foto profil {{ $dashboard['greeting']['name'] }}"
+                        width="48"
+                        height="48"
+                    >
+                </div>
+                <div class="d-flex flex-column">
+                    <strong>Halo, {{ $dashboard['greeting']['first_name'] }}!</strong>
+                    <span class="px-caption">{{ $dashboard['greeting']['date_label'] }}</span>
+                </div>
+            </div>
+
+            <div class="px-dash-greeting__actions">
+                <x-px.badge variant="new" icon="flame">
+                    {{ $dashboard['streak']['current'] }} hari
+                </x-px.badge>
+
+                <x-px.button :href="route('timer.index')" icon="play">
+                    Mulai fokus
+                </x-px.button>
+            </div>
+        </section>
+
+        {{-- Dialog Wabul --}}
+        <x-px.dialog
+            name="Wabul"
+            :mood="$dashboard['wabul']['mood']"
+            :avatarSize="96"
+            :float="true"
+            :type="$dashboard['wabul']['should_type']"
+            :showNext="true"
+        >
+            {{ $dashboard['wabul']['message'] }}
+        </x-px.dialog>
+
+        {{-- Dua kolom di desktop, satu kolom di HP --}}
+        <div class="row g-4">
+            <div class="col-12 col-lg-7 d-flex flex-column gap-4">
+                <x-px.card title="Tugas hari ini">
+                    <x-slot:header>
+                        <x-px.button :href="route('tasks.index')" variant="lav" icon="plus" aria-label="Kelola tugas">
+                            Kelola
+                        </x-px.button>
+                    </x-slot:header>
+
+                    @if (empty($dashboard['tasks_today']))
+                        <div class="px-empty py-3">
+                            <p class="px-prose m-0">Belum ada tugas hari ini. Tambah satu biar Wabul ada kerjaan.</p>
+                            <x-px.button :href="route('tasks.index')" variant="ghost" icon="plus">
+                                Tambah tugas
+                            </x-px.button>
+                        </div>
+                    @else
+                        <ul class="px-dash-list">
+                            @foreach ($dashboard['tasks_today'] as $task)
+                                <li class="px-dash-row">
+                                    <span>{{ $task['title'] }}</span>
+                                    <x-px.badge :variant="$task['badge_variant'] ?? 'info'">
+                                        {{ $task['priority_label'] ?? '' }}
+                                    </x-px.badge>
+                                </li>
+                            @endforeach
+                        </ul>
+                    @endif
+                </x-px.card>
+
+                <x-px.card title="Jadwal hari ini">
+                    @if (empty($dashboard['schedules_today']))
+                        <div class="px-empty py-3">
+                            <p class="px-prose m-0">Belum ada jadwal atau agenda hari ini.</p>
+                            <x-px.button :href="route('schedules.index')" variant="ghost" icon="calendar">
+                                Lihat jadwal
+                            </x-px.button>
+                        </div>
+                    @else
+                        <ul class="px-dash-list">
+                            @foreach ($dashboard['schedules_today'] as $item)
+                                <li class="px-dash-row">
+                                    <span class="px-caption">{{ $item['time'] }}</span>
+                                    <span>{{ $item['title'] }}</span>
+                                </li>
+                            @endforeach
+                        </ul>
+                    @endif
+                </x-px.card>
+            </div>
+
+            <div class="col-12 col-lg-5 d-flex flex-column gap-4">
+                <x-px.card title="Minggu ini">
+                    <div class="d-flex flex-column gap-3">
+                        <x-px.progress
+                            :value="$dashboard['weekly']['progress_percent']"
+                            variant="mint"
+                            label="Fokus minggu ini"
+                        />
+
+                        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                            <strong>{{ $dashboard['weekly']['focus_minutes'] }}m fokus</strong>
+                            <span class="px-caption">Target {{ $dashboard['weekly']['target_minutes'] }}m</span>
+                        </div>
+
+                        @if ($dashboard['weekly']['focus_minutes'] === 0)
+                            <p class="px-caption m-0">
+                                Belum ada sesi minggu ini. Satu sesi fokus langsung mengisi bar ini.
+                            </p>
+                        @endif
+                    </div>
+                </x-px.card>
+
+                <x-px.card title="Pasangan">
+                    @if ($dashboard['partner'])
+                        <div class="d-flex flex-column gap-3">
+                            <div class="px-dash-partner">
+                                <div class="px-dash-partner__info">
+                                    <div class="px-dash-partner__avatar">
+                                        <img
+                                            src="{{ $dashboard['partner']['avatar_url'] }}"
+                                            alt="Avatar {{ $dashboard['partner']['name'] }}"
+                                            width="40"
+                                            height="40"
+                                        >
+                                    </div>
+                                    <div class="d-flex flex-column">
+                                        <strong>{{ $dashboard['partner']['name'] }}</strong>
+                                        <span class="px-caption">&#64;{{ $dashboard['partner']['username'] }}</span>
+                                    </div>
+                                </div>
+
+                                <div class="d-flex align-items-center gap-2">
+                                    <x-px.badge variant="new" icon="flame">
+                                        {{ $dashboard['partner']['streak'] }} hari
+                                    </x-px.badge>
+                                    <span class="px-caption">{{ $dashboard['partner']['weekly_minutes'] }}m</span>
+                                </div>
+                            </div>
+
+                            <div>
+                                <x-px.button :href="route('progress.index')" variant="ghost" icon="chart">
+                                    Progres berdua
+                                </x-px.button>
+                            </div>
+                        </div>
+                    @else
+                        <div class="px-empty py-3">
+                            <p class="px-prose m-0">Belum ada akun pasangan yang terdaftar.</p>
+                            <x-px.button :href="route('progress.index')" variant="ghost" icon="chart">
+                                Progres berdua
+                            </x-px.button>
+                        </div>
+                    @endif
+                </x-px.card>
+            </div>
+        </div>
+    </div>
+</x-layouts.app>

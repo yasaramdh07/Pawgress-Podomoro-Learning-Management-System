@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Auth\ForcePasswordController;
 use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Middleware\EnsurePasswordChanged;
 use Illuminate\Support\Facades\Route;
@@ -18,11 +19,7 @@ Route::middleware('auth')->group(function () {
 });
 
 Route::middleware(['auth', EnsurePasswordChanged::class])->group(function () {
-    Route::view('/', 'pages.empty', [
-        'title' => 'Hari ini',
-        'mood' => 'happy',
-        'message' => 'Selamat datang di Pawgress! Ruang belajar berdua sudah siap.',
-    ])->name('home');
+    Route::get('/', DashboardController::class)->name('home');
 
     Route::view('/tasks', 'pages.empty', [
         'title' => 'Tugas',

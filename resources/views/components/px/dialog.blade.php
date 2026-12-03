@@ -2,9 +2,15 @@
     'name' => 'Wabul',
     'avatar' => null,
     'mood' => 'happy',
+    'avatarSize' => 48,
+    'float' => false,
     'type' => false,
     'showNext' => false,
 ])
+
+@php
+    $size = (int) $avatarSize;
+@endphp
 
 <div
     {{ $attributes->class(['px-dialog']) }}
@@ -13,11 +19,14 @@
 >
     <span class="px-dialog__name">{{ $name }}</span>
 
-    <div class="px-dialog__avatar">
+    <div
+        class="px-dialog__avatar {{ $size >= 96 ? 'px-dialog__avatar--lg' : '' }}"
+        style="width: {{ $size }}px; height: {{ $size }}px;"
+    >
         @if ($avatar)
-            <img src="{{ $avatar }}" alt="{{ $name }}" width="48" height="48">
+            <img src="{{ $avatar }}" alt="{{ $name }}" width="{{ $size }}" height="{{ $size }}">
         @else
-            <x-px.wabul :mood="$mood" :size="48" />
+            <x-px.wabul :mood="$mood" :size="$size" :float="$float" />
         @endif
     </div>
 
