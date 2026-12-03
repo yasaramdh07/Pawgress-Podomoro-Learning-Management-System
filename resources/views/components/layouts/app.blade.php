@@ -1,0 +1,166 @@
+@props([
+    'title' => 'Beranda',
+    'unreadMessages' => 0,
+])
+
+@php
+    $navPrimary = [
+        ['label' => 'Beranda', 'route' => 'home', 'icon' => 'home', 'badge' => 0],
+        ['label' => 'Tugas', 'route' => 'tasks.index', 'icon' => 'checklist', 'badge' => 0],
+        ['label' => 'Timer', 'route' => 'timer.index', 'icon' => 'clock', 'badge' => 0],
+        ['label' => 'Progres', 'route' => 'progress.index', 'icon' => 'chart', 'badge' => 0],
+        ['label' => 'Pesan', 'route' => 'messages.index', 'icon' => 'mail', 'badge' => (int) $unreadMessages],
+    ];
+
+    $navSecondary = [
+        ['label' => 'Jadwal & Agenda', 'route' => 'schedules.index', 'icon' => 'calendar'],
+        ['label' => 'Catatan Belajar', 'route' => 'notes.index', 'icon' => 'note'],
+        ['label' => 'Profil', 'route' => 'profile.index', 'icon' => 'user'],
+    ];
+
+    $desktopNav = [
+        ['label' => 'Beranda', 'route' => 'home', 'icon' => 'home', 'badge' => 0],
+        ['label' => 'Tugas', 'route' => 'tasks.index', 'icon' => 'checklist', 'badge' => 0],
+        ['label' => 'Jadwal & Agenda', 'route' => 'schedules.index', 'icon' => 'calendar', 'badge' => 0],
+        ['label' => 'Timer Fokus', 'route' => 'timer.index', 'icon' => 'clock', 'badge' => 0],
+        ['label' => 'Catatan Belajar', 'route' => 'notes.index', 'icon' => 'note', 'badge' => 0],
+        ['label' => 'Progres Berdua', 'route' => 'progress.index', 'icon' => 'chart', 'badge' => 0],
+        ['label' => 'Pesan', 'route' => 'messages.index', 'icon' => 'mail', 'badge' => (int) $unreadMessages],
+        ['label' => 'Profil', 'route' => 'profile.index', 'icon' => 'user', 'badge' => 0],
+    ];
+
+    $isSecondaryActive = collect($navSecondary)->contains(fn ($item) => request()->routeIs($item['route']))
+        || (app()->isLocal() && request()->routeIs('styleguide*'));
+@endphp
+
+<!DOCTYPE html>
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<head>
+    @include('layouts.partials.head', ['title' => $title])
+</head>
+<body>
+    <div class="px-shell">
+        <aside class="px-sidebar" aria-label="Navigasi utama">
+            <a href="{{ route('home') }}" class="px-sidebar__brand">
+                <img src="/assets/brand/logo-pawgress.svg" alt="Pawgress" class="px-sidebar__logo">
+            </a>
+
+            <nav class="px-sidebar__nav">
+                @foreach ($desktopNav as $item)
+                    @php $active = request()->routeIs($item['route']); @endphp
+                    <a
+                        href="{{ route($item['route']) }}"
+                        class="px-sidebar__link {{ $active ? 'is-active' : '' }}"
+                        @if ($active) aria-current="page" @endif
+                    >
+                        <span class="px-sidebar__link-main">
+                            <x-px.icon :name="$item['icon']" :size="16" />
+                            <span>{{ $item['label'] }}</span>
+                        </span>
+                        @if ($item['badge'] > 0)
+                            <span class="px-sidebar__count">{{ $item['badge'] }}</span>
+                        @endif
+                    </a>
+                @endforeach
+
+                @if (app()->isLocal())
+                    @php $styleguideActive = request()->routeIs('styleguide*'); @endphp
+                    <a
+                        href="{{ route('styleguide') }}"
+                        class="px-sidebar__link {{ $styleguideActive ? 'is-active' : '' }}"
+                        @if ($styleguideActive) aria-current="page" @endif
+                    >
+                        <span class="px-sidebar__link-main">
+                            <x-px.icon name="star" :size="16" />
+                            <span>Styleguide</span>
+                        </span>
+                    </a>
+                @endif
+            </nav>
+        </aside>
+
+        <header class="px-mobile-header">
+            <a href="{{ route('home') }}" class="px-mobile-header__brand">
+                <img src="/assets/brand/logo-icon.svg" alt="Pawgress" class="px-mobile-header__logo">
+                <span class="px-mobile-header__title">{{ $title }}</span>
+            </a>
+
+            <a href="{{ route('profile.index') }}" class="px-avatar-link" aria-label="Profil pengguna">
+                <img src="/assets/brand/logo-icon.svg" alt="Avatar">
+            </a>
+        </header>
+
+        <main class="px-main">
+            <div class="px-content">
+                <header class="px-desktop-header">
+                    <h1 class="px-page-title">{{ $title }}</h1>
+
+                    <a href="{{ route('profile.index') }}" class="px-avatar-link" aria-label="Profil pengguna">
+                        <img src="/assets/brand/logo-icon.svg" alt="Avatar">
+                    </a>
+                </header>
+
+                {{ $slot }}
+            </div>
+        </main>
+    </div>
+
+    <div id="px-more-menu" class="px-more-menu" hidden aria-label="Menu lainnya">
+        @foreach ($navSecondary as $item)
+            @php $active = request()->routeIs($item['route']); @endphp
+            <a
+                href="{{ route($item['route']) }}"
+                class="px-more-menu__link {{ $active ? 'is-active' : '' }}"
+                @if ($active) aria-current="page" @endif
+            >
+                <x-px.icon :name="$item['icon']" :size="16" />
+                <span>{{ $item['label'] }}</span>
+            </a>
+        @endforeach
+
+        @if (app()->isLocal())
+            <a
+                href="{{ route('styleguide') }}"
+                class="px-more-menu__link {{ request()->routeIs('styleguide*') ? 'is-active' : '' }}"
+            >
+                <x-px.icon name="star" :size="16" />
+                <span>Styleguide (Local)</span>
+            </a>
+        @endif
+    </div>
+
+    <nav class="px-bottom-nav" aria-label="Navigasi bawah">
+        @foreach ($navPrimary as $item)
+            @php $active = request()->routeIs($item['route']); @endphp
+            <a
+                href="{{ route($item['route']) }}"
+                class="px-bottom-nav__item {{ $active ? 'is-active' : '' }}"
+                @if ($active) aria-current="page" @endif
+            >
+                <x-px.icon :name="$item['icon']" :size="16" />
+                <span>{{ $item['label'] }}</span>
+                @if ($item['badge'] > 0)
+                    <span class="px-bottom-nav__badge">{{ $item['badge'] }}</span>
+                @endif
+            </a>
+        @endforeach
+
+        <button
+            type="button"
+            class="px-bottom-nav__item {{ $isSecondaryActive ? 'is-active' : '' }}"
+            data-px-more-toggle
+            aria-expanded="false"
+            aria-controls="px-more-menu"
+        >
+            <x-px.icon name="dots" :size="16" />
+            <span>Lainnya</span>
+        </button>
+    </nav>
+
+    <div class="px-toast-stack" aria-live="polite">
+        @if (session('status'))
+            <x-px.toast>{{ session('status') }}</x-px.toast>
+        @endif
+    </div>
+</body>
+</html>
