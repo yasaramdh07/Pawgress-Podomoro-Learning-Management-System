@@ -295,10 +295,17 @@
         updateTaskGroupCounts();
 
         if (isDone && window.PawgressSound) {
-          window.PawgressSound.coin();
+          if (data.leveled_up) {
+            window.PawgressSound.levelUp();
+          } else {
+            window.PawgressSound.coin();
+          }
         }
         if (data.toast) {
           showToast(data.toast, 'success');
+        }
+        if (data.leveled_up) {
+          showToast('Naik ke Level ' + data.new_level + '!', 'info');
         }
       } catch (_err) {
         showToast('Gagal menyimpan. Cek koneksi lalu coba lagi.', 'danger');
@@ -376,11 +383,24 @@
     });
   }
 
+  function initLevelUpCelebration() {
+    const banner = document.querySelector('[data-px-level-up]');
+    if (!banner || banner.dataset.pxInit === '1') {
+      return;
+    }
+    banner.dataset.pxInit = '1';
+
+    if (window.PawgressSound) {
+      window.PawgressSound.levelUp();
+    }
+  }
+
   function boot() {
     initDialogs();
     initToasts();
     initMoreMenu();
     initSoundPreferenceToggle();
+    initLevelUpCelebration();
     initGlobalModalDelegation();
     initGlobalPasswordToggleDelegation();
     initGlobalTaskToggleDelegation();

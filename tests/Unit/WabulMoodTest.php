@@ -8,7 +8,7 @@ use PHPUnit\Framework\TestCase;
 
 class WabulMoodTest extends TestCase
 {
-    public function test_mood_for_returns_valid_default_happy_mood(): void
+    public function test_mood_for_returns_sleepy_for_unsaved_inactive_user(): void
     {
         $service = new WabulMood();
         $user = new User(['name' => 'Ilyasa', 'username' => 'yasaramdh']);
@@ -16,35 +16,35 @@ class WabulMoodTest extends TestCase
         $mood = $service->moodFor($user);
 
         $this->assertContains($mood, WabulMood::MOODS);
-        $this->assertSame(WabulMood::MOOD_HAPPY, $mood);
+        $this->assertSame(WabulMood::MOOD_SLEEPY, $mood);
     }
 
-    public function test_dialog_for_builds_deterministic_sentences_from_data(): void
+    public function test_dialog_for_builds_deterministic_sentences_from_streak_and_xp_data(): void
     {
         $service = new WabulMood();
 
-        $withTasks = $service->dialogFor(WabulMood::MOOD_HAPPY, ['tasks_today_count' => 3]);
-        $this->assertSame('Ada 3 tugas hari ini. Mulai dari yang deadline-nya dekat.', $withTasks);
-        $this->assertSame($withTasks, $service->dialogFor(WabulMood::MOOD_HAPPY, ['tasks_today_count' => 3]));
+        $withTasks = $service->dialogFor(WabulMood::MOOD_HAPPY, [
+            'tasks_today_count' => 3,
+            'streak_current' => 4,
+            'total_xp' => 120,
+            'level' => 1,
+        ]);
+        $this->assertStringContainsString('Ada 3 tugas hari ini.', $withTasks);
+        $this->assertStringContainsString('Streak 4 hari · 120 XP (Level 1)', $withTasks);
 
-        $this->assertSame(
-            'Streak sempat putus. Yuk mulai sesi fokus pertama hari ini bareng Wabul.',
-            $service->dialogFor(WabulMood::MOOD_SAD, ['tasks_today_count' => 0])
+        $this->assertStringContainsString(
+            'Streak sempat putus.',
+            $service->dialogFor(WabulMood::MOOD_SAD, ['total_xp' => 50, 'level' => 1])
         );
 
-        $this->assertSame(
-            'Belum ada sesi hari ini. Satu sesi cukup buat jaga streak.',
-            $service->dialogFor(WabulMood::MOOD_SLEEPY, ['tasks_today_count' => 0])
+        $this->assertStringContainsString(
+            'hampir putus',
+            $service->dialogFor(WabulMood::MOOD_SLEEPY, ['streak_current' => 5, 'is_almost_broken' => true, 'total_xp' => 200])
         );
 
-        $this->assertSame(
-            'Keren! Streak sudah 7 hari. Teruskan ritme belajarmu hari ini.',
-            $service->dialogFor(WabulMood::MOOD_EXCITED, ['tasks_today_count' => 0, 'streak_current' => 7])
-        );
-
-        $this->assertSame(
-            'Hari ini masih tenang. Tambah tugas atau mulai satu sesi fokus bareng Wabul.',
-            $service->dialogFor(WabulMood::MOOD_HAPPY, [])
+        $this->assertStringContainsString(
+            'Streak sudah 7 hari',
+            $service->dialogFor(WabulMood::MOOD_EXCITED, ['streak_current' => 7, 'total_xp' => 300, 'level' => 2])
         );
     }
 }

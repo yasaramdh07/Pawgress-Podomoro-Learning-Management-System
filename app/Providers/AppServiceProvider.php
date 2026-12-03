@@ -2,6 +2,15 @@
 
 namespace App\Providers;
 
+use App\Events\FocusSessionFinished;
+use App\Events\TaskCompleted;
+use App\Listeners\HandleFocusSessionFinished;
+use App\Listeners\HandleTaskCompleted;
+use App\Services\StatsService;
+use App\Services\StreakService;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -19,6 +28,25 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        Event::listen(TaskCompleted::class, HandleTaskCompleted::class);
+        Event::listen(FocusSessionFinished::class, HandleFocusSessionFinished::class);
+
+        View::composer('components.layouts.app', function ($view): void {
+            $user = Auth::user();
+            if (! $user) {
+                $view->with('headerStats', null);
+
+                return;
+            }
+
+            $streak = app(StreakService::class)->statusFor($user);
+            $level = app(StatsService::class)->levelProgress($user);
+
+            $view->with('headerStats', [
+                'streak' => $streak['current'],
+                'level' => $level['level'],
+                'xp' => $level['total_xp'],
+            ]);
+        });
     }
 }

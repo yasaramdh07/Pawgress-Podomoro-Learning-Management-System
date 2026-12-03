@@ -5,6 +5,7 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EventController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\ProgressController;
 use App\Http\Controllers\ScheduleController;
 use App\Http\Controllers\StudyNoteController;
 use App\Http\Controllers\TaskController;
@@ -62,11 +63,7 @@ Route::middleware(['auth', EnsurePasswordChanged::class])->group(function () {
     Route::patch('/notes/{note}', [StudyNoteController::class, 'update'])->name('notes.update');
     Route::delete('/notes/{note}', [StudyNoteController::class, 'destroy'])->name('notes.destroy');
 
-    Route::view('/progress', 'pages.empty', [
-        'title' => 'Progres Berdua',
-        'mood' => 'excited',
-        'message' => 'Streak, XP, dan progres berdua akan tampil di sini.',
-    ])->name('progress.index');
+    Route::get('/progress', ProgressController::class)->name('progress.index');
 
     Route::view('/messages', 'pages.empty', [
         'title' => 'Pesan',

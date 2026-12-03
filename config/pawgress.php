@@ -4,6 +4,13 @@ return [
     'weekly_goal_minutes' => 300,
     'long_break_every' => 4,
 
+    'xp_per_level' => 250,
+    'xp_per_focus_minute' => 1,
+    'xp_per_task_completed' => 10,
+    'xp_streak_bonus' => 10,
+    'streak_bonus_min_days' => 3,
+    'streak_active_min_minutes' => 25,
+
     'seed' => [
         'owner' => [
             'username' => env('SEED_OWNER_USERNAME'),

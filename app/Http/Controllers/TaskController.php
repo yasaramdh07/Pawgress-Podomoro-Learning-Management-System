@@ -110,6 +110,8 @@ class TaskController extends Controller
         $result = $taskService->toggleComplete($task);
 
         if ($request->expectsJson()) {
+            $newLevel = session()->pull('level_up');
+
             return response()->json([
                 'id' => $result['task']->id,
                 'status' => $result['task']->status,
@@ -117,6 +119,8 @@ class TaskController extends Controller
                 'first_completion' => $result['first_completion'],
                 'group' => $result['group'],
                 'toast' => $result['toast'],
+                'leveled_up' => $newLevel !== null,
+                'new_level' => $newLevel,
             ]);
         }
 

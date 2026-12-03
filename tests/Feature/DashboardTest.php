@@ -25,11 +25,12 @@ class DashboardTest extends TestCase
         $data = app(DashboardData::class)->forUser($owner);
 
         $this->assertSame('Ilyasa', $data['greeting']['first_name']);
-        $this->assertSame('happy', $data['wabul']['mood']);
+        $this->assertSame('sleepy', $data['wabul']['mood']);
         $this->assertTrue($data['wabul']['should_type']);
         $this->assertSame([], $data['tasks_today']);
         $this->assertSame([], $data['schedules_today']);
         $this->assertSame(0, $data['weekly']['focus_minutes']);
+        $this->assertSame(1, $data['level']['level']);
         $this->assertSame('Wangi Putri', $data['partner']['name']);
         $this->assertSame($partner->username, $data['partner']['username']);
     }

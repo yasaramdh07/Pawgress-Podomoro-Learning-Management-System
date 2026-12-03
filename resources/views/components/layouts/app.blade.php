@@ -105,9 +105,18 @@
                 <span class="px-mobile-header__title">{{ $title }}</span>
             </a>
 
-            <a href="{{ route('profile.index') }}" class="px-avatar-link" aria-label="Profil pengguna">
-                <img src="{{ $avatarUrl }}" alt="{{ $avatarAlt }}" width="32" height="32">
-            </a>
+            <div class="d-flex align-items-center gap-2">
+                @if (! empty($headerStats))
+                    <a href="{{ route('progress.index') }}" class="px-badge px-badge--new text-decoration-none" title="Level {{ $headerStats['level'] }} · {{ $headerStats['xp'] }} XP">
+                        <x-px.icon name="flame" :size="16" />
+                        <span>{{ $headerStats['streak'] }}</span>
+                    </a>
+                @endif
+
+                <a href="{{ route('profile.index') }}" class="px-avatar-link" aria-label="Profil pengguna">
+                    <img src="{{ $avatarUrl }}" alt="{{ $avatarAlt }}" width="32" height="32">
+                </a>
+            </div>
         </header>
 
         <main class="px-main">
@@ -115,10 +124,31 @@
                 <header class="px-desktop-header">
                     <h1 class="px-page-title">{{ $title }}</h1>
 
-                    <a href="{{ route('profile.index') }}" class="px-avatar-link" aria-label="Profil pengguna">
-                        <img src="{{ $avatarUrl }}" alt="{{ $avatarAlt }}" width="32" height="32">
-                    </a>
+                    <div class="d-flex align-items-center gap-3">
+                        @if (! empty($headerStats))
+                            <a href="{{ route('progress.index') }}" class="px-badge px-badge--new text-decoration-none">
+                                <x-px.icon name="flame" :size="16" />
+                                <span>{{ $headerStats['streak'] }} hari</span>
+                            </a>
+                            <a href="{{ route('progress.index') }}" class="px-badge px-badge--info text-decoration-none">
+                                <x-px.icon name="star" :size="16" />
+                                <span>Lv {{ $headerStats['level'] }} · {{ $headerStats['xp'] }} XP</span>
+                            </a>
+                        @endif
+
+                        <a href="{{ route('profile.index') }}" class="px-avatar-link" aria-label="Profil pengguna">
+                            <img src="{{ $avatarUrl }}" alt="{{ $avatarAlt }}" width="32" height="32">
+                        </a>
+                    </div>
                 </header>
+
+                @if (session('level_up'))
+                    <div class="mb-4" data-px-level-up="{{ session('level_up') }}">
+                        <x-px.dialog name="Wabul" mood="excited" :float="true">
+                            Selamat! Kamu naik ke Level {{ session('level_up') }}! Teruskan semangat belajarmu.
+                        </x-px.dialog>
+                    </div>
+                @endif
 
                 {{ $slot }}
             </div>

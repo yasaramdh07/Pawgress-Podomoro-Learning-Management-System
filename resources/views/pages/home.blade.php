@@ -22,11 +22,21 @@
                     {{ $dashboard['streak']['current'] }} hari
                 </x-px.badge>
 
+                <x-px.badge variant="info" icon="star">
+                    Lv {{ $dashboard['level']['level'] }} · {{ $dashboard['level']['total_xp'] }} XP
+                </x-px.badge>
+
                 <x-px.button :href="route('timer.index')" icon="play">
                     Mulai fokus
                 </x-px.button>
             </div>
         </section>
+
+        @if (! empty($dashboard['streak']['is_almost_broken']))
+            <x-px.card title="Jaga Streak Hari Ini">
+                <p class="m-0">Belum ada sesi hari ini. Satu sesi cukup buat jaga streak {{ $dashboard['streak']['current'] }} harimu.</p>
+            </x-px.card>
+        @endif
 
         {{-- Dialog Wabul --}}
         <x-px.dialog
