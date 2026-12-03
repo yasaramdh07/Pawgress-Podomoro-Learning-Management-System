@@ -2,6 +2,7 @@
 
 return [
     'weekly_goal_minutes' => 300,
+    'long_break_every' => 4,
 
     'seed' => [
         'owner' => [

@@ -177,6 +177,26 @@
         </button>
     </nav>
 
+    @if ($currentUser)
+        <div
+            id="px-mini-timer"
+            class="px-mini-timer"
+            data-turbo-permanent
+            data-authenticated="1"
+            data-state-url="{{ route('timer.state') }}"
+            data-advance-url="{{ route('timer.advance') }}"
+            data-timer-url="{{ route('timer.index') }}"
+            hidden
+        >
+            <div class="px-mini-timer__info">
+                <span class="px-mini-timer__phase" data-px-mini-phase>Fokus</span>
+                <span class="px-mini-timer__time" data-px-mini-time>25:00</span>
+                <span class="px-caption text-truncate" data-px-mini-label hidden></span>
+            </div>
+            <x-px.button :href="route('timer.index')" variant="lav">Buka</x-px.button>
+        </div>
+    @endif
+
     <div class="px-toast-stack" aria-live="polite">
         @if (session('status'))
             <x-px.toast>{{ session('status') }}</x-px.toast>

@@ -56,6 +56,14 @@ class User extends Authenticatable
     }
 
     /**
+     * Get focus timer sessions belonging to this user.
+     */
+    public function focusSessions(): HasMany
+    {
+        return $this->hasMany(FocusSession::class);
+    }
+
+    /**
      * Get the other user (partner) in this two-person workspace.
      */
     public function partner(): ?self

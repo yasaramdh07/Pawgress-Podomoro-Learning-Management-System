@@ -7,6 +7,7 @@ use App\Http\Controllers\EventController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ScheduleController;
 use App\Http\Controllers\TaskController;
+use App\Http\Controllers\TimerController;
 use App\Http\Middleware\EnsurePasswordChanged;
 use Illuminate\Support\Facades\Route;
 
@@ -43,11 +44,14 @@ Route::middleware(['auth', EnsurePasswordChanged::class])->group(function () {
     Route::patch('/events/{event}', [EventController::class, 'update'])->name('events.update');
     Route::delete('/events/{event}', [EventController::class, 'destroy'])->name('events.destroy');
 
-    Route::view('/timer', 'pages.empty', [
-        'title' => 'Timer Fokus',
-        'mood' => 'focus',
-        'message' => 'Timer fokus berbasis server akan hadir di sini.',
-    ])->name('timer.index');
+    Route::get('/timer', [TimerController::class, 'index'])->name('timer.index');
+    Route::get('/timer/state', [TimerController::class, 'state'])->name('timer.state');
+    Route::post('/timer/start', [TimerController::class, 'start'])->name('timer.start');
+    Route::post('/timer/pause', [TimerController::class, 'pause'])->name('timer.pause');
+    Route::post('/timer/resume', [TimerController::class, 'resume'])->name('timer.resume');
+    Route::post('/timer/advance', [TimerController::class, 'advance'])->name('timer.advance');
+    Route::post('/timer/skip', [TimerController::class, 'skip'])->name('timer.skip');
+    Route::post('/timer/stop', [TimerController::class, 'stop'])->name('timer.stop');
 
     Route::view('/notes', 'pages.empty', [
         'title' => 'Catatan Belajar',
