@@ -8,7 +8,8 @@
     @include('layouts.partials.head', ['title' => $title])
 </head>
 <body>
-    <main class="px-guest">
+    <a href="#main-content" class="px-skip-link">Lewati ke konten utama</a>
+    <main id="main-content" class="px-guest" tabindex="-1">
         <div class="px-guest__inner">
             <img src="/assets/brand/logo-pawgress.svg" alt="Pawgress" class="px-guest__logo">
 

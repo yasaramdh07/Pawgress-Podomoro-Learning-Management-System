@@ -23,7 +23,7 @@
             <button
                 type="button"
                 class="px-btn px-btn--ghost"
-                style="min-height: 36px; padding: var(--s1) var(--s2);"
+                style="min-width: 44px; min-height: 44px; padding: var(--s1) var(--s2);"
                 data-px-modal-close
                 aria-label="Tutup modal"
             >

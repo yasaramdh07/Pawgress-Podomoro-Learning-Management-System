@@ -83,6 +83,27 @@ a:hover {
   outline-offset: 2px;
 }
 
+.px-skip-link {
+  position: fixed;
+  top: -120px;
+  left: var(--s3);
+  z-index: 2000;
+  min-height: 44px;
+  padding: var(--s2) var(--s4);
+  display: inline-flex;
+  align-items: center;
+  background: var(--gold);
+  color: var(--ink);
+  border: var(--bw) solid var(--ink);
+  box-shadow: var(--shadow);
+  font: 12px/1.2 var(--font-display);
+  text-decoration: none;
+}
+
+.px-skip-link:focus-visible {
+  top: var(--s3);
+}
+
 img,
 svg {
   max-width: 100%;
@@ -167,6 +188,27 @@ svg {
 .px-btn:focus-visible {
   outline: 4px solid var(--gold);
   outline-offset: 2px;
+}
+
+.px-skip-link {
+  position: fixed;
+  top: -120px;
+  left: var(--s3);
+  z-index: 2000;
+  min-height: 44px;
+  padding: var(--s2) var(--s4);
+  display: inline-flex;
+  align-items: center;
+  background: var(--gold);
+  color: var(--ink);
+  border: var(--bw) solid var(--ink);
+  box-shadow: var(--shadow);
+  font: 12px/1.2 var(--font-display);
+  text-decoration: none;
+}
+
+.px-skip-link:focus-visible {
+  top: var(--s3);
 }
 
 .px-btn[disabled],
@@ -284,6 +326,27 @@ svg {
   outline-offset: 2px;
 }
 
+.px-skip-link {
+  position: fixed;
+  top: -120px;
+  left: var(--s3);
+  z-index: 2000;
+  min-height: 44px;
+  padding: var(--s2) var(--s4);
+  display: inline-flex;
+  align-items: center;
+  background: var(--gold);
+  color: var(--ink);
+  border: var(--bw) solid var(--ink);
+  box-shadow: var(--shadow);
+  font: 12px/1.2 var(--font-display);
+  text-decoration: none;
+}
+
+.px-skip-link:focus-visible {
+  top: var(--s3);
+}
+
 .px-input[aria-invalid="true"],
 .px-select[aria-invalid="true"],
 .px-textarea[aria-invalid="true"] {
@@ -331,6 +394,27 @@ svg {
   z-index: 1;
   outline: 4px solid var(--gold);
   outline-offset: 2px;
+}
+
+.px-skip-link {
+  position: fixed;
+  top: -120px;
+  left: var(--s3);
+  z-index: 2000;
+  min-height: 44px;
+  padding: var(--s2) var(--s4);
+  display: inline-flex;
+  align-items: center;
+  background: var(--gold);
+  color: var(--ink);
+  border: var(--bw) solid var(--ink);
+  box-shadow: var(--shadow);
+  font: 12px/1.2 var(--font-display);
+  text-decoration: none;
+}
+
+.px-skip-link:focus-visible {
+  top: var(--s3);
 }
 
 .px-textarea {
@@ -508,6 +592,7 @@ svg {
   color: var(--text);
   margin: 0;
   max-width: 70ch;
+  overflow-wrap: anywhere;
 }
 
 .px-dialog__next {
@@ -634,8 +719,8 @@ svg {
   background: transparent;
   border: 0;
   color: var(--text-dim);
-  min-width: 32px;
-  min-height: 32px;
+  min-width: 44px;
+  min-height: 44px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -775,6 +860,8 @@ svg {
   display: inline-flex;
   align-items: center;
   gap: var(--s3);
+  min-width: 0;
+  flex: 1 1 auto;
   min-height: 44px;
   color: var(--text);
   text-decoration: none;
@@ -818,11 +905,13 @@ svg {
 .px-main {
   flex: 1 1 auto;
   width: 100%;
+  min-width: 0;
   padding: var(--s4) var(--s3) calc(88px + env(safe-area-inset-bottom));
 }
 
 .px-content {
   width: 100%;
+  min-width: 0;
   max-width: 1100px;
   margin: 0 auto;
 }
@@ -1595,10 +1684,14 @@ svg {
 }
 
 .px-msg-del {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   background: transparent;
   border: 0;
-  padding: 0 var(--s1);
-  min-height: 32px;
+  padding: 0 var(--s2);
+  min-width: 44px;
+  min-height: 44px;
   font: 18px/1.2 var(--font-body);
   color: var(--coral);
   text-decoration: underline;
@@ -1607,6 +1700,13 @@ svg {
 
 /* Reduced motion */
 @media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
   .px-wabul--float,
   .px-dialog__next {
     animation: none !important;

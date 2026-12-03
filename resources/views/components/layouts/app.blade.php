@@ -43,6 +43,7 @@
     @include('layouts.partials.head', ['title' => $title])
 </head>
 <body>
+    <a href="#main-content" class="px-skip-link">Lewati ke konten utama</a>
     <div class="px-shell">
         <aside class="px-sidebar" aria-label="Navigasi utama">
             <a href="{{ route('home') }}" class="px-sidebar__brand">
@@ -119,7 +120,7 @@
             </div>
         </header>
 
-        <main class="px-main">
+        <main id="main-content" class="px-main" tabindex="-1">
             <div class="px-content">
                 <header class="px-desktop-header">
                     <h1 class="px-page-title">{{ $title }}</h1>

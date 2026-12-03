@@ -1,0 +1,218 @@
+# Panduan Deploy Pawgress ke cPanel (Git Version Control)
+
+Panduan ini menjelaskan langkah deploy Pawgress ke domain `https://pawgress.my.id` menggunakan **cPanel Git™ Version Control**, tanpa build Node/Vite.
+
+---
+
+## 1. Prasyarat Hosting
+
+Pastikan paket cPanel memenuhi kebutuhan berikut:
+
+- **PHP 8.2+** (direkomendasikan PHP 8.2 atau 8.3)
+- **Ekstensi PHP aktif:**
+  - `pdo_sqlite` dan `sqlite3` (wajib untuk SQLite WAL)
+  - `gd` (wajib untuk proses unggah/validasi avatar)
+  - `mbstring`, `fileinfo`, `openssl`, `tokenizer`, `xml`, `ctype`, `json`
+- **Akses Terminal / SSH** di cPanel
+- **Composer** tersedia di PATH (atau `$HOME/bin/composer`)
+- **SSL / HTTPS aktif** (AutoSSL / Let's Encrypt) untuk `pawgress.my.id`
+
+---
+
+## 2. Mengarahkan Domain ke Folder `public/`
+
+Pawgress adalah aplikasi Laravel, sehingga **Document Root domain `pawgress.my.id` wajib mengarah ke folder `public/`**, bukan root proyek.
+
+1. Di cPanel, buka **Domains**.
+2. Edit atau tambahkan `pawgress.my.id`.
+3. Atur **Document Root** menjadi:
+   ```text
+   /home/CPANEL_USER/pawgress/public
+   ```
+   *(Ganti `CPANEL_USER` dengan username akun cPanel kamu.)*
+
+> Jika `pawgress.my.id` adalah domain utama yang Document Root-nya terkunci di `public_html`, buat symlink setelah deploy pertama:
+> ```bash
+> mv ~/public_html ~/public_html_backup
+> ln -s /home/CPANEL_USER/pawgress/public ~/public_html
+> ```
+
+---
+
+## 3. Setup Awal Repository & `.cpanel.yml`
+
+1. Di repository lokal, sesuaikan nilai `DEPLOYPATH` pada [`.cpanel.yml`](../.cpanel.yml) dengan path asli server cPanel:
+   ```yaml
+   - export DEPLOYPATH=/home/CPANEL_USER/pawgress/
+   ```
+   `.cpanel.yml` akan:
+   - menyalin kode aplikasi ke `DEPLOYPATH` sambil **mempertahankan** `.env`, `database/database.sqlite*`, `storage/backups/`, `storage/logs/`, `storage/framework/sessions/`, `public/uploads/`, dan `vendor/`
+   - menjalankan `composer install --no-dev --optimize-autoloader`
+   - menjalankan `php artisan migrate --force`
+   - membuat cache konfigurasi, route, dan view (`config:cache`, `route:cache`, `view:cache`)
+2. Di cPanel, buka **Git™ Version Control** -> **Create**:
+   - **Clone URL:** URL repository GitHub/Git remote kamu
+   - **Repository Path:** `/home/CPANEL_USER/repositories/pawgress`
+   - **Repository Name:** `pawgress`
+3. Jalankan deploy pertama dari tab **Manage -> Pull or Deploy -> Deploy HEAD Commit**.
+
+---
+
+## 4. Membuat `.env` Produksi & Data Awal di Server
+
+File `.env` **tidak pernah disimpan di Git**. Buat langsung di server via cPanel **Terminal**:
+
+```bash
+cd /home/CPANEL_USER/pawgress
+cp .env.example .env
+php artisan key:generate --force
+```
+
+Buat file database SQLite kosong bila belum ada:
+
+```bash
+touch database/database.sqlite
+```
+
+Buat hash PIN 6 digit untuk fitur **Reset Data (Factory Reset)** tanpa meninggalkan PIN di shell history atau kode:
+
+```bash
+php artisan pawgress:make-pin-hash
+```
+
+Salin hasil `$2y$...` ke `.env` (dibungkus tanda kutip tunggal `'...'` agar karakter `$` tidak dianggap variabel).
+
+Buka `.env` dan isi nilai produksi berikut:
+
+```env
+APP_NAME=Pawgress
+APP_ENV=production
+APP_KEY=base64:...   # otomatis dari php artisan key:generate
+APP_DEBUG=false
+APP_URL=https://pawgress.my.id
+
+APP_LOCALE=id
+APP_FALLBACK_LOCALE=id
+APP_FAKER_LOCALE=id_ID
+APP_TIMEZONE=UTC
+
+LOG_CHANNEL=daily
+LOG_LEVEL=warning
+
+DB_CONNECTION=sqlite
+DB_DATABASE=/home/CPANEL_USER/pawgress/database/database.sqlite
+
+SESSION_DRIVER=database
+SESSION_LIFETIME=120
+SESSION_ENCRYPT=false
+SESSION_PATH=/
+SESSION_DOMAIN=null
+SESSION_SECURE_COOKIE=true
+
+FACTORY_RESET_PIN_HASH='$2y$12$...'
+
+# Isi akun owner & pasangan sebelum menjalankan db:seed pertama kali
+# Password produksi wajib >= 10 karakter dan bukan kata sandi umum
+SEED_OWNER_USERNAME=owner_username
+SEED_OWNER_NAME="Nama Owner"
+SEED_OWNER_PASSWORD="ganti-dengan-password-kuat-owner"
+
+SEED_PARTNER_USERNAME=partner_username
+SEED_PARTNER_NAME="Nama Pasangan"
+SEED_PARTNER_PASSWORD="ganti-dengan-password-kuat-pasangan"
+```
+
+Lalu jalankan migrasi, seeder akun awal, dan optimasi cache:
+
+```bash
+php artisan migrate --force
+php artisan db:seed --force
+php artisan config:cache
+php artisan route:cache
+php artisan view:cache
+```
+
+> Setelah `db:seed` selesai dan kedua akun sudah bisa login + mengganti password pertama kali, kamu boleh mengosongkan `SEED_*_PASSWORD` di `.env` agar tidak tersimpan lebih lama.
+
+---
+
+## 5. Perizinan Folder & Keamanan File
+
+Pastikan PHP-FPM / web server memiliki izin baca-tulis pada folder runtime dan SQLite:
+
+```bash
+cd /home/CPANEL_USER/pawgress
+chmod -R 775 storage bootstrap/cache database public/uploads
+chmod 664 database/database.sqlite
+chmod 600 .env
+```
+
+Pastikan juga `.htaccess` di `public/` dan root project aktif serta akses file tersembunyi (`.env`, `database.sqlite`) tidak terekspos lewat HTTP. Karena Document Root diarahkan ke `public/`, folder `database/`, `storage/`, dan `.env` berada di luar web root.
+
+---
+
+## 6. Alur Pembaruan (Deploy Commit Baru)
+
+Setiap ada perubahan baru yang sudah di-push ke `main`:
+
+1. Buka cPanel -> **Git™ Version Control** -> **Manage** pada `pawgress`.
+2. Klik **Update from Remote** (atau **Pull**).
+3. Buka tab **Pull or Deploy** -> klik **Deploy HEAD Commit** untuk mengeksekusi `.cpanel.yml`.
+
+Jika terjadi perubahan struktur `.env` atau perlu menghapus cache lama:
+
+```bash
+cd /home/CPANEL_USER/pawgress
+php artisan optimize:clear
+php artisan config:cache
+php artisan route:cache
+php artisan view:cache
+```
+
+> **Catatan:** Jangan jalankan `php artisan pawgress:demo` di server produksi. Perintah tersebut otomatis menolak berjalan ketika `APP_ENV=production`.
+
+---
+
+## 7. Cron Backup Harian & Prosedur Restore SQLite
+
+### Jadwal Cron cPanel
+
+Buka cPanel -> **Cron Jobs** dan tambahkan cron harian (misal pukul `02:15` WIB / `19:15` UTC tergantung zona waktu server):
+
+```bash
+15 2 * * * /usr/local/bin/php /home/CPANEL_USER/pawgress/artisan pawgress:backup >> /home/CPANEL_USER/pawgress/storage/logs/backup.log 2>&1
+```
+
+*(Sesuaikan path biner PHP jika server memakai `/opt/alt/php82/usr/bin/php` atau `ea-php82`.)*
+
+Perintah `pawgress:backup`:
+- menjalankan `PRAGMA wal_checkpoint(TRUNCATE)` agar seluruh perubahan WAL masuk ke file utama SQLite,
+- menyalin database ke `storage/backups/pawgress-YYYYmmdd-HHMMSS.sqlite`,
+- otomatis mempertahankan **5 backup terbaru**.
+
+### Prosedur Restore Database
+
+Jika perlu mengembalikan database dari backup:
+
+1. Aktifkan mode pemeliharaan agar tidak ada penulisan baru saat restore:
+   ```bash
+   cd /home/CPANEL_USER/pawgress
+   php artisan down
+   ```
+2. Periksa daftar file backup di `storage/backups/`:
+   ```bash
+   ls -lh storage/backups/
+   ```
+3. Cadangkan file database saat ini lalu timpa dengan file backup pilihan, dan hapus file `-wal` / `-shm` lama jika ada:
+   ```bash
+   cp database/database.sqlite storage/backups/before-restore-$(date +%Y%m%d-%H%M%S).sqlite
+   rm -f database/database.sqlite-wal database/database.sqlite-shm
+   cp storage/backups/pawgress-YYYYmmdd-HHMMSS.sqlite database/database.sqlite
+   chmod 664 database/database.sqlite
+   ```
+4. Recalc statistik bila perlu dan hidupkan kembali aplikasi:
+   ```bash
+   php artisan migrate --force
+   php artisan pawgress:recalc-stats
+   php artisan up
+   ```
