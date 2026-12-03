@@ -19,4 +19,5 @@
 <link rel="stylesheet" href="{{ asset('assets/css/pawgress.css') }}">
 
 <script src="https://cdn.jsdelivr.net/npm/@hotwired/turbo@8.0.12/dist/turbo.es2017-umd.js" defer></script>
+<script src="{{ asset('assets/js/sound.js') }}" defer></script>
 <script src="{{ asset('assets/js/pawgress.js') }}" defer></script>

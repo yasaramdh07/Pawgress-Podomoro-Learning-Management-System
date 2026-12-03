@@ -187,6 +187,160 @@
     });
   }
 
+  function showToast(message, variant = 'success') {
+    const stack = document.querySelector('.px-toast-stack');
+    if (!stack || !message) {
+      return;
+    }
+
+    const toast = document.createElement('div');
+    toast.className = 'px-toast' + (variant === 'danger' ? ' px-toast--danger' : variant === 'info' ? ' px-toast--info' : '');
+    toast.setAttribute('role', 'status');
+    toast.setAttribute('aria-live', 'polite');
+    toast.dataset.pxToast = '';
+    toast.dataset.pxDuration = '4000';
+
+    const icon = document.createElement('span');
+    icon.className = 'px-toast__icon';
+    icon.setAttribute('aria-hidden', 'true');
+    icon.textContent = variant === 'danger' ? '!' : '✓';
+
+    const text = document.createElement('span');
+    text.className = 'px-toast__text';
+    text.textContent = message;
+
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.className = 'px-toast__close';
+    closeBtn.setAttribute('aria-label', 'Tutup pemberitahuan');
+    closeBtn.dataset.pxToastClose = '';
+    closeBtn.textContent = '×';
+
+    toast.append(icon, text, closeBtn);
+    stack.appendChild(toast);
+    initToasts();
+  }
+
+  window.PawgressToast = { show: showToast };
+
+  function updateTaskGroupCounts() {
+    document.querySelectorAll('[data-px-task-group]').forEach((groupEl) => {
+      const listEl = groupEl.querySelector('[data-px-task-list]');
+      const countEl = groupEl.querySelector('[data-px-task-count]');
+      const rows = listEl ? listEl.querySelectorAll('[data-px-task-row]').length : 0;
+
+      if (countEl) {
+        countEl.textContent = String(rows);
+      }
+      if (groupEl.dataset.pxTaskHideWhenEmpty === '1') {
+        groupEl.hidden = rows === 0;
+      }
+    });
+  }
+
+  function initGlobalTaskToggleDelegation() {
+    if (document.documentElement.dataset.pxTaskBound === '1') {
+      return;
+    }
+    document.documentElement.dataset.pxTaskBound = '1';
+
+    document.addEventListener('click', async (event) => {
+      const btn = event.target.closest('[data-px-task-toggle]');
+      if (!btn || btn.disabled) {
+        return;
+      }
+
+      event.preventDefault();
+      const url = btn.dataset.pxToggleUrl;
+      const row = btn.closest('[data-px-task-row]');
+      const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+      if (!url || !row) {
+        return;
+      }
+
+      btn.disabled = true;
+
+      try {
+        const response = await fetch(url, {
+          method: 'PATCH',
+          headers: {
+            Accept: 'application/json',
+            'Content-Type': 'application/json',
+            'X-CSRF-TOKEN': csrf,
+            'X-Requested-With': 'XMLHttpRequest',
+          },
+          body: '{}',
+        });
+
+        if (!response.ok) {
+          throw new Error('Gagal memperbarui status tugas.');
+        }
+
+        const data = await response.json();
+        const isDone = Boolean(data.is_done);
+        row.classList.toggle('is-done', isDone);
+        btn.setAttribute('aria-pressed', isDone ? 'true' : 'false');
+        btn.setAttribute('aria-label', isDone ? 'Tandai belum selesai' : 'Tandai selesai');
+
+        const checkIcon = btn.querySelector('[data-px-task-check-icon]');
+        if (checkIcon) {
+          checkIcon.hidden = !isDone;
+        }
+
+        const targetGroupKey = isDone ? 'done' : (row.dataset.pxActiveGroup || data.group || 'no_deadline');
+        const targetList = document.querySelector(`[data-px-task-group="${targetGroupKey}"] [data-px-task-list]`);
+        if (targetList) {
+          targetList.prepend(row);
+        }
+        updateTaskGroupCounts();
+
+        if (isDone && window.PawgressSound) {
+          window.PawgressSound.coin();
+        }
+        if (data.toast) {
+          showToast(data.toast, 'success');
+        }
+      } catch (_err) {
+        showToast('Gagal menyimpan. Cek koneksi lalu coba lagi.', 'danger');
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    document.addEventListener('click', (event) => {
+      const jumpBtn = event.target.closest('[data-px-quick-add-focus]');
+      if (!jumpBtn) {
+        return;
+      }
+      const input = document.getElementById('px-input-title');
+      if (input) {
+        input.scrollIntoView({ behavior: 'auto', block: 'center' });
+        input.focus();
+      }
+    });
+  }
+
+  function initSoundPreferenceToggle() {
+    const checkbox = document.querySelector('[data-px-sound-pref]');
+    if (!checkbox || checkbox.dataset.pxInit === '1') {
+      return;
+    }
+    checkbox.dataset.pxInit = '1';
+
+    if (window.PawgressSound) {
+      checkbox.checked = window.PawgressSound.isEnabled();
+    }
+
+    checkbox.addEventListener('change', () => {
+      if (window.PawgressSound) {
+        window.PawgressSound.setEnabled(checkbox.checked);
+        if (checkbox.checked) {
+          window.PawgressSound.coin();
+        }
+      }
+    });
+  }
+
   function initGlobalPasswordToggleDelegation() {
     if (document.documentElement.dataset.pxPasswordBound === '1') {
       return;
@@ -226,8 +380,10 @@
     initDialogs();
     initToasts();
     initMoreMenu();
+    initSoundPreferenceToggle();
     initGlobalModalDelegation();
     initGlobalPasswordToggleDelegation();
+    initGlobalTaskToggleDelegation();
   }
 
   document.addEventListener('DOMContentLoaded', boot);

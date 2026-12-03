@@ -4,6 +4,7 @@ use App\Http\Controllers\Auth\ForcePasswordController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\TaskController;
 use App\Http\Middleware\EnsurePasswordChanged;
 use Illuminate\Support\Facades\Route;
 
@@ -21,11 +22,13 @@ Route::middleware('auth')->group(function () {
 Route::middleware(['auth', EnsurePasswordChanged::class])->group(function () {
     Route::get('/', DashboardController::class)->name('home');
 
-    Route::view('/tasks', 'pages.empty', [
-        'title' => 'Tugas',
-        'mood' => 'happy',
-        'message' => 'Belum ada tugas. Daftar tugas dengan opsi privat akan hadir di task berikutnya.',
-    ])->name('tasks.index');
+    Route::get('/tasks', [TaskController::class, 'index'])->name('tasks.index');
+    Route::post('/tasks', [TaskController::class, 'store'])->name('tasks.store');
+    Route::get('/tasks/{task}', [TaskController::class, 'show'])->name('tasks.show');
+    Route::get('/tasks/{task}/edit', [TaskController::class, 'edit'])->name('tasks.edit');
+    Route::patch('/tasks/{task}', [TaskController::class, 'update'])->name('tasks.update');
+    Route::delete('/tasks/{task}', [TaskController::class, 'destroy'])->name('tasks.destroy');
+    Route::patch('/tasks/{task}/toggle', [TaskController::class, 'toggle'])->name('tasks.toggle');
 
     Route::view('/schedules', 'pages.empty', [
         'title' => 'Jadwal & Agenda',

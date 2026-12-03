@@ -108,6 +108,16 @@
                 </form>
             </x-px.card>
 
+            <x-px.card title="Preferensi Bunyi">
+                <div class="d-flex flex-column gap-2">
+                    <label class="px-check">
+                        <input type="checkbox" data-px-sound-pref checked>
+                        <span>Aktifkan bunyi pixel (disimpan di perangkat ini)</span>
+                    </label>
+                    <span class="px-caption">Bunyi koin dan timer memakai Web Audio tanpa file eksternal.</span>
+                </div>
+            </x-px.card>
+
             <x-px.card title="Sesi">
                 <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
                     <span class="px-caption">Keluar dari sesi Pawgress di perangkat ini.</span>

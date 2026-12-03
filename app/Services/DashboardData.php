@@ -9,11 +9,12 @@ class DashboardData
 {
     public function __construct(
         private readonly WabulMood $wabulMood,
+        private readonly TaskService $taskService,
     ) {}
 
     /**
      * Gather all view data for the "Hari ini" dashboard.
-     * Task and schedule items remain empty placeholders until Tasks 3, 4, and 7.
+     * Schedule and streak stats remain placeholders until Tasks 4 and 7.
      *
      * @return array<string, mixed>
      */
@@ -22,7 +23,8 @@ class DashboardData
         $today = jkt_today();
         $firstName = Str::before(trim($user->name), ' ') ?: $user->name;
 
-        $tasksToday = [];
+        $tasksSummary = $this->taskService->tasksTodayForDashboard($user);
+        $tasksToday = $tasksSummary['items'];
         $schedulesToday = [];
         $streakCurrent = 0;
         $streakLongest = 0;
@@ -32,7 +34,7 @@ class DashboardData
 
         $mood = $this->wabulMood->moodFor($user);
         $dialogMessage = $this->wabulMood->dialogFor($mood, [
-            'tasks_today_count' => count($tasksToday),
+            'tasks_today_count' => $tasksSummary['count'],
             'streak_current' => $streakCurrent,
             'weekly_focus_minutes' => $weeklyMinutes,
         ]);

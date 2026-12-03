@@ -61,10 +61,17 @@
                         <ul class="px-dash-list">
                             @foreach ($dashboard['tasks_today'] as $task)
                                 <li class="px-dash-row">
-                                    <span>{{ $task['title'] }}</span>
-                                    <x-px.badge :variant="$task['badge_variant'] ?? 'info'">
-                                        {{ $task['priority_label'] ?? '' }}
-                                    </x-px.badge>
+                                    <a href="{{ $task['edit_url'] }}" class="text-reset">
+                                        {{ $task['title'] }}
+                                    </a>
+                                    <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                                        @if (! empty($task['is_private']))
+                                            <x-px.badge variant="private">Privat</x-px.badge>
+                                        @endif
+                                        <x-px.badge :variant="$task['badge_variant'] ?? 'info'">
+                                            {{ $task['priority_label'] ?? '' }}
+                                        </x-px.badge>
+                                    </div>
                                 </li>
                             @endforeach
                         </ul>
