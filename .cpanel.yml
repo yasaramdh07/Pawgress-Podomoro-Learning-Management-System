@@ -2,7 +2,7 @@
 deployment:
   tasks:
     # Sesuaikan CPANEL_USER dengan username akun cPanel di server produksi
-    - export DEPLOYPATH=/home/CPANEL_USER/pawgress/
+    - export DEPLOYPATH=/home/ptidvwff/pawgress/
     - mkdir -p "$DEPLOYPATH" "$DEPLOYPATH/database" "$DEPLOYPATH/storage/backups" "$DEPLOYPATH/storage/framework/cache" "$DEPLOYPATH/storage/framework/sessions" "$DEPLOYPATH/storage/framework/views" "$DEPLOYPATH/storage/logs" "$DEPLOYPATH/bootstrap/cache" "$DEPLOYPATH/public/uploads"
     - /usr/bin/rsync -a --delete --exclude='.git' --exclude='.env' --exclude='vendor/' --exclude='database/database.sqlite' --exclude='database/database.sqlite-wal' --exclude='database/database.sqlite-shm' --exclude='storage/backups/' --exclude='storage/logs/' --exclude='storage/framework/sessions/' --exclude='public/uploads/' ./ "$DEPLOYPATH"
     - cd "$DEPLOYPATH" && composer install --no-dev --optimize-autoloader --no-interaction
