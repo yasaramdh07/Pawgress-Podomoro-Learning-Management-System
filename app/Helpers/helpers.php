@@ -1,6 +1,8 @@
 <?php
 
+use App\Models\User;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Auth;
 
 if (! function_exists('jkt')) {
     /**
@@ -35,5 +37,17 @@ if (! function_exists('jkt_today')) {
     function jkt_today(): Carbon
     {
         return Carbon::today('Asia/Jakarta');
+    }
+}
+
+if (! function_exists('partner')) {
+    /**
+     * Get the partner user for the given user (or currently authenticated user).
+     */
+    function partner(?User $user = null): ?User
+    {
+        $target = $user ?? Auth::user();
+
+        return $target?->partner();
     }
 }

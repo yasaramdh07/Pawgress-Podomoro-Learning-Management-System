@@ -278,6 +278,8 @@ svg {
 .px-input:focus-visible,
 .px-select:focus-visible,
 .px-textarea:focus-visible {
+  position: relative;
+  z-index: 1;
   outline: 4px solid var(--gold);
   outline-offset: 2px;
 }
@@ -286,6 +288,49 @@ svg {
 .px-select[aria-invalid="true"],
 .px-textarea[aria-invalid="true"] {
   border-color: var(--coral);
+}
+
+.px-input-wrap {
+  display: flex;
+  align-items: stretch;
+  width: 100%;
+}
+
+.px-input-wrap .px-input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.px-input-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 var(--s3);
+  background: var(--panel-2);
+  color: var(--text);
+  border: var(--bw) solid var(--lav);
+  border-left: 0;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.px-input-toggle:hover {
+  background: var(--panel);
+  color: var(--pink);
+}
+
+.px-input-toggle[aria-pressed="true"] {
+  background: var(--pink);
+  color: var(--ink);
+}
+
+.px-input-toggle:focus-visible {
+  position: relative;
+  z-index: 1;
+  outline: 4px solid var(--gold);
+  outline-offset: 2px;
 }
 
 .px-textarea {
@@ -304,6 +349,40 @@ svg {
   gap: var(--s2);
   font: 18px/1.2 var(--font-body);
   color: var(--coral);
+}
+
+.px-check {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  min-height: 44px;
+  font: 20px/1.2 var(--font-body);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.px-check input[type="checkbox"] {
+  width: 24px;
+  height: 24px;
+  accent-color: var(--pink);
+  cursor: pointer;
+}
+
+.px-avatar-preview {
+  width: 96px;
+  height: 96px;
+  flex-shrink: 0;
+  background: var(--bg-deep);
+  border: var(--bw) solid var(--ink);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+}
+
+.px-avatar-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  image-rendering: pixelated;
 }
 
 /* 5.4 Progress segmen */
@@ -929,6 +1008,52 @@ svg {
     color: var(--ink);
     background: var(--gold);
     border: 2px solid var(--ink);
+  }
+
+  .px-sidebar__footer {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s2);
+    padding-top: var(--s3);
+    border-top: var(--bw) solid var(--ink);
+  }
+
+  .px-sidebar__user {
+    display: flex;
+    align-items: center;
+    gap: var(--s2);
+    padding: var(--s2);
+    color: var(--text);
+    background: var(--panel);
+    border: var(--bw) solid var(--ink);
+    text-decoration: none;
+  }
+
+  .px-sidebar__user:hover {
+    color: var(--text);
+    background: var(--bg-deep);
+    text-decoration: none;
+  }
+
+  .px-sidebar__user img {
+    width: 32px;
+    height: 32px;
+    object-fit: cover;
+    image-rendering: pixelated;
+    flex-shrink: 0;
+  }
+
+  .px-sidebar__user-meta {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .px-sidebar__user-meta strong {
+    font-weight: normal;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .px-main {

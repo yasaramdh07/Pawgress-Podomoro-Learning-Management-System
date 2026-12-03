@@ -18,6 +18,7 @@
     $errorId = $hasError ? "{$inputId}-error" : null;
     $describedBy = trim(implode(' ', array_filter([$hintId, $errorId])));
     $resolvedValue = $type === 'password' ? null : (old($name, $value));
+    $isPassword = $type === 'password';
 @endphp
 
 <div class="px-field">
@@ -30,16 +31,41 @@
         </label>
     @endif
 
-    <input
-        id="{{ $inputId }}"
-        name="{{ $name }}"
-        type="{{ $type }}"
-        @if ($resolvedValue !== null) value="{{ $resolvedValue }}" @endif
-        @if ($required) required @endif
-        @if ($hasError) aria-invalid="true" @endif
-        @if ($describedBy !== '') aria-describedby="{{ $describedBy }}" @endif
-        {{ $attributes->class(['px-input']) }}
-    >
+    @if ($isPassword)
+        <div class="px-input-wrap" data-px-password-wrap>
+            <input
+                id="{{ $inputId }}"
+                name="{{ $name }}"
+                type="password"
+                @if ($required) required @endif
+                @if ($hasError) aria-invalid="true" @endif
+                @if ($describedBy !== '') aria-describedby="{{ $describedBy }}" @endif
+                {{ $attributes->class(['px-input']) }}
+            >
+            <button
+                type="button"
+                class="px-input-toggle"
+                data-px-password-toggle
+                aria-controls="{{ $inputId }}"
+                aria-label="Tampilkan password"
+                aria-pressed="false"
+            >
+                <span data-px-eye-show><x-px.icon name="eye" :size="16" /></span>
+                <span data-px-eye-hide hidden><x-px.icon name="eye-off" :size="16" /></span>
+            </button>
+        </div>
+    @else
+        <input
+            id="{{ $inputId }}"
+            name="{{ $name }}"
+            type="{{ $type }}"
+            @if ($resolvedValue !== null) value="{{ $resolvedValue }}" @endif
+            @if ($required) required @endif
+            @if ($hasError) aria-invalid="true" @endif
+            @if ($describedBy !== '') aria-describedby="{{ $describedBy }}" @endif
+            {{ $attributes->class(['px-input']) }}
+        >
+    @endif
 
     @if ($hint)
         <div id="{{ $hintId }}" class="px-hint">{{ $hint }}</div>

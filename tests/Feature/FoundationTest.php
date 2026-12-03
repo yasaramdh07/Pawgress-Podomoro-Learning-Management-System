@@ -2,11 +2,15 @@
 
 namespace Tests\Feature;
 
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Blade;
 use Tests\TestCase;
 
 class FoundationTest extends TestCase
 {
+    use RefreshDatabase;
+
     public function test_app_timezone_is_utc_and_locale_is_id(): void
     {
         $this->assertSame('UTC', config('app.timezone'));
@@ -18,6 +22,8 @@ class FoundationTest extends TestCase
 
     public function test_menu_routes_render_with_pixel_theme_and_no_vite(): void
     {
+        $user = User::factory()->create();
+
         $routes = [
             '/',
             '/tasks',
@@ -30,7 +36,7 @@ class FoundationTest extends TestCase
         ];
 
         foreach ($routes as $uri) {
-            $response = $this->get($uri);
+            $response = $this->actingAs($user)->get($uri);
             $response->assertOk();
             $response->assertSee('/assets/css/pawgress.css', false);
             $response->assertSee('@hotwired/turbo@8.0.12', false);

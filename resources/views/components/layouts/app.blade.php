@@ -29,6 +29,10 @@
         ['label' => 'Profil', 'route' => 'profile.index', 'icon' => 'user', 'badge' => 0],
     ];
 
+    $currentUser = auth()->user();
+    $avatarUrl = $currentUser?->avatarUrl() ?? '/assets/brand/logo-icon.svg';
+    $avatarAlt = $currentUser ? 'Avatar ' . $currentUser->name : 'Avatar';
+
     $isSecondaryActive = collect($navSecondary)->contains(fn ($item) => request()->routeIs($item['route']))
         || (app()->isLocal() && request()->routeIs('styleguide*'));
 @endphp
@@ -77,6 +81,22 @@
                     </a>
                 @endif
             </nav>
+
+            @if ($currentUser)
+                <div class="px-sidebar__footer">
+                    <a href="{{ route('profile.index') }}" class="px-sidebar__user">
+                        <img src="{{ $avatarUrl }}" alt="{{ $avatarAlt }}" width="32" height="32">
+                        <span class="px-sidebar__user-meta">
+                            <strong>{{ $currentUser->name }}</strong>
+                            <span class="px-caption">&#64;{{ $currentUser->username }}</span>
+                        </span>
+                    </a>
+                    <form method="POST" action="{{ route('logout') }}">
+                        @csrf
+                        <x-px.button type="submit" variant="ghost" class="w-100">Keluar</x-px.button>
+                    </form>
+                </div>
+            @endif
         </aside>
 
         <header class="px-mobile-header">
@@ -86,7 +106,7 @@
             </a>
 
             <a href="{{ route('profile.index') }}" class="px-avatar-link" aria-label="Profil pengguna">
-                <img src="/assets/brand/logo-icon.svg" alt="Avatar">
+                <img src="{{ $avatarUrl }}" alt="{{ $avatarAlt }}" width="32" height="32">
             </a>
         </header>
 
@@ -96,7 +116,7 @@
                     <h1 class="px-page-title">{{ $title }}</h1>
 
                     <a href="{{ route('profile.index') }}" class="px-avatar-link" aria-label="Profil pengguna">
-                        <img src="/assets/brand/logo-icon.svg" alt="Avatar">
+                        <img src="{{ $avatarUrl }}" alt="{{ $avatarAlt }}" width="32" height="32">
                     </a>
                 </header>
 

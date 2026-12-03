@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -10,7 +9,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-#[Fillable(['name', 'email', 'password'])]
+#[Fillable(['name', 'username', 'password', 'avatar_path', 'is_owner', 'must_change_password'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -25,8 +24,32 @@ class User extends Authenticatable
     protected function casts(): array
     {
         return [
-            'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'is_owner' => 'boolean',
+            'must_change_password' => 'boolean',
         ];
+    }
+
+    /**
+     * Get the other user (partner) in this two-person workspace.
+     */
+    public function partner(): ?self
+    {
+        return static::query()
+            ->whereKeyNot($this->getKey())
+            ->orderBy('id')
+            ->first();
+    }
+
+    /**
+     * Public URL for the user's avatar, falling back to default Wabul icon.
+     */
+    public function avatarUrl(): string
+    {
+        if ($this->avatar_path && is_file(public_path($this->avatar_path))) {
+            return '/' . ltrim($this->avatar_path, '/');
+        }
+
+        return '/assets/brand/logo-icon.svg';
     }
 }

@@ -176,11 +176,47 @@
     });
   }
 
+  function initGlobalPasswordToggleDelegation() {
+    if (document.documentElement.dataset.pxPasswordBound === '1') {
+      return;
+    }
+    document.documentElement.dataset.pxPasswordBound = '1';
+
+    document.addEventListener('click', (event) => {
+      const toggle = event.target.closest('[data-px-password-toggle]');
+      if (!toggle) {
+        return;
+      }
+
+      const wrap = toggle.closest('[data-px-password-wrap]');
+      const input = wrap ? wrap.querySelector('input') : null;
+      if (!input) {
+        return;
+      }
+
+      const showing = input.type === 'text';
+      input.type = showing ? 'password' : 'text';
+
+      const showIcon = toggle.querySelector('[data-px-eye-show]');
+      const hideIcon = toggle.querySelector('[data-px-eye-hide]');
+      if (showIcon) {
+        showIcon.hidden = !showing;
+      }
+      if (hideIcon) {
+        hideIcon.hidden = showing;
+      }
+
+      toggle.setAttribute('aria-pressed', showing ? 'false' : 'true');
+      toggle.setAttribute('aria-label', showing ? 'Tampilkan password' : 'Sembunyikan password');
+    });
+  }
+
   function boot() {
     initDialogs();
     initToasts();
     initMoreMenu();
     initGlobalModalDelegation();
+    initGlobalPasswordToggleDelegation();
   }
 
   document.addEventListener('DOMContentLoaded', boot);
