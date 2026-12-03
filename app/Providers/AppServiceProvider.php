@@ -6,6 +6,7 @@ use App\Events\FocusSessionFinished;
 use App\Events\TaskCompleted;
 use App\Listeners\HandleFocusSessionFinished;
 use App\Listeners\HandleTaskCompleted;
+use App\Services\MessageService;
 use App\Services\StatsService;
 use App\Services\StreakService;
 use Illuminate\Support\Facades\Auth;
@@ -35,18 +36,21 @@ class AppServiceProvider extends ServiceProvider
             $user = Auth::user();
             if (! $user) {
                 $view->with('headerStats', null);
+                $view->with('unreadMessages', 0);
 
                 return;
             }
 
             $streak = app(StreakService::class)->statusFor($user);
             $level = app(StatsService::class)->levelProgress($user);
+            $unread = app(MessageService::class)->unreadCountFor($user);
 
             $view->with('headerStats', [
                 'streak' => $streak['current'],
                 'level' => $level['level'],
                 'xp' => $level['total_xp'],
             ]);
+            $view->with('unreadMessages', $unread);
         });
     }
 }

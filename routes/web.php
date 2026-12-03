@@ -4,6 +4,7 @@ use App\Http\Controllers\Auth\ForcePasswordController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EventController;
+use App\Http\Controllers\MessageController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ProgressController;
 use App\Http\Controllers\ScheduleController;
@@ -65,11 +66,12 @@ Route::middleware(['auth', EnsurePasswordChanged::class])->group(function () {
 
     Route::get('/progress', ProgressController::class)->name('progress.index');
 
-    Route::view('/messages', 'pages.empty', [
-        'title' => 'Pesan',
-        'mood' => 'happy',
-        'message' => 'Belum ada pesan. Kotak dialog RPG akan tampil di sini.',
-    ])->name('messages.index');
+    Route::get('/messages', [MessageController::class, 'index'])->name('messages.index');
+    Route::post('/messages', [MessageController::class, 'store'])->name('messages.store');
+    Route::post('/messages/read', [MessageController::class, 'markRead'])->name('messages.read');
+    Route::get('/messages/unread-count', [MessageController::class, 'unreadCount'])->name('messages.unread-count');
+    Route::get('/messages/{message}', [MessageController::class, 'show'])->name('messages.show');
+    Route::delete('/messages/{message}', [MessageController::class, 'destroy'])->name('messages.destroy');
 
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.index');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');

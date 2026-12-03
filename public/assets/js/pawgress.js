@@ -383,6 +383,116 @@
     });
   }
 
+  function updateUnreadBadges(count) {
+    const safeCount = Math.max(0, Number(count || 0));
+    document.querySelectorAll('[data-px-unread-badge]').forEach((badge) => {
+      badge.textContent = String(safeCount);
+      badge.hidden = safeCount <= 0;
+    });
+  }
+
+  let unreadPollTimer = null;
+
+  async function pollUnreadCount() {
+    if (document.visibilityState !== 'visible') {
+      return;
+    }
+    const poller = document.getElementById('px-unread-poller');
+    const url = poller?.dataset.pxUnreadUrl;
+    if (!url) {
+      return;
+    }
+
+    try {
+      const response = await fetch(url, {
+        headers: {
+          Accept: 'application/json',
+          'X-Requested-With': 'XMLHttpRequest',
+        },
+      });
+      if (!response.ok) {
+        return;
+      }
+      const data = await response.json();
+      updateUnreadBadges(data.unread_count);
+    } catch (_e) {
+      // ignore transient network error
+    }
+  }
+
+  function initUnreadPolling() {
+    const poller = document.getElementById('px-unread-poller');
+    if (!poller || unreadPollTimer !== null) {
+      return;
+    }
+
+    unreadPollTimer = window.setInterval(pollUnreadCount, 60000);
+  }
+
+  async function markMessagesReadIfVisible(page) {
+    if (!page || page.dataset.pxHasUnread !== '1' || document.visibilityState !== 'visible') {
+      return;
+    }
+
+    const url = page.dataset.pxMarkReadUrl;
+    const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+    if (!url || page.dataset.pxMarkingRead === '1') {
+      return;
+    }
+
+    page.dataset.pxMarkingRead = '1';
+
+    try {
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: {
+          Accept: 'application/json',
+          'Content-Type': 'application/json',
+          'X-CSRF-TOKEN': csrf,
+          'X-Requested-With': 'XMLHttpRequest',
+        },
+        body: '{}',
+      });
+      if (response.ok) {
+        page.dataset.pxHasUnread = '0';
+        updateUnreadBadges(0);
+      }
+    } catch (_e) {
+      // retry on next visibility change
+    } finally {
+      delete page.dataset.pxMarkingRead;
+    }
+  }
+
+  function initMessagesPage() {
+    const input = document.querySelector('[data-px-msg-input]');
+    const counter = document.querySelector('[data-px-msg-counter]');
+    if (input && counter && input.dataset.pxInit !== '1') {
+      input.dataset.pxInit = '1';
+      const syncCounter = () => {
+        counter.textContent = input.value.length + ' / 500';
+      };
+      syncCounter();
+      input.addEventListener('input', syncCounter);
+    }
+
+    const page = document.querySelector('[data-px-messages-page]');
+    if (!page || page.dataset.pxInit === '1') {
+      return;
+    }
+    page.dataset.pxInit = '1';
+
+    markMessagesReadIfVisible(page);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        const activePage = document.querySelector('[data-px-messages-page]');
+        if (activePage) {
+          markMessagesReadIfVisible(activePage);
+        }
+      }
+    });
+  }
+
   function initLevelUpCelebration() {
     const banner = document.querySelector('[data-px-level-up]');
     if (!banner || banner.dataset.pxInit === '1') {
@@ -401,6 +511,8 @@
     initMoreMenu();
     initSoundPreferenceToggle();
     initLevelUpCelebration();
+    initUnreadPolling();
+    initMessagesPage();
     initGlobalModalDelegation();
     initGlobalPasswordToggleDelegation();
     initGlobalTaskToggleDelegation();

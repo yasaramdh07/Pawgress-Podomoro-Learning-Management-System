@@ -1539,6 +1539,72 @@ svg {
   border: 2px solid var(--mint);
 }
 
+/* Pesan Dialog RPG (desain.md 9.9) */
+.px-msg-thread {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s4);
+}
+
+.px-msg-item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+  max-width: 100%;
+}
+
+@media (min-width: 768px) {
+  .px-msg-item {
+    max-width: 82%;
+  }
+}
+
+.px-msg-item--partner {
+  align-self: flex-start;
+}
+
+.px-msg-item--self {
+  align-self: flex-end;
+}
+
+.px-msg-item--self .px-dialog {
+  border-color: var(--pink);
+}
+
+.px-msg-item--self .px-dialog__name {
+  left: auto;
+  right: 16px;
+  background: var(--lav);
+}
+
+.px-msg-item .px-dialog__text {
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.px-msg-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+  padding: 0 var(--s1);
+}
+
+.px-msg-item--self .px-msg-meta {
+  justify-content: flex-end;
+}
+
+.px-msg-del {
+  background: transparent;
+  border: 0;
+  padding: 0 var(--s1);
+  min-height: 32px;
+  font: 18px/1.2 var(--font-body);
+  color: var(--coral);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 /* Reduced motion */
 @media (prefers-reduced-motion: reduce) {
   .px-wabul--float,

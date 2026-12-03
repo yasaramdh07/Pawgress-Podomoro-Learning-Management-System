@@ -89,6 +89,22 @@ class User extends Authenticatable
     }
 
     /**
+     * Get messages sent by this user.
+     */
+    public function sentMessages(): HasMany
+    {
+        return $this->hasMany(Message::class, 'sender_id');
+    }
+
+    /**
+     * Get messages received by this user.
+     */
+    public function receivedMessages(): HasMany
+    {
+        return $this->hasMany(Message::class, 'receiver_id');
+    }
+
+    /**
      * Get the other user (partner) in this two-person workspace.
      */
     public function partner(): ?self

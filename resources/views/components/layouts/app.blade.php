@@ -61,8 +61,8 @@
                             <x-px.icon :name="$item['icon']" :size="16" />
                             <span>{{ $item['label'] }}</span>
                         </span>
-                        @if ($item['badge'] > 0)
-                            <span class="px-sidebar__count">{{ $item['badge'] }}</span>
+                        @if ($item['route'] === 'messages.index')
+                            <span class="px-sidebar__count" data-px-unread-badge @if ($item['badge'] <= 0) hidden @endif>{{ $item['badge'] }}</span>
                         @endif
                     </a>
                 @endforeach
@@ -189,8 +189,8 @@
             >
                 <x-px.icon :name="$item['icon']" :size="16" />
                 <span>{{ $item['label'] }}</span>
-                @if ($item['badge'] > 0)
-                    <span class="px-bottom-nav__badge">{{ $item['badge'] }}</span>
+                @if ($item['route'] === 'messages.index')
+                    <span class="px-bottom-nav__badge" data-px-unread-badge @if ($item['badge'] <= 0) hidden @endif>{{ $item['badge'] }}</span>
                 @endif
             </a>
         @endforeach
@@ -208,6 +208,7 @@
     </nav>
 
     @if ($currentUser)
+        <span id="px-unread-poller" data-px-unread-url="{{ route('messages.unread-count') }}" hidden></span>
         <div
             id="px-mini-timer"
             class="px-mini-timer"
