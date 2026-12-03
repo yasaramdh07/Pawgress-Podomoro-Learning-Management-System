@@ -4,6 +4,7 @@ use App\Http\Controllers\Auth\ForcePasswordController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EventController;
+use App\Http\Controllers\FactoryResetController;
 use App\Http\Controllers\MessageController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ProgressController;
@@ -11,6 +12,7 @@ use App\Http\Controllers\ScheduleController;
 use App\Http\Controllers\StudyNoteController;
 use App\Http\Controllers\TaskController;
 use App\Http\Controllers\TimerController;
+use App\Http\Middleware\EnsureOwner;
 use App\Http\Middleware\EnsurePasswordChanged;
 use Illuminate\Support\Facades\Route;
 
@@ -77,6 +79,11 @@ Route::middleware(['auth', EnsurePasswordChanged::class])->group(function () {
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::put('/profile/password', [ProfileController::class, 'updatePassword'])->name('profile.password');
     Route::post('/profile/avatar', [ProfileController::class, 'updateAvatar'])->name('profile.avatar');
+
+    Route::middleware(EnsureOwner::class)->group(function () {
+        Route::get('/factory-reset', [FactoryResetController::class, 'edit'])->name('factory-reset.edit');
+        Route::post('/factory-reset', [FactoryResetController::class, 'destroy'])->name('factory-reset.destroy');
+    });
 });
 
 if (app()->isLocal()) {

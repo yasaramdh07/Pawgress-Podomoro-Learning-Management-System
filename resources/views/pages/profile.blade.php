@@ -127,6 +127,17 @@
                     </form>
                 </div>
             </x-px.card>
+
+            @if ($user->is_owner)
+                <x-px.card title="Zona bahaya" variant="danger">
+                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+                        <span class="px-caption">Hapus seluruh data aktivitas kedua akun (khusus owner).</span>
+                        <x-px.button :href="route('factory-reset.edit')" variant="danger" icon="alert">
+                            Factory reset
+                        </x-px.button>
+                    </div>
+                </x-px.card>
+            @endif
         </div>
     </div>
 </x-layouts.app>

@@ -11,6 +11,9 @@ return [
     'streak_bonus_min_days' => 3,
     'streak_active_min_minutes' => 25,
 
+    'factory_reset_pin_hash' => env('FACTORY_RESET_PIN_HASH'),
+    'backup_keep_count' => 5,
+
     'seed' => [
         'owner' => [
             'username' => env('SEED_OWNER_USERNAME'),

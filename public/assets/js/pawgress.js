@@ -493,6 +493,36 @@
     });
   }
 
+  function initFactoryResetForm() {
+    const form = document.querySelector('[data-px-reset-form]');
+    if (!form || form.dataset.pxInit === '1') {
+      return;
+    }
+    form.dataset.pxInit = '1';
+
+    const pinInput = form.querySelector('[data-px-reset-pin]');
+    const passInput = form.querySelector('[data-px-reset-password]');
+    const confirmInput = form.querySelector('[data-px-reset-confirm]');
+    const submitBtn = form.querySelector('[data-px-reset-submit]');
+
+    if (!pinInput || !passInput || !confirmInput || !submitBtn) {
+      return;
+    }
+
+    const syncState = () => {
+      const ready =
+        pinInput.value.trim().length > 0 &&
+        passInput.value.length > 0 &&
+        confirmInput.value.trim() === 'RESET';
+      submitBtn.disabled = !ready;
+    };
+
+    syncState();
+    [pinInput, passInput, confirmInput].forEach((el) => {
+      el.addEventListener('input', syncState);
+    });
+  }
+
   function initLevelUpCelebration() {
     const banner = document.querySelector('[data-px-level-up]');
     if (!banner || banner.dataset.pxInit === '1') {
@@ -513,6 +543,7 @@
     initLevelUpCelebration();
     initUnreadPolling();
     initMessagesPage();
+    initFactoryResetForm();
     initGlobalModalDelegation();
     initGlobalPasswordToggleDelegation();
     initGlobalTaskToggleDelegation();
