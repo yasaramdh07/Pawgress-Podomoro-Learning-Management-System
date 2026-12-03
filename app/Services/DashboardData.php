@@ -10,11 +10,12 @@ class DashboardData
     public function __construct(
         private readonly WabulMood $wabulMood,
         private readonly TaskService $taskService,
+        private readonly AgendaBuilder $agendaBuilder,
     ) {}
 
     /**
      * Gather all view data for the "Hari ini" dashboard.
-     * Schedule and streak stats remain placeholders until Tasks 4 and 7.
+     * Streak and weekly stats remain placeholders until Task 7.
      *
      * @return array<string, mixed>
      */
@@ -25,7 +26,7 @@ class DashboardData
 
         $tasksSummary = $this->taskService->tasksTodayForDashboard($user);
         $tasksToday = $tasksSummary['items'];
-        $schedulesToday = [];
+        $schedulesToday = $this->agendaBuilder->todayForDashboard($user);
         $streakCurrent = 0;
         $streakLongest = 0;
         $weeklyMinutes = 0;

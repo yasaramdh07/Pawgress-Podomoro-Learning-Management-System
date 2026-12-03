@@ -40,6 +40,22 @@ class User extends Authenticatable
     }
 
     /**
+     * Get weekly routines belonging to this user.
+     */
+    public function schedules(): HasMany
+    {
+        return $this->hasMany(Schedule::class);
+    }
+
+    /**
+     * Get one-off agenda events belonging to this user.
+     */
+    public function events(): HasMany
+    {
+        return $this->hasMany(Event::class);
+    }
+
+    /**
      * Get the other user (partner) in this two-person workspace.
      */
     public function partner(): ?self

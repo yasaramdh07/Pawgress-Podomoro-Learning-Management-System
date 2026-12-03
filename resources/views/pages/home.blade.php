@@ -89,9 +89,24 @@
                     @else
                         <ul class="px-dash-list">
                             @foreach ($dashboard['schedules_today'] as $item)
-                                <li class="px-dash-row">
-                                    <span class="px-caption">{{ $item['time'] }}</span>
-                                    <span>{{ $item['title'] }}</span>
+                                <li class="px-dash-row {{ ! empty($item['is_overlapping']) ? 'px-agenda-item--overlap ps-2' : '' }}">
+                                    <div class="d-flex flex-column">
+                                        <span class="px-caption">{{ $item['time_label'] }}</span>
+                                        @if (! empty($item['url']))
+                                            <a href="{{ $item['url'] }}" class="text-reset">{{ $item['title'] }}</a>
+                                        @else
+                                            <span>{{ $item['title'] }}</span>
+                                        @endif
+                                    </div>
+
+                                    <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                                        @if (! empty($item['is_overlapping']))
+                                            <x-px.badge variant="urgent" icon="alert">Tumpang tindih</x-px.badge>
+                                        @endif
+                                        <x-px.badge :variant="$item['source'] === 'task' ? 'new' : 'info'">
+                                            {{ $item['source_label'] }}
+                                        </x-px.badge>
+                                    </div>
                                 </li>
                             @endforeach
                         </ul>
