@@ -64,6 +64,14 @@ class User extends Authenticatable
     }
 
     /**
+     * Get study notes belonging to this user.
+     */
+    public function studyNotes(): HasMany
+    {
+        return $this->hasMany(StudyNote::class);
+    }
+
+    /**
      * Get the other user (partner) in this two-person workspace.
      */
     public function partner(): ?self

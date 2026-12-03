@@ -6,6 +6,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EventController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ScheduleController;
+use App\Http\Controllers\StudyNoteController;
 use App\Http\Controllers\TaskController;
 use App\Http\Controllers\TimerController;
 use App\Http\Middleware\EnsurePasswordChanged;
@@ -53,11 +54,13 @@ Route::middleware(['auth', EnsurePasswordChanged::class])->group(function () {
     Route::post('/timer/skip', [TimerController::class, 'skip'])->name('timer.skip');
     Route::post('/timer/stop', [TimerController::class, 'stop'])->name('timer.stop');
 
-    Route::view('/notes', 'pages.empty', [
-        'title' => 'Catatan Belajar',
-        'mood' => 'sleepy',
-        'message' => 'Belum ada catatan belajar.',
-    ])->name('notes.index');
+    Route::get('/notes', [StudyNoteController::class, 'index'])->name('notes.index');
+    Route::get('/notes/create', [StudyNoteController::class, 'create'])->name('notes.create');
+    Route::post('/notes', [StudyNoteController::class, 'store'])->name('notes.store');
+    Route::get('/notes/{note}', [StudyNoteController::class, 'show'])->name('notes.show');
+    Route::get('/notes/{note}/edit', [StudyNoteController::class, 'edit'])->name('notes.edit');
+    Route::patch('/notes/{note}', [StudyNoteController::class, 'update'])->name('notes.update');
+    Route::delete('/notes/{note}', [StudyNoteController::class, 'destroy'])->name('notes.destroy');
 
     Route::view('/progress', 'pages.empty', [
         'title' => 'Progres Berdua',

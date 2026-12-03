@@ -67,14 +67,13 @@
                     @endif
 
                     <div class="d-flex flex-wrap justify-content-center gap-3 pt-2">
-                        <x-px.button variant="lav" icon="note" :disabled="true" title="Catatan belajar tersedia di Task 6">
+                        <x-px.button :href="route('notes.create', ['session_id' => $summarySession->id])" variant="lav" icon="note">
                             Tulis catatan
                         </x-px.button>
                         <x-px.button :href="route('timer.index')" icon="play">
                             Sesi lagi
                         </x-px.button>
                     </div>
-                    <span class="px-caption">Tombol Tulis catatan akan aktif pada Task 6.</span>
                 </div>
             </section>
         @else
