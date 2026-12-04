@@ -15,6 +15,7 @@
     $navSecondary = [
         ['label' => 'Jadwal & Agenda', 'route' => 'schedules.index', 'icon' => 'calendar'],
         ['label' => 'Catatan Belajar', 'route' => 'notes.index', 'icon' => 'note'],
+        ['label' => 'Musik', 'route' => 'music.index', 'icon' => 'music'],
         ['label' => 'Tanya Wabul', 'route' => 'ai.index', 'icon' => 'paw'],
         ['label' => 'Profil', 'route' => 'profile.index', 'icon' => 'user'],
     ];
@@ -27,6 +28,7 @@
         ['label' => 'Catatan Belajar', 'route' => 'notes.index', 'icon' => 'note', 'badge' => 0],
         ['label' => 'Progres Berdua', 'route' => 'progress.index', 'icon' => 'chart', 'badge' => 0],
         ['label' => 'Pesan', 'route' => 'messages.index', 'icon' => 'mail', 'badge' => (int) $unreadMessages],
+        ['label' => 'Musik', 'route' => 'music.index', 'icon' => 'music', 'badge' => 0],
         ['label' => 'Tanya Wabul', 'route' => 'ai.index', 'icon' => 'paw', 'badge' => 0],
         ['label' => 'Profil', 'route' => 'profile.index', 'icon' => 'user', 'badge' => 0],
     ];
@@ -233,6 +235,79 @@
             </div>
             <x-px.button :href="route('timer.index')" variant="lav">Buka</x-px.button>
         </div>
+
+        <aside
+            id="px-music-player"
+            class="px-music-player"
+            data-turbo-permanent
+            data-tracks-url="{{ route('music.tracks') }}"
+            aria-label="Pemutar musik YouTube"
+            hidden
+        >
+            <div class="px-music-player__head">
+                <div class="d-flex align-items-center gap-2 min-w-0">
+                    <x-px.icon name="music" :size="16" />
+                    <strong class="text-truncate" data-px-music-title>Pemutar Musik</strong>
+                </div>
+                <div class="d-flex align-items-center gap-1 flex-shrink-0">
+                    <button
+                        type="button"
+                        class="px-music-icon-btn"
+                        data-px-music-collapse
+                        aria-expanded="true"
+                        aria-label="Lipat atau buka pemutar musik"
+                    >
+                        Lipat
+                    </button>
+                    <button
+                        type="button"
+                        class="px-music-icon-btn"
+                        data-px-music-close
+                        aria-label="Hentikan dan tutup pemutar musik"
+                    >
+                        <x-px.icon name="close" :size="16" />
+                    </button>
+                </div>
+            </div>
+
+            <div class="px-music-player__body">
+                <div class="px-music-player__stage">
+                    <div id="px-music-yt-frame" data-px-music-frame></div>
+                </div>
+
+                <div class="px-music-player__controls">
+                    <div class="d-flex flex-wrap align-items-center gap-2">
+                        <button type="button" class="px-btn px-btn--lav px-music-ctrl-btn" data-px-music-playpause>
+                            Putar
+                        </button>
+                        <button type="button" class="px-btn px-btn--ghost px-music-ctrl-btn" data-px-music-next>
+                            Berikutnya
+                        </button>
+                        <button
+                            type="button"
+                            class="px-chip px-music-loop-chip"
+                            data-px-music-loop
+                            aria-pressed="false"
+                        >
+                            Ulang
+                        </button>
+                    </div>
+
+                    <label class="px-music-volume-wrap">
+                        <span class="px-caption">Vol</span>
+                        <input
+                            type="range"
+                            min="0"
+                            max="100"
+                            value="70"
+                            class="px-music-volume"
+                            aria-label="Volume musik"
+                            data-px-music-volume
+                        >
+                    </label>
+                </div>
+            </div>
+        </aside>
     @endif
 
     <div class="px-toast-stack" aria-live="polite">

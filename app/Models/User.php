@@ -113,6 +113,14 @@ class User extends Authenticatable
     }
 
     /**
+     * Get saved YouTube music tracks belonging to this user.
+     */
+    public function musicTracks(): HasMany
+    {
+        return $this->hasMany(MusicTrack::class)->orderBy('position')->orderBy('id');
+    }
+
+    /**
      * Get the other user (partner) in this two-person workspace.
      */
     public function partner(): ?self

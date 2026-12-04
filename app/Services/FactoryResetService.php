@@ -31,6 +31,7 @@ class FactoryResetService
         'events',
         'messages',
         'gemini_messages',
+        'music_tracks',
         'daily_stats',
         'streaks',
     ];

@@ -7,6 +7,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EventController;
 use App\Http\Controllers\FactoryResetController;
 use App\Http\Controllers\MessageController;
+use App\Http\Controllers\MusicController;
 use App\Http\Controllers\NoteTidyController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ProgressController;
@@ -86,6 +87,13 @@ Route::middleware(['auth', EnsurePasswordChanged::class])->group(function () {
     Route::post('/wabul/ask', [AiChatController::class, 'ask'])->name('ai.ask');
     Route::post('/wabul/weekly-analysis', [AiChatController::class, 'weeklyAnalysis'])->name('ai.weekly-analysis');
     Route::delete('/wabul/history', [AiChatController::class, 'destroyHistory'])->name('ai.destroy-history');
+
+    Route::get('/music', [MusicController::class, 'index'])->name('music.index');
+    Route::get('/music/tracks', [MusicController::class, 'tracksJson'])->name('music.tracks');
+    Route::post('/music', [MusicController::class, 'store'])->name('music.store');
+    Route::patch('/music/{track}', [MusicController::class, 'update'])->name('music.update');
+    Route::post('/music/{track}/move', [MusicController::class, 'move'])->name('music.move');
+    Route::delete('/music/{track}', [MusicController::class, 'destroy'])->name('music.destroy');
 
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.index');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');

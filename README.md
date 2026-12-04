@@ -16,6 +16,8 @@ Pawgress adalah web app produktivitas berdua bertema pixel retro pink-ungu denga
 - **Catatan Belajar** — Catat progres belajar per mata pelajaran (`0–100%`), saran mata pelajaran otomatis, ringkasan menit fokus per mata pelajaran, isi langsung dari akhir sesi timer, serta filter tanggal/mata pelajaran dan penanda privat.
 - **Statistik & Gamifikasi** — Perhitungan otomatis XP, level (per 250 XP), streak harian berbasis zona `Asia/Jakarta`, bonus XP harian saat streak `>= 3` hari, papan minggu ini yang suportif, dan perintah artisan `pawgress:recalc-stats`.
 - **Pesan Dialog RPG** — Percakapan dua akun dalam kotak dialog RPG (efek ketik untuk pesan belum dibaca, hitung karakter maks 500, hapus pesan pengirim, polling ringan badge pesan setiap 60 detik saat tab aktif).
+- **Tanya Wabul & Wabul Rapihin (Gemini AI)** — Asisten belajar berbasis konteks 14 hari (non-privat) dengan analisis mingguan, serta fitur merapikan/meringkas catatan dengan riwayat 5 versi sebelumnya.
+- **Musik YouTube** — Daftar putar YouTube per pengguna (`youtube.com/watch`, `youtu.be`, dan playlist `list`) dengan mini-player YouTube IFrame API lintas halaman Turbo Drive yang hanya mulai dari klik pengguna. *(Batasan perangkat: di HP musik sering berhenti saat layar mati atau tab di-background.)*
 - **Reset Data (Factory Reset) & Backup** — Khusus akun pemilik (`is_owner`), verifikasi berlapis (PIN ter-hash di `.env`, password akun, ketik `RESET`), pembatasan percobaan 5 kali / 15 menit, serta backup otomatis SQLite (`WAL checkpoint` + rotasi 5 arsip terakhir) sebelum transaksi reset dijalankan.
 
 ## Stack Teknis

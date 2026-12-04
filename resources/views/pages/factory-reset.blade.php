@@ -27,6 +27,7 @@
                                 <li>Semua catatan belajar</li>
                                 <li>Semua pesan percakapan</li>
                                 <li>Semua riwayat obrolan Tanya Wabul (Gemini)</li>
+                                <li>Semua daftar musik YouTube</li>
                                 <li>Semua statistik harian, XP, dan streak</li>
                             </ul>
                         </div>

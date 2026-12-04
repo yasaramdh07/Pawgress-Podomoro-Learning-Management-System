@@ -1614,6 +1614,124 @@ svg {
   color: var(--text);
 }
 
+/* Mini-player Musik YouTube global (Task 12) */
+.px-music-player {
+  position: fixed;
+  left: var(--s3);
+  right: var(--s3);
+  bottom: calc(64px + env(safe-area-inset-bottom) + var(--s2));
+  z-index: 1031;
+  background: var(--bg-deep);
+  border: var(--bw) solid var(--lav);
+  box-shadow: 0 0 0 4px var(--ink), var(--shadow);
+}
+
+.px-music-player[hidden] {
+  display: none !important;
+}
+
+@media (min-width: 1024px) {
+  .px-music-player {
+    left: 260px;
+    right: auto;
+    bottom: var(--s5);
+    width: 320px;
+  }
+}
+
+.px-music-player__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2);
+  padding: var(--s2) var(--s3);
+  background: var(--panel-2);
+  border-bottom: 2px solid var(--ink);
+  color: var(--text);
+}
+
+.px-music-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 var(--s2);
+  background: transparent;
+  color: var(--text);
+  border: 2px solid var(--lav);
+  font: 18px/1 var(--font-body);
+  cursor: pointer;
+}
+
+.px-music-icon-btn:hover {
+  background: var(--panel);
+}
+
+.px-music-player__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  padding: var(--s2) var(--s3) var(--s3);
+}
+
+.px-music-player__stage {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: var(--ink);
+  border: 2px solid var(--ink);
+  overflow: hidden;
+}
+
+.px-music-player__stage iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+}
+
+.px-music-player.is-collapsed .px-music-player__body {
+  flex-direction: row;
+  align-items: center;
+}
+
+.px-music-player.is-collapsed .px-music-player__stage {
+  width: 120px;
+  height: 68px;
+  aspect-ratio: auto;
+  flex-shrink: 0;
+}
+
+.px-music-player__controls {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.px-music-ctrl-btn,
+.px-music-loop-chip {
+  min-height: 44px;
+  padding: var(--s1) var(--s2);
+}
+
+.px-music-volume-wrap {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+}
+
+.px-music-volume {
+  width: 100%;
+  accent-color: var(--pink);
+  cursor: pointer;
+}
+
+.px-music-row--playing {
+  background: color-mix(in srgb, var(--lav) 12%, transparent);
+}
+
 /* Catatan Belajar (desain.md 9.7) */
 .px-note-excerpt {
   display: -webkit-box;
