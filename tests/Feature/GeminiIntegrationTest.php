@@ -332,7 +332,7 @@ class GeminiIntegrationTest extends TestCase
         config([
             'pawgress.gemini.api_key' => 'AQ.test-express-key',
             'pawgress.gemini.model' => 'gemini-test-model',
-            'pawgress.gemini.endpoint' => null,
+            'pawgress.gemini.endpoint' => 'https://aiplatform.googleapis.com/v1/publishers/google',
         ]);
 
         $user = User::factory()->create();

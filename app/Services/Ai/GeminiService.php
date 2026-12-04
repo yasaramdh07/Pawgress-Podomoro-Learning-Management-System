@@ -73,21 +73,17 @@ class GeminiService
             );
         }
 
-        $configuredEndpoint = trim((string) config('pawgress.gemini.endpoint'));
-        $endpoints = $configuredEndpoint !== ''
-            ? [rtrim($configuredEndpoint, '/')]
-            : (str_starts_with($apiKey, 'AQ.')
-                ? [
-                    'https://aiplatform.googleapis.com/v1/publishers/google',
-                    'https://generativelanguage.googleapis.com/v1beta',
-                ]
-                : ['https://generativelanguage.googleapis.com/v1beta']);
+        $endpoint = rtrim((string) config('pawgress.gemini.endpoint', 'https://generativelanguage.googleapis.com/v1beta'), '/');
+        if ($endpoint === '') {
+            $endpoint = 'https://generativelanguage.googleapis.com/v1beta';
+        }
+        $url = "{$endpoint}/models/" . rawurlencode($model) . ':generateContent';
 
         $payload = [
             'contents' => $contents,
             'generationConfig' => array_replace([
                 'temperature' => 0.6,
-                'maxOutputTokens' => 900,
+                'maxOutputTokens' => 2048,
             ], $generationConfig),
         ];
 
@@ -99,50 +95,34 @@ class GeminiService
             ];
         }
 
-        $response = null;
-        $timeout = (int) config('pawgress.gemini.timeout_seconds', 25);
+        $timeout = (int) config('pawgress.gemini.timeout_seconds', 60);
 
-        foreach ($endpoints as $index => $endpoint) {
-            $url = "{$endpoint}/models/" . rawurlencode($model) . ':generateContent';
+        try {
+            $response = Http::timeout($timeout)
+                ->withHeaders([
+                    'x-goog-api-key' => $apiKey,
+                    'Accept' => 'application/json',
+                ])
+                ->withOptions(['force_ip_resolve' => 'v4'])
+                ->asJson()
+                ->post($url, $payload);
+        } catch (Throwable $exception) {
+            Log::warning('Koneksi ke Gemini API gagal.', [
+                'user_id' => $user->getKey(),
+                'model' => $model,
+                'endpoint' => $endpoint,
+                'error' => $exception->getMessage(),
+            ]);
 
-            try {
-                $response = Http::timeout($timeout)
-                    ->withHeaders([
-                        'x-goog-api-key' => $apiKey,
-                        'Accept' => 'application/json',
-                    ])
-                    ->withOptions(['force_ip_resolve' => 'v4'])
-                    ->asJson()
-                    ->post($url, $payload);
-            } catch (Throwable $exception) {
-                Log::warning('Koneksi ke Gemini API gagal.', [
-                    'user_id' => $user->getKey(),
-                    'model' => $model,
-                    'endpoint' => $endpoint,
-                    'error' => $exception->getMessage(),
-                ]);
-
-                throw GeminiException::unavailable();
-            }
-
-            if ($response->successful()) {
-                break;
-            }
-
-            $hasNext = $index < count($endpoints) - 1;
-            if ($hasNext && in_array($response->status(), [403, 404], true)) {
-                continue;
-            }
-
-            break;
+            throw GeminiException::unavailable();
         }
 
-        if ($response === null || ! $response->successful()) {
+        if (! $response->successful()) {
             Log::warning('Gemini API mengembalikan status gagal.', [
                 'user_id' => $user->getKey(),
                 'model' => $model,
-                'status' => $response?->status(),
-                'detail' => $response ? mb_substr($response->body(), 0, 300) : null,
+                'status' => $response->status(),
+                'detail' => mb_substr($response->body(), 0, 300),
             ]);
 
             throw GeminiException::unavailable();
