@@ -224,6 +224,10 @@
                 <span class="px-mini-timer__phase" data-px-mini-phase>Fokus</span>
                 <span class="px-mini-timer__time" data-px-mini-time>25:00</span>
                 <span class="px-caption text-truncate" data-px-mini-label hidden></span>
+                <span class="px-subject-chip mt-1" data-px-mini-subject hidden>
+                    <x-px.icon name="book" :size="16" />
+                    <span data-px-mini-subject-text></span>
+                </span>
             </div>
             <x-px.button :href="route('timer.index')" variant="lav">Buka</x-px.button>
         </div>

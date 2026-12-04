@@ -73,6 +73,8 @@
     const phaseEl = mini.querySelector('[data-px-mini-phase]');
     const timeEl = mini.querySelector('[data-px-mini-time]');
     const labelEl = mini.querySelector('[data-px-mini-label]');
+    const subjectWrap = mini.querySelector('[data-px-mini-subject]');
+    const subjectText = mini.querySelector('[data-px-mini-subject-text]');
 
     if (phaseEl) {
       phaseEl.textContent = (state.phase_label || 'Fokus') + (state.paused ? ' (Jeda)' : '');
@@ -81,8 +83,13 @@
       timeEl.textContent = mmss;
     }
     if (labelEl) {
-      labelEl.textContent = state.label || '';
-      labelEl.hidden = !state.label;
+      const displayLabel = state.task_title || (!state.subject ? state.label : '');
+      labelEl.textContent = displayLabel || '';
+      labelEl.hidden = !displayLabel;
+    }
+    if (subjectWrap && subjectText) {
+      subjectText.textContent = state.subject || '';
+      subjectWrap.hidden = !state.subject;
     }
   }
 
@@ -273,6 +280,25 @@
           window.PawgressSound.start();
         }
       });
+    }
+
+    const subjectSelect = screen.querySelector('[data-px-subject-select]');
+    const subjectCustomWrap = screen.querySelector('[data-px-subject-custom-wrap]');
+    const subjectCustomInput = screen.querySelector('[data-px-subject-custom-input]');
+    if (subjectSelect && subjectCustomWrap && subjectCustomInput) {
+      const syncSubjectInput = (shouldFocus) => {
+        const isCustom = subjectSelect.value === '__new__';
+        subjectCustomWrap.hidden = !isCustom;
+        subjectCustomInput.disabled = !isCustom;
+        if (isCustom && shouldFocus) {
+          subjectCustomInput.focus();
+        } else if (!isCustom) {
+          subjectCustomInput.value = '';
+        }
+      };
+
+      syncSubjectInput(false);
+      subjectSelect.addEventListener('change', () => syncSubjectInput(true));
     }
 
     const notifyBtn = screen.querySelector('[data-px-notify-btn]');

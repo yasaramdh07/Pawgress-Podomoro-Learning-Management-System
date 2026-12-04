@@ -24,6 +24,7 @@
                 name="subject"
                 label="Mata pelajaran / topik"
                 placeholder="Contoh: Algoritma"
+                maxlength="60"
                 :value="$subjectVal"
                 list="px-note-subject-list"
                 required

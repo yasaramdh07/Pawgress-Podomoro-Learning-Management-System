@@ -60,10 +60,19 @@
                         +{{ $summarySession->xp_earned }} XP sementara.
                     </p>
 
-                    @if ($summarySession->task || $summarySession->subject)
+                    @if ($summarySession->task)
                         <p class="px-caption m-0">
-                            Topik: {{ $summarySession->task?->title ?? $summarySession->subject }}
+                            Tugas: {{ $summarySession->task->title }}
                         </p>
+                    @endif
+
+                    @if (filled($summarySession->subject))
+                        <div class="d-flex justify-content-center">
+                            <span class="px-subject-chip" data-px-summary-subject>
+                                <x-px.icon name="book" :size="16" />
+                                <span>{{ $summarySession->subject }}</span>
+                            </span>
+                        </div>
                     @endif
 
                     <div class="d-flex flex-wrap justify-content-center gap-3 pt-2">
@@ -130,10 +139,20 @@
                     </div>
 
                     @if ($activeSession)
-                        @if ($activeSession->task || $activeSession->subject)
-                            <p class="px-caption m-0">
-                                Mengerjakan: <strong>{{ $activeSession->task?->title ?? $activeSession->subject }}</strong>
-                            </p>
+                        @if ($activeSession->task || filled($activeSession->subject))
+                            <div class="d-flex flex-wrap align-items-center justify-content-center gap-2">
+                                @if ($activeSession->task)
+                                    <span class="px-caption">
+                                        Mengerjakan: <strong>{{ $activeSession->task->title }}</strong>
+                                    </span>
+                                @endif
+                                @if (filled($activeSession->subject))
+                                    <span class="px-subject-chip" data-px-active-subject>
+                                        <x-px.icon name="book" :size="16" />
+                                        <span>{{ $activeSession->subject }}</span>
+                                    </span>
+                                @endif
+                            </div>
                         @endif
 
                         <div class="d-flex flex-wrap justify-content-center gap-3 pt-1">
@@ -243,18 +262,45 @@
                                 />
                             </div>
 
+                            @php
+                                $oldSubject = old('subject');
+                                $oldCustomSubject = old('custom_subject');
+                                $isCustomSubject = ($oldCustomSubject !== null && $oldCustomSubject !== '')
+                                    || ($oldSubject !== null && $oldSubject !== '' && ! in_array($oldSubject, $subjects, true));
+                                $selectedSubjectOption = $isCustomSubject
+                                    ? \App\Services\SubjectService::NEW_OPTION_VALUE
+                                    : (string) ($oldSubject ?? '');
+                                $customSubjectValue = $oldCustomSubject ?? ($isCustomSubject ? $oldSubject : '');
+                            @endphp
+
                             <div class="col-12 col-md-6">
-                                <x-px.input
+                                <x-px.select
                                     name="subject"
-                                    label="Mata pelajaran / topik (opsional)"
-                                    placeholder="Contoh: Algoritma"
-                                    list="px-subject-suggestions"
-                                />
-                                <datalist id="px-subject-suggestions">
-                                    @foreach ($subjects as $sub)
-                                        <option value="{{ $sub }}">
-                                    @endforeach
-                                </datalist>
+                                    label="Mapel"
+                                    placeholder="Tanpa mata pelajaran"
+                                    :options="array_combine($subjects, $subjects)"
+                                    :value="$selectedSubjectOption"
+                                    :hint="empty($subjects) ? 'Mata pelajaran muncul di sini setelah kamu membuat catatan.' : null"
+                                    :error="! $isCustomSubject ? $errors->first('subject') : null"
+                                    data-px-subject-select
+                                >
+                                    <option value="{{ \App\Services\SubjectService::NEW_OPTION_VALUE }}" @selected($isCustomSubject)>
+                                        Tambah mata pelajaran baru...
+                                    </option>
+                                </x-px.select>
+
+                                <div class="mt-2" data-px-subject-custom-wrap @if (! $isCustomSubject) hidden @endif>
+                                    <x-px.input
+                                        name="custom_subject"
+                                        label="Mata pelajaran baru"
+                                        placeholder="Contoh: Algoritma"
+                                        maxlength="60"
+                                        :value="$customSubjectValue"
+                                        :error="$isCustomSubject ? $errors->first('subject') : null"
+                                        :disabled="! $isCustomSubject"
+                                        data-px-subject-custom-input
+                                    />
+                                </div>
                             </div>
                         </div>
 
@@ -274,8 +320,16 @@
                 <ul class="px-dash-list">
                     @foreach ($history as $item)
                         <li class="px-dash-row">
-                            <div class="d-flex flex-column">
-                                <strong>{{ $item->task?->title ?? $item->subject ?? 'Sesi fokus' }}</strong>
+                            <div class="d-flex flex-column gap-1">
+                                <div class="d-flex flex-wrap align-items-center gap-2">
+                                    <strong>{{ $item->task?->title ?? ($item->subject ?: 'Sesi fokus') }}</strong>
+                                    @if (filled($item->subject))
+                                        <span class="px-subject-chip">
+                                            <x-px.icon name="book" :size="16" />
+                                            <span>{{ $item->subject }}</span>
+                                        </span>
+                                    @endif
+                                </div>
                                 <span class="px-caption">
                                     {{ jkt($item->started_at)->locale('id')->translatedFormat('j M Y, H:i') }} WIB ·
                                     {{ $item->actualFocusMinutes() }}m fokus ·

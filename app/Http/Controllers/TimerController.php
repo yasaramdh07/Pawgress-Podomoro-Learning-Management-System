@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\Timer\StartTimerRequest;
 use App\Models\FocusSession;
 use App\Models\Task;
+use App\Services\SubjectService;
 use App\Services\TimerService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -14,7 +15,7 @@ use Illuminate\View\View;
 
 class TimerController extends Controller
 {
-    public function index(Request $request, TimerService $timerService): View
+    public function index(Request $request, TimerService $timerService, SubjectService $subjectService): View
     {
         $user = $request->user();
         $activeSession = $timerService->activeFor($user);
@@ -48,7 +49,7 @@ class TimerController extends Controller
             'summarySession' => $summarySession ?? null,
             'timerState' => $timerService->statePayload($activeSession),
             'tasks' => $tasks,
-            'subjects' => $timerService->recentSubjects($user),
+            'subjects' => $subjectService->subjectsFor($user),
             'history' => $timerService->recentHistory($user),
         ]);
     }

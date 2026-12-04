@@ -22,6 +22,10 @@ class StudyNoteService
         self::FILTER_PARTNER,
     ];
 
+    public function __construct(private readonly SubjectService $subjectService)
+    {
+    }
+
     /**
      * @param  array{filter?: string, subject?: string, date?: string}  $filters
      * @return Collection<int, StudyNote>
@@ -43,10 +47,6 @@ class StudyNoteService
             default => $query->visibleTo($user),
         };
 
-        if (! empty($filters['subject'])) {
-            $query->where('subject', trim((string) $filters['subject']));
-        }
-
         if (! empty($filters['date'])) {
             $day = Carbon::parse((string) $filters['date'], 'Asia/Jakarta');
             $query->whereBetween('created_at', [
@@ -55,10 +55,21 @@ class StudyNoteService
             ]);
         }
 
-        return $query
+        $notes = $query
             ->latest('created_at')
             ->latest('id')
             ->get();
+
+        if (! empty($filters['subject'])) {
+            $targetKey = $this->subjectService->key((string) $filters['subject']);
+            if ($targetKey !== '') {
+                $notes = $notes
+                    ->filter(fn (StudyNote $note): bool => $this->subjectService->key($note->subject) === $targetKey)
+                    ->values();
+            }
+        }
+
+        return $notes;
     }
 
     /**
@@ -68,25 +79,7 @@ class StudyNoteService
      */
     public function subjectSuggestions(User $user): array
     {
-        $noteSubjects = StudyNote::query()
-            ->where('user_id', $user->getKey())
-            ->where('subject', '!=', '')
-            ->distinct()
-            ->pluck('subject');
-
-        $sessionSubjects = FocusSession::query()
-            ->where('user_id', $user->getKey())
-            ->whereNotNull('subject')
-            ->where('subject', '!=', '')
-            ->distinct()
-            ->pluck('subject');
-
-        return $noteSubjects
-            ->merge($sessionSubjects)
-            ->unique()
-            ->sort(fn (string $a, string $b) => strcasecmp($a, $b))
-            ->values()
-            ->all();
+        return $this->subjectService->subjectsFor($user);
     }
 
     /**
@@ -96,52 +89,96 @@ class StudyNoteService
      */
     public function filterSubjects(User $user): array
     {
-        return StudyNote::query()
+        $subjects = StudyNote::query()
             ->visibleTo($user)
             ->where('subject', '!=', '')
-            ->distinct()
-            ->orderBy('subject')
-            ->pluck('subject')
-            ->all();
+            ->latest('id')
+            ->pluck('subject');
+
+        $map = [];
+        foreach ($subjects as $raw) {
+            $normalized = $this->subjectService->normalize((string) $raw);
+            if ($normalized === '') {
+                continue;
+            }
+            $key = $this->subjectService->key($normalized);
+            if (! isset($map[$key])) {
+                $map[$key] = $normalized;
+            }
+        }
+
+        $list = array_values($map);
+        usort($list, static fn (string $a, string $b): int => strcasecmp($a, $b) ?: strcmp($a, $b));
+
+        return $list;
     }
 
     /**
-     * Summarize user's total focus minutes (from sessions) and latest note per subject.
+     * Summarize user's total focus minutes (from sessions) and latest note per subject
+     * matching case-insensitively and ignoring extra whitespace.
      *
      * @return Collection<int, array{subject: string, focus_minutes: int, latest_note: ?StudyNote}>
      */
     public function subjectSummaries(User $user): Collection
     {
-        $sessionTotals = FocusSession::query()
+        $groups = [];
+
+        $notes = StudyNote::query()
+            ->where('user_id', $user->getKey())
+            ->where('subject', '!=', '')
+            ->latest('created_at')
+            ->latest('id')
+            ->get();
+
+        foreach ($notes as $note) {
+            $normalized = $this->subjectService->normalize($note->subject);
+            if ($normalized === '') {
+                continue;
+            }
+            $key = $this->subjectService->key($normalized);
+            if (! isset($groups[$key])) {
+                $groups[$key] = [
+                    'subject' => $normalized,
+                    'total_sec' => 0,
+                    'latest_note' => $note,
+                ];
+            }
+        }
+
+        $sessions = FocusSession::query()
             ->where('user_id', $user->getKey())
             ->whereNotNull('subject')
             ->where('subject', '!=', '')
-            ->selectRaw('subject, SUM(actual_focus_sec) as total_sec')
-            ->groupBy('subject')
-            ->pluck('total_sec', 'subject');
-
-        $latestNotes = StudyNote::query()
-            ->where('user_id', $user->getKey())
-            ->latest('created_at')
             ->latest('id')
-            ->get()
-            ->unique('subject')
-            ->keyBy('subject');
+            ->get(['id', 'subject', 'actual_focus_sec']);
 
-        $subjects = $sessionTotals->keys()
-            ->merge($latestNotes->keys())
-            ->unique()
+        foreach ($sessions as $session) {
+            $normalized = $this->subjectService->normalize((string) $session->subject);
+            if ($normalized === '') {
+                continue;
+            }
+            $key = $this->subjectService->key($normalized);
+            if (! isset($groups[$key])) {
+                $groups[$key] = [
+                    'subject' => $normalized,
+                    'total_sec' => 0,
+                    'latest_note' => null,
+                ];
+            }
+            $groups[$key]['total_sec'] += (int) $session->actual_focus_sec;
+        }
+
+        return collect($groups)
+            ->map(static fn (array $group): array => [
+                'subject' => $group['subject'],
+                'focus_minutes' => (int) floor($group['total_sec'] / 60),
+                'latest_note' => $group['latest_note'],
+            ])
+            ->sort(static function (array $a, array $b): int {
+                return ($b['focus_minutes'] <=> $a['focus_minutes'])
+                    ?: strcasecmp($a['subject'], $b['subject']);
+            })
             ->values();
-
-        return $subjects->map(function (string $subject) use ($sessionTotals, $latestNotes): array {
-            $totalSec = (int) ($sessionTotals->get($subject) ?? 0);
-
-            return [
-                'subject' => $subject,
-                'focus_minutes' => (int) floor($totalSec / 60),
-                'latest_note' => $latestNotes->get($subject),
-            ];
-        })->sortByDesc('focus_minutes')->values();
     }
 
     /**
@@ -157,9 +194,17 @@ class StudyNoteService
 
         Gate::forUser($user)->authorize('view', $session);
 
+        $subject = $session->subject !== null
+            ? $this->subjectService->normalize($session->subject)
+            : '';
+
+        if ($subject === '' && $session->task) {
+            $subject = mb_substr($this->subjectService->normalize($session->task->title), 0, SubjectService::MAX_LENGTH, 'UTF-8');
+        }
+
         return [
             'session_id' => $session->id,
-            'subject' => (string) ($session->subject ?: ($session->task?->title ?? '')),
+            'subject' => $subject,
             'duration_min' => $session->actualFocusMinutes(),
         ];
     }
@@ -172,7 +217,7 @@ class StudyNoteService
         return StudyNote::create([
             'user_id' => $user->getKey(),
             'session_id' => ! empty($data['session_id']) ? (int) $data['session_id'] : null,
-            'subject' => trim((string) $data['subject']),
+            'subject' => $this->subjectService->normalize((string) $data['subject']),
             'material' => trim((string) $data['material']),
             'progress_percent' => (int) $data['progress_percent'],
             'content' => trim((string) $data['content']),
@@ -186,7 +231,7 @@ class StudyNoteService
     public function update(StudyNote $note, array $data): StudyNote
     {
         $note->update([
-            'subject' => trim((string) $data['subject']),
+            'subject' => $this->subjectService->normalize((string) $data['subject']),
             'material' => trim((string) $data['material']),
             'progress_percent' => (int) $data['progress_percent'],
             'content' => trim((string) $data['content']),

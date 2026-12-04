@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Timer;
 
+use App\Services\SubjectService;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StartTimerRequest extends FormRequest
@@ -9,6 +10,21 @@ class StartTimerRequest extends FormRequest
     public function authorize(): bool
     {
         return $this->user() !== null;
+    }
+
+    protected function prepareForValidation(): void
+    {
+        $subjectService = app(SubjectService::class);
+        $selected = (string) $this->input('subject', '');
+        $raw = $selected === SubjectService::NEW_OPTION_VALUE
+            ? (string) $this->input('custom_subject', '')
+            : $selected;
+
+        $normalized = $subjectService->normalize($raw);
+
+        $this->merge([
+            'subject' => $normalized !== '' ? $normalized : null,
+        ]);
     }
 
     /**
@@ -22,7 +38,8 @@ class StartTimerRequest extends FormRequest
             'long_break_min' => ['nullable', 'integer', 'between:1,60'],
             'cycles_target' => ['nullable', 'integer', 'between:1,8'],
             'task_id' => ['nullable', 'integer', 'exists:tasks,id'],
-            'subject' => ['nullable', 'string', 'max:120'],
+            'subject' => ['nullable', 'string', 'max:60'],
+            'custom_subject' => ['nullable', 'string'],
         ];
     }
 
@@ -38,7 +55,7 @@ class StartTimerRequest extends FormRequest
             'planned_break_min.between' => 'Durasi jeda harus antara 1 sampai 30 menit.',
             'long_break_min.between' => 'Durasi jeda panjang harus antara 1 sampai 60 menit.',
             'cycles_target.between' => 'Jumlah siklus harus antara 1 sampai 8.',
-            'subject.max' => 'Nama mata pelajaran maksimal 120 karakter.',
+            'subject.max' => 'Nama mata pelajaran maksimal 60 karakter.',
         ];
     }
 }

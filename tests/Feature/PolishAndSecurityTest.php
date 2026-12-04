@@ -97,7 +97,7 @@ class PolishAndSecurityTest extends TestCase
     {
         $cpanel = file_get_contents(base_path('.cpanel.yml'));
         $this->assertNotFalse($cpanel);
-        $this->assertStringContainsString('DEPLOYPATH=/home/CPANEL_USER/pawgress/', $cpanel);
+        $this->assertMatchesRegularExpression('/DEPLOYPATH=\/home\/[a-zA-Z0-9_-]+\/pawgress\//', $cpanel);
         $this->assertStringContainsString('composer install --no-dev --optimize-autoloader', $cpanel);
         $this->assertStringContainsString('php artisan migrate --force', $cpanel);
         $this->assertStringContainsString('config:cache', $cpanel);

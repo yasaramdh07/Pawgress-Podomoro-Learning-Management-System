@@ -1,6 +1,6 @@
 # Desain Pawgress
 
-Versi 1.1 · 3 Desember 2026 · Taruh di repo sebagai `docs/desain.md`. Aset logo, favicon, dan maskot ada di `public/assets/brand/` (lihat bagian 12).
+Versi 1.2 · 4 Desember 2026 · Taruh di repo sebagai `docs/desain.md`. Aset logo, favicon, dan maskot ada di `public/assets/brand/` (lihat bagian 12).
 
 Dokumen ini adalah satu-satunya acuan tampilan. Kalau ada keputusan visual yang belum tertulis di sini, ikuti prinsip di bagian 1 dan catat keputusannya di README bagian "Catatan keputusan".
 
@@ -308,7 +308,8 @@ Dialog Wabul dibuat dari data nyata (jumlah tugas, streak), bukan kalimat acak. 
 |          24 : 59               |  <- 64px, ada scanline tipis
 |   [#########-----------]       |  <- bar sisa waktu
 |                                |
-|  Mengerjakan: [Laporan algo v] |
+|  Tugas:  [Laporan algo      v] |
+|  Mapel:  [Algoritma         v] |
 |  [ Jeda ]  [ Berhenti ]        |
 +--------------------------------+
 |  Preset: [25/5] [50/10] [Atur] |  <- hanya tampil sebelum mulai
@@ -319,6 +320,7 @@ Dialog Wabul dibuat dari data nyata (jumlah tugas, streak), bukan kalimat acak. 
 - Fase fokus: Wabul `focus`. Fase jeda: Wabul `sleepy`, latar sedikit lebih terang, tulisan "Jeda, minum dulu". Selesai: Wabul `excited`, layar ringkasan "Sesi selesai" dengan menit fokus, XP, dan tombol "Tulis catatan" serta "Sesi lagi".
 - Tombol: Mulai, Jeda, Lanjut, Lewati fase, Berhenti. Satu tombol utama pada satu waktu.
 - Angka tidak boleh bergeser lebarnya: beri tiap digit kotak lebar tetap.
+- Dropdown "Mapel" (mata pelajaran) berisi: "Tanpa mata pelajaran", daftar dari catatan pengguna (urut abjad), dan "Tambah mata pelajaran baru..." yang memunculkan kolom teks. Jika belum ada catatan, tampil teks bantuan "Mata pelajaran muncul di sini setelah kamu membuat catatan." Pilihan terkunci selama sesi berjalan dan tampil sebagai chip kecil di layar timer, mini-timer, dan ringkasan sesi.
 
 ### 9.5 Tugas
 
@@ -331,6 +333,10 @@ Tab "Jadwal rutin" (grid hari Senin-Minggu) dan "Agenda" (daftar 3 atau 7 hari, 
 ### 9.7 Catatan belajar
 
 Daftar kartu ringkas (mata pelajaran, tanggal, progres segmen, dua baris cuplikan). Detail: area baca bersih memakai latar `--panel` polos, tanpa dekorasi. Form: mata pelajaran (saran dari yang pernah dipakai), materi, progres, isi, penanda privat.
+
+**Tombol Wabul Rapihin** ada di halaman detail dan form catatan: tombol lavender dengan ikon kepala Wabul (16px) dan label "Wabul Rapihin". Bukan tombol utama, jadi tidak memakai pink.
+
+Alur modal: (1) dialog Wabul "Mau Wabul rapihin atau ringkas catatan ini?" dengan dua chip pilihan *Rapihin* dan *Ringkas*; (2) saat memproses, Wabul `focus` dan teks "Wabul lagi baca catatanmu..."; (3) hasil tampil dalam dua tab "Asli" dan "Hasil Wabul" (di laptop berdampingan) di area baca yang bersih, tanpa efek ketik; (4) tombol "Pakai hasil" (utama), "Simpan sebagai catatan baru", "Coba lagi", dan "Batal". Di bawah catatan yang pernah dirapikan muncul tautan kecil "Kembalikan versi sebelumnya". Di dalam modal ada keterangan kecil "Isi catatan ini dikirim ke Gemini untuk diolah."
 
 ### 9.8 Progres berdua
 
@@ -394,6 +400,13 @@ Bahasa Indonesia santai, kalimat kapital biasa, kata kerja aktif. Nama aksi sama
 | Gagal simpan | "Gagal menyimpan. Cek koneksi lalu coba lagi." |
 | Terlalu banyak percobaan | "Terlalu banyak percobaan. Coba lagi dalam 15 menit." |
 | Konfirmasi hapus | "Hapus tugas ini? Tugas yang dihapus tidak bisa dikembalikan." |
+| Wabul Rapihin: awal | "Mau Wabul rapihin atau ringkas catatan ini?" |
+| Wabul Rapihin: memproses | "Wabul lagi baca catatanmu..." |
+| Wabul Rapihin: hasil siap | "Ini hasilnya. Cek dulu, pakai kalau sudah cocok." |
+| Wabul Rapihin: terlalu panjang | "Catatan terlalu panjang. Bagi jadi beberapa bagian dulu (maks. 8.000 karakter)." |
+| Wabul Rapihin: gagal | "Wabul belum bisa membaca catatan ini. Coba lagi sebentar lagi." |
+| Versi dikembalikan | "Versi sebelumnya sudah dikembalikan." |
+| Mapel kosong di timer | "Mata pelajaran muncul di sini setelah kamu membuat catatan." |
 
 ## 13. Daftar aset brand (`public/assets/brand/`)
 

@@ -13,6 +13,9 @@ use Illuminate\Validation\ValidationException;
 
 class TimerService
 {
+    public function __construct(private readonly SubjectService $subjectService)
+    {
+    }
     public function activeFor(User $user): ?FocusSession
     {
         return FocusSession::query()
@@ -43,14 +46,7 @@ class TimerService
      */
     public function recentSubjects(User $user): array
     {
-        return FocusSession::query()
-            ->where('user_id', $user->getKey())
-            ->whereNotNull('subject')
-            ->where('subject', '!=', '')
-            ->distinct()
-            ->orderBy('subject')
-            ->pluck('subject')
-            ->all();
+        return $this->subjectService->subjectsFor($user);
     }
 
     /**
@@ -81,9 +77,10 @@ class TimerService
                 $taskId = $task?->id;
             }
 
-            $subject = isset($data['subject']) && trim((string) $data['subject']) !== ''
-                ? trim((string) $data['subject'])
-                : null;
+            $normalizedSubject = isset($data['subject'])
+                ? $this->subjectService->normalize((string) $data['subject'])
+                : '';
+            $subject = $normalizedSubject !== '' ? $normalizedSubject : null;
 
             $focusMin = (int) $data['planned_focus_min'];
             $breakMin = (int) $data['planned_break_min'];
@@ -301,6 +298,8 @@ class TimerService
                 'actual_focus_min' => $session?->actualFocusMinutes() ?? 0,
                 'xp_earned' => $session?->xp_earned ?? 0,
                 'label' => null,
+                'subject' => null,
+                'task_title' => null,
             ];
         }
 
@@ -323,6 +322,8 @@ class TimerService
             'actual_focus_min' => $session->actualFocusMinutes(),
             'xp_earned' => $session->xp_earned,
             'label' => $label,
+            'subject' => $session->subject,
+            'task_title' => $session->task?->title,
         ];
     }
 

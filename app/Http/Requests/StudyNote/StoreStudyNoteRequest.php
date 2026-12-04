@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\StudyNote;
 
+use App\Services\SubjectService;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -10,6 +11,15 @@ class StoreStudyNoteRequest extends FormRequest
     public function authorize(): bool
     {
         return $this->user() !== null;
+    }
+
+    protected function prepareForValidation(): void
+    {
+        if ($this->has('subject')) {
+            $this->merge([
+                'subject' => app(SubjectService::class)->normalize((string) $this->input('subject')),
+            ]);
+        }
     }
 
     /**
@@ -23,7 +33,7 @@ class StoreStudyNoteRequest extends FormRequest
                 'integer',
                 Rule::exists('focus_sessions', 'id')->where('user_id', $this->user()?->id),
             ],
-            'subject' => ['required', 'string', 'max:120'],
+            'subject' => ['required', 'string', 'max:60'],
             'material' => ['required', 'string', 'max:160'],
             'progress_percent' => ['required', 'integer', 'between:0,100'],
             'content' => ['required', 'string', 'max:20000'],
@@ -39,7 +49,7 @@ class StoreStudyNoteRequest extends FormRequest
         return [
             'session_id.exists' => 'Sesi fokus tidak ditemukan.',
             'subject.required' => 'Mata pelajaran atau topik harus diisi.',
-            'subject.max' => 'Mata pelajaran maksimal 120 karakter.',
+            'subject.max' => 'Mata pelajaran maksimal 60 karakter.',
             'material.required' => 'Judul materi harus diisi.',
             'material.max' => 'Materi maksimal 160 karakter.',
             'progress_percent.required' => 'Progres materi harus diisi.',
