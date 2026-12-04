@@ -364,4 +364,14 @@ class GeminiIntegrationTest extends TestCase
             ->assertOk()
             ->assertSee('Respon dari Vertex Express!');
     }
+
+    public function test_guzzle_curl_factory_accepts_force_ip_resolve_v4_option(): void
+    {
+        $factory = new \GuzzleHttp\Handler\CurlFactory(3);
+        $request = new \GuzzleHttp\Psr7\Request('POST', 'https://aiplatform.googleapis.com/v1/publishers/google/models/gemini-test:generateContent');
+        $easy = $factory->create($request, ['force_ip_resolve' => 'v4']);
+
+        $this->assertInstanceOf(\GuzzleHttp\Handler\EasyHandle::class, $easy);
+        $factory->release($easy);
+    }
 }
