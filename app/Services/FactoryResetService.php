@@ -29,6 +29,7 @@ class FactoryResetService
         'schedules',
         'events',
         'messages',
+        'gemini_messages',
         'daily_stats',
         'streaks',
     ];

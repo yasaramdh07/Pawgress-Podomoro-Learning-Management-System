@@ -15,6 +15,7 @@
     $navSecondary = [
         ['label' => 'Jadwal & Agenda', 'route' => 'schedules.index', 'icon' => 'calendar'],
         ['label' => 'Catatan Belajar', 'route' => 'notes.index', 'icon' => 'note'],
+        ['label' => 'Tanya Wabul', 'route' => 'ai.index', 'icon' => 'paw'],
         ['label' => 'Profil', 'route' => 'profile.index', 'icon' => 'user'],
     ];
 
@@ -26,6 +27,7 @@
         ['label' => 'Catatan Belajar', 'route' => 'notes.index', 'icon' => 'note', 'badge' => 0],
         ['label' => 'Progres Berdua', 'route' => 'progress.index', 'icon' => 'chart', 'badge' => 0],
         ['label' => 'Pesan', 'route' => 'messages.index', 'icon' => 'mail', 'badge' => (int) $unreadMessages],
+        ['label' => 'Tanya Wabul', 'route' => 'ai.index', 'icon' => 'paw', 'badge' => 0],
         ['label' => 'Profil', 'route' => 'profile.index', 'icon' => 'user', 'badge' => 0],
     ];
 

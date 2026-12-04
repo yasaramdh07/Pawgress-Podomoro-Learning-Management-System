@@ -105,6 +105,14 @@ class User extends Authenticatable
     }
 
     /**
+     * Get Gemini AI chat messages belonging to this user.
+     */
+    public function geminiMessages(): HasMany
+    {
+        return $this->hasMany(GeminiMessage::class);
+    }
+
+    /**
      * Get the other user (partner) in this two-person workspace.
      */
     public function partner(): ?self
