@@ -30,7 +30,7 @@ return [
     'gemini' => [
         'api_key' => env('GEMINI_API_KEY'),
         'model' => env('GEMINI_MODEL'),
-        'endpoint' => env('GEMINI_API_ENDPOINT', 'https://generativelanguage.googleapis.com/v1beta'),
+        'endpoint' => env('GEMINI_API_ENDPOINT'),
         'timeout_seconds' => (int) env('GEMINI_TIMEOUT_SECONDS', 25),
         'daily_limit' => (int) env('GEMINI_DAILY_LIMIT', 25),
         'context_max_chars' => 6000,

@@ -326,4 +326,42 @@ class GeminiIntegrationTest extends TestCase
             @unlink($file);
         }
     }
+
+    public function test_vertex_express_aq_key_routes_to_aiplatform_endpoint_with_system_instruction(): void
+    {
+        config([
+            'pawgress.gemini.api_key' => 'AQ.test-express-key',
+            'pawgress.gemini.model' => 'gemini-test-model',
+            'pawgress.gemini.endpoint' => null,
+        ]);
+
+        $user = User::factory()->create();
+
+        Http::fake([
+            'https://aiplatform.googleapis.com/*' => Http::response([
+                'candidates' => [[
+                    'content' => [
+                        'parts' => [['text' => 'Respon dari Vertex Express!']],
+                    ],
+                ]],
+            ], 200),
+        ]);
+
+        $this->actingAs($user)
+            ->post(route('ai.ask'), ['message' => 'Cek endpoint express'])
+            ->assertRedirect(route('ai.index'));
+
+        Http::assertSent(function (Request $request): bool {
+            $data = $request->data();
+
+            return $request->url() === 'https://aiplatform.googleapis.com/v1/publishers/google/models/gemini-test-model:generateContent'
+                && ($request->header('x-goog-api-key')[0] ?? null) === 'AQ.test-express-key'
+                && isset($data['systemInstruction']['parts'][0]['text']);
+        });
+
+        $this->actingAs($user)
+            ->get(route('ai.index'))
+            ->assertOk()
+            ->assertSee('Respon dari Vertex Express!');
+    }
 }

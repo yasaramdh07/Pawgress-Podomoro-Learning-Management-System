@@ -58,7 +58,8 @@ class GeminiService
         $this->assertDailyQuotaAvailable($user);
 
         $apiKey = trim((string) config('pawgress.gemini.api_key'));
-        $model = trim((string) config('pawgress.gemini.model'));
+        $rawModel = trim((string) config('pawgress.gemini.model'));
+        $model = preg_replace('#^models/#i', '', $rawModel) ?? '';
 
         if ($apiKey === '' || $model === '') {
             Log::warning('Permintaan Gemini dibatalkan karena GEMINI_API_KEY atau GEMINI_MODEL belum diatur.', [
@@ -72,7 +73,11 @@ class GeminiService
             );
         }
 
-        $endpoint = rtrim((string) config('pawgress.gemini.endpoint', 'https://generativelanguage.googleapis.com/v1beta'), '/');
+        $configuredEndpoint = trim((string) config('pawgress.gemini.endpoint'));
+        $defaultEndpoint = str_starts_with($apiKey, 'AQ.')
+            ? 'https://aiplatform.googleapis.com/v1/publishers/google'
+            : 'https://generativelanguage.googleapis.com/v1beta';
+        $endpoint = rtrim($configuredEndpoint !== '' ? $configuredEndpoint : $defaultEndpoint, '/');
         $url = "{$endpoint}/models/" . rawurlencode($model) . ':generateContent';
 
         $payload = [
@@ -84,21 +89,31 @@ class GeminiService
         ];
 
         if ($systemInstruction !== null && trim($systemInstruction) !== '') {
-            $payload['system_instruction'] = [
+            $payload['systemInstruction'] = [
                 'parts' => [
                     ['text' => $systemInstruction],
                 ],
             ];
         }
 
+        $curlOptions = [];
+        if (defined('CURLOPT_IPRESOLVE') && defined('CURL_IPRESOLVE_V4')) {
+            $curlOptions[CURLOPT_IPRESOLVE] = CURL_IPRESOLVE_V4;
+        }
+
         try {
-            $response = Http::timeout((int) config('pawgress.gemini.timeout_seconds', 25))
+            $request = Http::timeout((int) config('pawgress.gemini.timeout_seconds', 25))
                 ->withHeaders([
                     'x-goog-api-key' => $apiKey,
                     'Accept' => 'application/json',
                 ])
-                ->asJson()
-                ->post($url, $payload);
+                ->asJson();
+
+            if ($curlOptions !== []) {
+                $request = $request->withOptions(['curl' => $curlOptions]);
+            }
+
+            $response = $request->post($url, $payload);
         } catch (Throwable $exception) {
             Log::warning('Koneksi ke Gemini API gagal.', [
                 'user_id' => $user->getKey(),
@@ -114,6 +129,7 @@ class GeminiService
                 'user_id' => $user->getKey(),
                 'model' => $model,
                 'status' => $response->status(),
+                'detail' => mb_substr($response->body(), 0, 300),
             ]);
 
             throw GeminiException::unavailable();
