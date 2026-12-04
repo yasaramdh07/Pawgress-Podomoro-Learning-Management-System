@@ -23,6 +23,7 @@ class FactoryResetService
      * @var array<int, string>
      */
     public const ACTIVITY_TABLES = [
+        'study_note_versions',
         'study_notes',
         'focus_sessions',
         'tasks',

@@ -1647,6 +1647,68 @@ svg {
   border: 2px solid var(--mint);
 }
 
+.px-restore-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  font: 20px/1.2 var(--font-body);
+  color: var(--lav);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.px-modal--wide {
+  max-width: 860px;
+  max-height: 90dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+.px-modal--wide .px-modal__body {
+  overflow-y: auto;
+}
+
+.px-tidy-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+
+.px-tidy-compare {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s3);
+}
+
+.px-tidy-pane {
+  background: var(--panel);
+  border: var(--bw) solid var(--ink);
+  padding: var(--s4);
+  max-height: 45dvh;
+  overflow-y: auto;
+}
+
+.px-tidy-pane.is-hidden-mobile {
+  display: none;
+}
+
+@media (min-width: 992px) {
+  .px-tidy-tabs {
+    display: none;
+  }
+
+  .px-tidy-compare {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .px-tidy-pane.is-hidden-mobile {
+    display: block;
+  }
+}
+
 /* Pesan Dialog RPG (desain.md 9.9) */
 .px-msg-thread {
   display: flex;

@@ -22,3 +22,4 @@
 <script src="{{ asset('assets/js/sound.js') }}" defer></script>
 <script src="{{ asset('assets/js/pawgress.js') }}" defer></script>
 <script src="{{ asset('assets/js/timer.js') }}" defer></script>
+<script src="{{ asset('assets/js/note-tidy.js') }}" defer></script>

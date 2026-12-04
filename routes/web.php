@@ -7,6 +7,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EventController;
 use App\Http\Controllers\FactoryResetController;
 use App\Http\Controllers\MessageController;
+use App\Http\Controllers\NoteTidyController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ProgressController;
 use App\Http\Controllers\ScheduleController;
@@ -61,11 +62,16 @@ Route::middleware(['auth', EnsurePasswordChanged::class])->group(function () {
 
     Route::get('/notes', [StudyNoteController::class, 'index'])->name('notes.index');
     Route::get('/notes/create', [StudyNoteController::class, 'create'])->name('notes.create');
+    Route::post('/notes/wabul-tidy-draft', [NoteTidyController::class, 'tidyDraft'])->name('notes.tidy-draft');
     Route::post('/notes', [StudyNoteController::class, 'store'])->name('notes.store');
     Route::get('/notes/{note}', [StudyNoteController::class, 'show'])->name('notes.show');
     Route::get('/notes/{note}/edit', [StudyNoteController::class, 'edit'])->name('notes.edit');
     Route::patch('/notes/{note}', [StudyNoteController::class, 'update'])->name('notes.update');
     Route::delete('/notes/{note}', [StudyNoteController::class, 'destroy'])->name('notes.destroy');
+    Route::post('/notes/{note}/wabul-tidy', [NoteTidyController::class, 'tidy'])->name('notes.tidy');
+    Route::post('/notes/{note}/wabul-apply', [NoteTidyController::class, 'apply'])->name('notes.tidy-apply');
+    Route::post('/notes/{note}/wabul-save-new', [NoteTidyController::class, 'saveAsNew'])->name('notes.tidy-save-new');
+    Route::post('/notes/{note}/versions/{version}/restore', [NoteTidyController::class, 'restore'])->name('notes.versions.restore');
 
     Route::get('/progress', ProgressController::class)->name('progress.index');
 

@@ -16,9 +16,20 @@
 
                 <div class="d-flex flex-wrap gap-3 pt-2">
                     <x-px.button type="submit" icon="check">Simpan catatan</x-px.button>
+                    <button
+                        id="btn-wabul-rapihin"
+                        type="button"
+                        class="px-btn px-btn--lav"
+                        data-px-modal-open="wabul-tidy-modal"
+                    >
+                        <img src="/assets/brand/logo-icon.svg" alt="" width="16" height="16" class="px-pixel" aria-hidden="true">
+                        <span>Wabul Rapihin</span>
+                    </button>
                     <x-px.button :href="route('notes.index')" variant="ghost">Batal</x-px.button>
                 </div>
             </form>
         </x-px.card>
     </div>
+
+    @include('pages.notes._tidy_modal', ['note' => null, 'context' => 'form'])
 </x-layouts.app>

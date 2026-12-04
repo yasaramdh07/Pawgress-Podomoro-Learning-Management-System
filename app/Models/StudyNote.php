@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable([
     'user_id',
@@ -42,6 +43,11 @@ class StudyNote extends Model
     public function session(): BelongsTo
     {
         return $this->belongsTo(FocusSession::class, 'session_id');
+    }
+
+    public function versions(): HasMany
+    {
+        return $this->hasMany(StudyNoteVersion::class, 'study_note_id')->latest('id');
     }
 
     public function scopeVisibleTo(Builder $query, User $user): Builder

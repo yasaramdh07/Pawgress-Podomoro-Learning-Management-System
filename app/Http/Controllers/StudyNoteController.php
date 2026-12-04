@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StudyNote\StoreStudyNoteRequest;
 use App\Http\Requests\StudyNote\UpdateStudyNoteRequest;
 use App\Models\StudyNote;
+use App\Models\StudyNoteVersion;
+use App\Services\Ai\NoteTidyService;
 use App\Services\StudyNoteService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -78,11 +80,13 @@ class StudyNoteController extends Controller
     {
         Gate::authorize('view', $note);
 
-        $note->load(['user:id,name,username,avatar_path', 'session:id,actual_focus_sec,started_at']);
+        $note->load(['user:id,name,username,avatar_path', 'session:id,actual_focus_sec,started_at', 'versions']);
 
         return view('pages.notes.show', [
             'note' => $note,
             'canEdit' => $request->user()->can('update', $note),
+            'latestVersion' => $note->versions->first(),
+            'versionsCount' => $note->versions->count(),
         ]);
     }
 
@@ -99,12 +103,21 @@ class StudyNoteController extends Controller
     public function update(
         UpdateStudyNoteRequest $request,
         StudyNote $note,
-        StudyNoteService $service
+        StudyNoteService $service,
+        NoteTidyService $tidyService
     ): RedirectResponse {
         Gate::authorize('update', $note);
 
         $data = $request->validated();
         $data['is_private'] = $request->boolean('is_private');
+
+        $tidySource = (string) $request->input('tidy_source', '');
+        if (
+            in_array($tidySource, [StudyNoteVersion::SOURCE_AI_TIDY, StudyNoteVersion::SOURCE_AI_SUMMARY], true)
+            && $note->content !== trim((string) $data['content'])
+        ) {
+            $tidyService->recordVersion($note, $note->content, $tidySource);
+        }
 
         $service->update($note, $data);
 

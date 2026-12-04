@@ -183,6 +183,33 @@
         document.querySelectorAll('[data-px-modal-backdrop]:not([hidden])').forEach((backdrop) => {
           closeModal(backdrop);
         });
+        return;
+      }
+
+      if (event.key === 'Tab') {
+        const activeModal = document.querySelector('[data-px-modal-backdrop]:not([hidden])');
+        if (!activeModal) {
+          return;
+        }
+        const focusables = Array.from(
+          activeModal.querySelectorAll(
+            'button:not([disabled]), [href], input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+          )
+        ).filter((el) => el.offsetParent !== null);
+
+        if (focusables.length === 0) {
+          return;
+        }
+
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (event.shiftKey && (document.activeElement === first || !activeModal.contains(document.activeElement))) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && (document.activeElement === last || !activeModal.contains(document.activeElement))) {
+          event.preventDefault();
+          first.focus();
+        }
       }
     });
   }
