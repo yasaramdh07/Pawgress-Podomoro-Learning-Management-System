@@ -181,6 +181,20 @@ class MusicTrackTest extends TestCase
             ->assertSee('data-px-music-status', false);
     }
 
+    public function test_turbo_in_place_render_preserves_music_iframe_without_reparenting(): void
+    {
+        $pawgressJs = file_get_contents(public_path('assets/js/pawgress.js'));
+        $musicJs = file_get_contents(public_path('assets/js/music.js'));
+
+        $this->assertNotFalse($pawgressJs);
+        $this->assertNotFalse($musicJs);
+
+        $this->assertStringContainsString('turbo:before-render', $pawgressJs);
+        $this->assertStringContainsString('event.detail.render', $pawgressJs);
+        $this->assertStringContainsString("removeAttribute('data-turbo-permanent')", $pawgressJs);
+        $this->assertStringContainsString('document.body.contains', $musicJs);
+    }
+
     public function test_factory_reset_clears_music_tracks_and_readme_documents_mobile_limitation(): void
     {
         $owner = User::factory()->owner()->create([

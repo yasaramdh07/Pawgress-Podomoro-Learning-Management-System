@@ -753,7 +753,97 @@
     }
   }
 
+  function initTurboPermanentPreservation() {
+    if (document.documentElement.dataset.pxTurboRenderBound === '1') {
+      return;
+    }
+    document.documentElement.dataset.pxTurboRenderBound = '1';
+
+    document.addEventListener('turbo:before-render', (event) => {
+      const currentBody = document.body;
+      const newBody = event.detail && event.detail.newBody;
+      if (!currentBody || !newBody) {
+        return;
+      }
+
+      const incomingById = new Map();
+      Array.from(newBody.children).forEach((child) => {
+        if (child.id && child.hasAttribute('data-turbo-permanent')) {
+          incomingById.set(child.id, child);
+        }
+      });
+
+      const preservedElements = [];
+      const preservedSet = new Set();
+      const preservedIds = new Set();
+      const strippedIncoming = [];
+
+      Array.from(currentBody.children).forEach((child) => {
+        if (!child.id || !child.hasAttribute('data-turbo-permanent')) {
+          return;
+        }
+        const incoming = incomingById.get(child.id);
+        if (!incoming) {
+          return;
+        }
+        preservedElements.push(child);
+        preservedSet.add(child);
+        preservedIds.add(child.id);
+        strippedIncoming.push(incoming);
+      });
+
+      if (preservedElements.length === 0) {
+        return;
+      }
+
+      // Strip data-turbo-permanent temporarily so Turbo Bardo does not detach/re-insert live iframes.
+      preservedElements.forEach((el) => el.removeAttribute('data-turbo-permanent'));
+      strippedIncoming.forEach((el) => el.removeAttribute('data-turbo-permanent'));
+
+      event.detail.render = (currentEl, newEl) => {
+        try {
+          Array.from(currentEl.attributes).forEach((attr) => {
+            if (!newEl.hasAttribute(attr.name)) {
+              currentEl.removeAttribute(attr.name);
+            }
+          });
+          Array.from(newEl.attributes).forEach((attr) => {
+            currentEl.setAttribute(attr.name, attr.value);
+          });
+
+          let firstPreserved = null;
+          Array.from(currentEl.childNodes).forEach((node) => {
+            if (preservedSet.has(node)) {
+              if (!firstPreserved) {
+                firstPreserved = node;
+              }
+              return;
+            }
+            currentEl.removeChild(node);
+          });
+
+          let seenPreservedInNew = false;
+          Array.from(newEl.childNodes).forEach((node) => {
+            if (node.nodeType === Node.ELEMENT_NODE && node.id && preservedIds.has(node.id)) {
+              seenPreservedInNew = true;
+              return;
+            }
+            if (!seenPreservedInNew && firstPreserved) {
+              currentEl.insertBefore(node, firstPreserved);
+            } else {
+              currentEl.appendChild(node);
+            }
+          });
+        } finally {
+          preservedElements.forEach((el) => el.setAttribute('data-turbo-permanent', ''));
+          strippedIncoming.forEach((el) => el.setAttribute('data-turbo-permanent', ''));
+        }
+      };
+    });
+  }
+
   function boot() {
+    initTurboPermanentPreservation();
     initDialogs();
     initToasts();
     initMoreMenu();
@@ -768,6 +858,7 @@
     initDraggableOverlays();
   }
 
+  initTurboPermanentPreservation();
   document.addEventListener('DOMContentLoaded', boot);
   document.addEventListener('turbo:load', boot);
   document.addEventListener('turbo:before-cache', resetDialogsBeforeCache);

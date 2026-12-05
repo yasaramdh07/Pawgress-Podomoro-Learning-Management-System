@@ -134,7 +134,21 @@
     }
   }
 
+  function ensureLivePlayerInstance() {
+    if (!player) {
+      return;
+    }
+    const iframe = typeof player.getIframe === 'function' ? player.getIframe() : null;
+    if (!iframe || !document.body.contains(iframe)) {
+      player = null;
+      playerReady = false;
+      isPlaying = false;
+      initialPlayerTrack = null;
+    }
+  }
+
   function loadAndPlayTrack(track) {
+    ensureLivePlayerInstance();
     if (!track) {
       return;
     }
@@ -427,6 +441,7 @@
   }
 
   function bootMusic() {
+    ensureLivePlayerInstance();
     bindGlobalPlayerControls();
     bindPageTrackButtons();
     refreshTracksList();
