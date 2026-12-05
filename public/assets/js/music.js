@@ -8,10 +8,54 @@
   let isPlaying = false;
   let isLoop = false;
   let pendingTrack = null;
+  let initialPlayerTrack = null;
   let apiLoading = false;
 
   function playerContainer() {
     return document.getElementById('px-music-player');
+  }
+
+  function trackExternalUrl(track) {
+    if (!track || !track.youtube_id) {
+      return 'https://www.youtube.com/';
+    }
+    if (track.kind === 'playlist') {
+      return 'https://www.youtube.com/playlist?list=' + encodeURIComponent(track.youtube_id);
+    }
+    return 'https://www.youtube.com/watch?v=' + encodeURIComponent(track.youtube_id);
+  }
+
+  function setStatus(message, track, isError) {
+    const widget = playerContainer();
+    const statusEl = widget?.querySelector('[data-px-music-status]');
+    if (!statusEl) {
+      return;
+    }
+
+    statusEl.textContent = '';
+    statusEl.classList.toggle('is-error', Boolean(isError));
+
+    if (!message) {
+      statusEl.hidden = true;
+      return;
+    }
+
+    const span = document.createElement('span');
+    span.textContent = message;
+    statusEl.appendChild(span);
+
+    if (isError && track && track.youtube_id) {
+      const link = document.createElement('a');
+      link.href = trackExternalUrl(track);
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.className = 'px-music-status__link';
+      link.textContent = 'Buka di YouTube';
+      statusEl.appendChild(document.createTextNode(' '));
+      statusEl.appendChild(link);
+    }
+
+    statusEl.hidden = false;
   }
 
   function updateControlsUI() {
@@ -76,6 +120,20 @@
     document.head.appendChild(tag);
   }
 
+  function formatErrorMessage(code) {
+    switch (Number(code)) {
+      case 101:
+      case 150:
+        return 'Pemilik video menonaktifkan putar di luar YouTube.';
+      case 100:
+        return 'Video atau playlist tidak ditemukan / privat.';
+      case 2:
+        return 'ID video atau playlist YouTube tidak valid.';
+      default:
+        return 'Video gagal dimuat. Coba klik tombol Putar di layar video atau buka langsung.';
+    }
+  }
+
   function loadAndPlayTrack(track) {
     if (!track) {
       return;
@@ -87,7 +145,12 @@
     }
 
     widget.hidden = false;
+    if (window.PawgressOverlay) {
+      window.PawgressOverlay.clamp(widget);
+    }
+
     pendingTrack = track;
+    setStatus('Memuat pemutar...', track, false);
 
     const idx = tracks.findIndex((item) => Number(item.id) === Number(track.id));
     if (idx !== -1) {
@@ -98,56 +161,94 @@
 
     ensureYouTubeApi(() => {
       if (!player) {
+        initialPlayerTrack = track;
         const initVars = {
           autoplay: 1,
-          controls: 0,
+          controls: 1,
+          enablejsapi: 1,
           rel: 0,
           modestbranding: 1,
           playsinline: 1,
         };
+        if (window.location && window.location.origin && window.location.origin !== 'null') {
+          initVars.origin = window.location.origin;
+        }
         if (track.kind === 'playlist') {
           initVars.listType = 'playlist';
           initVars.list = track.youtube_id;
         }
 
         player = new window.YT.Player('px-music-yt-frame', {
-          width: '320',
-          height: '180',
+          host: 'https://www.youtube.com',
+          width: '100%',
+          height: '100%',
           videoId: track.kind === 'video' ? track.youtube_id : undefined,
           playerVars: initVars,
           events: {
             onReady: (event) => {
               playerReady = true;
               const volumeInput = widget.querySelector('[data-px-music-volume]');
-              if (volumeInput) {
+              if (volumeInput && typeof event.target.setVolume === 'function') {
                 event.target.setVolume(Number(volumeInput.value || 70));
               }
-              if (pendingTrack) {
-                playLoaded(pendingTrack);
+              if (typeof event.target.unMute === 'function') {
+                event.target.unMute();
               }
+
+              const target = pendingTrack;
+              if (!target) {
+                return;
+              }
+
+              // Avoid double-loading the video/playlist that YT.Player was just initialized with
+              if (
+                initialPlayerTrack &&
+                Number(initialPlayerTrack.id) === Number(target.id) &&
+                initialPlayerTrack.youtube_id === target.youtube_id
+              ) {
+                if (typeof event.target.playVideo === 'function') {
+                  event.target.playVideo();
+                }
+                setStatus('', target, false);
+                isPlaying = true;
+                updateControlsUI();
+                return;
+              }
+
+              playLoaded(target);
             },
             onStateChange: (event) => {
               const YTS = window.YT?.PlayerState;
               if (!YTS) {
                 return;
               }
+              const active = tracks[currentTrackIndex] || pendingTrack;
               if (event.data === YTS.PLAYING) {
                 isPlaying = true;
+                setStatus('', active, false);
                 updateControlsUI();
+              } else if (event.data === YTS.BUFFERING) {
+                setStatus('Memuat...', active, false);
               } else if (event.data === YTS.PAUSED) {
                 isPlaying = false;
+                setStatus('', active, false);
                 updateControlsUI();
               } else if (event.data === YTS.ENDED) {
                 isPlaying = false;
                 if (isLoop) {
-                  const cur = tracks[currentTrackIndex] || pendingTrack;
-                  if (cur) {
-                    playLoaded(cur);
+                  if (active) {
+                    playLoaded(active);
                     return;
                   }
                 }
                 playNextTrack();
               }
+            },
+            onError: (event) => {
+              isPlaying = false;
+              const active = tracks[currentTrackIndex] || pendingTrack;
+              setStatus(formatErrorMessage(event.data), active, true);
+              updateControlsUI();
             },
           },
         });
@@ -165,6 +266,7 @@
       return;
     }
 
+    setStatus('Memuat...', track, false);
     if (track.kind === 'playlist') {
       player.loadPlaylist({
         list: track.youtube_id,
@@ -173,6 +275,9 @@
       });
     } else {
       player.loadVideoById(track.youtube_id);
+    }
+    if (typeof player.playVideo === 'function') {
+      player.playVideo();
     }
     isPlaying = true;
     updateControlsUI();
@@ -279,6 +384,9 @@
     collapseBtn?.addEventListener('click', () => {
       widget.classList.toggle('is-collapsed');
       updateControlsUI();
+      if (window.PawgressOverlay) {
+        window.PawgressOverlay.clamp(widget);
+      }
     });
 
     closeBtn?.addEventListener('click', () => {
@@ -287,12 +395,19 @@
       }
       isPlaying = false;
       pendingTrack = null;
+      setStatus('', null, false);
       widget.hidden = true;
       updateControlsUI();
     });
   }
 
   function bindPageTrackButtons() {
+    const page = document.querySelector('[data-px-music-page]');
+    if (page) {
+      // Preload YouTube IFrame script passively (does not create iframe or autoplay) so click gesture is instant
+      ensureYouTubeApi(() => {});
+    }
+
     document.querySelectorAll('[data-px-music-play-track]').forEach((btn) => {
       if (btn.dataset.pxInit === '1') {
         return;

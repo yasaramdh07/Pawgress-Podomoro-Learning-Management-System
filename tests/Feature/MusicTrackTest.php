@@ -48,6 +48,15 @@ class MusicTrackTest extends TestCase
                 'kind' => MusicTrack::KIND_PLAYLIST,
                 'youtube_id' => 'PLFgquLnL59alCl_2TQvOiD5Vgm1hCaGSI',
             ],
+            // Mix/Radio/WatchLater auto-lists paired with a video ID play as single video (embeddable)
+            'https://www.youtube.com/watch?v=jfKfPfyJRdk&list=RDjfKfPfyJRdk&start_radio=1' => [
+                'kind' => MusicTrack::KIND_VIDEO,
+                'youtube_id' => 'jfKfPfyJRdk',
+            ],
+            'https://www.youtube.com/watch?v=jfKfPfyJRdk&list=WL' => [
+                'kind' => MusicTrack::KIND_VIDEO,
+                'youtube_id' => 'jfKfPfyJRdk',
+            ],
         ];
 
         foreach ($validCases as $url => $expected) {
@@ -166,7 +175,10 @@ class MusicTrackTest extends TestCase
             ->assertOk()
             ->assertSee('id="px-music-player"', false)
             ->assertSee('data-turbo-permanent', false)
-            ->assertSee('id="px-music-yt-frame"', false);
+            ->assertSee('id="px-music-yt-frame"', false)
+            ->assertSee('data-px-draggable="music-player"', false)
+            ->assertSee('data-px-draggable="mini-timer"', false)
+            ->assertSee('data-px-music-status', false);
     }
 
     public function test_factory_reset_clears_music_tracks_and_readme_documents_mobile_limitation(): void

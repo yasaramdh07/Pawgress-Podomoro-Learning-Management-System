@@ -17,7 +17,7 @@
     aria-labelledby="{{ $titleId }}"
     @if (! $open) hidden @endif
 >
-    <div class="px-modal">
+    <div class="px-modal" data-px-draggable="modal" data-px-drag-handle=".px-modal__head">
         <header class="px-modal__head">
             <span id="{{ $titleId }}">{{ $title }}</span>
             <button

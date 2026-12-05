@@ -16,7 +16,7 @@
     aria-labelledby="wabul-tidy-modal-title"
     hidden
 >
-    <div class="px-modal px-modal--wide">
+    <div class="px-modal px-modal--wide" data-px-draggable="modal" data-px-drag-handle=".px-modal__head">
         <header class="px-modal__head">
             <span id="wabul-tidy-modal-title" class="d-inline-flex align-items-center gap-2">
                 <img src="/assets/brand/logo-icon.svg" alt="" width="16" height="16" class="px-pixel" aria-hidden="true">

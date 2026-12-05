@@ -53,15 +53,18 @@ class YouTubeUrlParser
             parse_str($parts['query'], $params);
         }
 
-        // Prioritaskan parameter list jika berupa playlist YouTube yang valid
+        // Prioritaskan parameter list jika berupa playlist YouTube yang valid (kecuali mix/radio otomatis RD/WL/LL)
         if (isset($params['list']) && is_string($params['list']) && preg_match(self::PLAYLIST_ID_REGEX, $params['list'])) {
             $listId = $params['list'];
+            $isAutoMix = (bool) preg_match('/^(RD|WL|LL)/i', $listId);
 
-            return [
-                'kind' => MusicTrack::KIND_PLAYLIST,
-                'youtube_id' => $listId,
-                'canonical_url' => "https://www.youtube.com/playlist?list={$listId}",
-            ];
+            if (! $isAutoMix || (! isset($params['v']) && ! in_array($host, ['youtu.be', 'www.youtu.be'], true))) {
+                return [
+                    'kind' => MusicTrack::KIND_PLAYLIST,
+                    'youtube_id' => $listId,
+                    'canonical_url' => "https://www.youtube.com/playlist?list={$listId}",
+                ];
+            }
         }
 
         // Format pendek youtu.be/{id}

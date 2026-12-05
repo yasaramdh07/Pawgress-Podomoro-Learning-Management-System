@@ -67,6 +67,10 @@
       return;
     }
     backdrop.hidden = true;
+    const modalDialog = backdrop.querySelector('[data-px-draggable]');
+    if (modalDialog && window.PawgressOverlay) {
+      window.PawgressOverlay.reset(modalDialog);
+    }
     const triggerId = backdrop.dataset.pxReturnFocus;
     if (triggerId) {
       const trigger = document.getElementById(triggerId);
@@ -562,6 +566,193 @@
     }
   }
 
+  const OVERLAY_MARGIN = 8;
+
+  function applyFixedOverlayCoords(el, left, top, persistKey) {
+    const rect = el.getBoundingClientRect();
+    const maxLeft = Math.max(OVERLAY_MARGIN, window.innerWidth - rect.width - OVERLAY_MARGIN);
+    const maxTop = Math.max(OVERLAY_MARGIN, window.innerHeight - rect.height - OVERLAY_MARGIN);
+    const clampedLeft = Math.round(Math.min(Math.max(OVERLAY_MARGIN, left), maxLeft));
+    const clampedTop = Math.round(Math.min(Math.max(OVERLAY_MARGIN, top), maxTop));
+
+    el.style.position = 'fixed';
+    el.style.left = clampedLeft + 'px';
+    el.style.top = clampedTop + 'px';
+    el.style.right = 'auto';
+    el.style.bottom = 'auto';
+    el.style.margin = '0';
+
+    if (persistKey && persistKey !== 'modal') {
+      try {
+        window.sessionStorage.setItem(
+          'px_overlay_pos:' + persistKey,
+          JSON.stringify({ left: clampedLeft, top: clampedTop })
+        );
+      } catch (_e) {
+        // ignore storage restrictions
+      }
+    }
+  }
+
+  function clampOverlayToViewport(el) {
+    if (!el || el.hidden || !el.dataset.pxDragged) {
+      return;
+    }
+    const left = parseFloat(el.style.left);
+    const top = parseFloat(el.style.top);
+    if (Number.isFinite(left) && Number.isFinite(top)) {
+      applyFixedOverlayCoords(el, left, top, el.dataset.pxDraggable);
+    }
+  }
+
+  function resetOverlayPosition(el) {
+    if (!el) {
+      return;
+    }
+    delete el.dataset.pxDragged;
+    el.style.position = '';
+    el.style.left = '';
+    el.style.top = '';
+    el.style.right = '';
+    el.style.bottom = '';
+    el.style.margin = '';
+  }
+
+  window.PawgressOverlay = {
+    clamp: clampOverlayToViewport,
+    reset: resetOverlayPosition,
+  };
+
+  function initDraggableOverlays() {
+    document.querySelectorAll('[data-px-draggable]').forEach((el) => {
+      if (el.dataset.pxDragInit === '1') {
+        return;
+      }
+      el.dataset.pxDragInit = '1';
+
+      const key = el.dataset.pxDraggable;
+      if (key && key !== 'modal') {
+        try {
+          const saved = window.sessionStorage.getItem('px_overlay_pos:' + key);
+          if (saved) {
+            const pos = JSON.parse(saved);
+            if (typeof pos.left === 'number' && typeof pos.top === 'number') {
+              el.dataset.pxDragged = '1';
+              el.style.position = 'fixed';
+              el.style.left = pos.left + 'px';
+              el.style.top = pos.top + 'px';
+              el.style.right = 'auto';
+              el.style.bottom = 'auto';
+              el.style.margin = '0';
+              if (!el.hidden) {
+                clampOverlayToViewport(el);
+              }
+            }
+          }
+        } catch (_e) {
+          // ignore invalid saved state
+        }
+      }
+
+      const handleSel = el.dataset.pxDragHandle;
+      const handle = handleSel ? el.querySelector(handleSel) : el;
+      if (!handle) {
+        return;
+      }
+
+      const allowButtonDrag = el.dataset.pxDragAllowButton === '1';
+      let dragging = false;
+      let moved = false;
+      let pointerId = null;
+      let startX = 0;
+      let startY = 0;
+      let origLeft = 0;
+      let origTop = 0;
+
+      handle.addEventListener('pointerdown', (event) => {
+        if (event.button !== 0 && event.pointerType === 'mouse') {
+          return;
+        }
+        if (!allowButtonDrag && event.target.closest('button, a, input, select, textarea, label')) {
+          return;
+        }
+
+        const rect = el.getBoundingClientRect();
+        if (rect.width === 0 || rect.height === 0) {
+          return;
+        }
+
+        dragging = true;
+        moved = false;
+        pointerId = event.pointerId;
+        startX = event.clientX;
+        startY = event.clientY;
+        origLeft = rect.left;
+        origTop = rect.top;
+
+        try {
+          handle.setPointerCapture(pointerId);
+        } catch (_e) {
+          // ignore if capture not supported
+        }
+      });
+
+      handle.addEventListener('pointermove', (event) => {
+        if (!dragging || event.pointerId !== pointerId) {
+          return;
+        }
+
+        const dx = event.clientX - startX;
+        const dy = event.clientY - startY;
+
+        if (!moved && Math.hypot(dx, dy) < 6) {
+          return;
+        }
+
+        if (!moved) {
+          moved = true;
+          el.dataset.pxDragged = '1';
+          el.classList.add('is-dragging');
+          document.body.classList.add('is-dragging-overlay');
+        }
+
+        event.preventDefault();
+        applyFixedOverlayCoords(el, origLeft + dx, origTop + dy, key);
+      });
+
+      const stopDrag = (event) => {
+        if (!dragging || event.pointerId !== pointerId) {
+          return;
+        }
+        dragging = false;
+        pointerId = null;
+        el.classList.remove('is-dragging');
+        document.body.classList.remove('is-dragging-overlay');
+
+        if (moved && allowButtonDrag) {
+          const suppressClick = (clickEvent) => {
+            clickEvent.preventDefault();
+            clickEvent.stopImmediatePropagation();
+          };
+          el.addEventListener('click', suppressClick, { capture: true, once: true });
+          window.setTimeout(() => el.removeEventListener('click', suppressClick, { capture: true }), 120);
+        }
+      };
+
+      handle.addEventListener('pointerup', stopDrag);
+      handle.addEventListener('pointercancel', stopDrag);
+    });
+
+    if (document.documentElement.dataset.pxOverlayResizeBound !== '1') {
+      document.documentElement.dataset.pxOverlayResizeBound = '1';
+      window.addEventListener('resize', () => {
+        document.querySelectorAll('[data-px-draggable][data-px-dragged="1"]').forEach((el) => {
+          clampOverlayToViewport(el);
+        });
+      });
+    }
+  }
+
   function boot() {
     initDialogs();
     initToasts();
@@ -574,6 +765,7 @@
     initGlobalModalDelegation();
     initGlobalPasswordToggleDelegation();
     initGlobalTaskToggleDelegation();
+    initDraggableOverlays();
   }
 
   document.addEventListener('DOMContentLoaded', boot);

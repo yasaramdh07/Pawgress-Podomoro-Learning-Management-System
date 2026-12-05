@@ -123,7 +123,7 @@
         </div>
     </div>
 
-    <div class="px-fab">
+    <div class="px-fab" data-px-draggable="fab" data-px-drag-allow-button="1" title="Ketuk untuk tambah, tahan & geser untuk pindah posisi">
         <x-px.button type="button" icon="plus" data-px-quick-add-focus aria-label="Tambah cepat tugas">
             Tambah
         </x-px.button>

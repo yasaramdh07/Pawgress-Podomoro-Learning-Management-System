@@ -70,6 +70,9 @@
     }
 
     mini.hidden = false;
+    if (window.PawgressOverlay) {
+      window.PawgressOverlay.clamp(mini);
+    }
     const phaseEl = mini.querySelector('[data-px-mini-phase]');
     const timeEl = mini.querySelector('[data-px-mini-time]');
     const labelEl = mini.querySelector('[data-px-mini-label]');

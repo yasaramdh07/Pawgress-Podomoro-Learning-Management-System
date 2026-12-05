@@ -222,18 +222,27 @@
             data-state-url="{{ route('timer.state') }}"
             data-advance-url="{{ route('timer.advance') }}"
             data-timer-url="{{ route('timer.index') }}"
+            data-px-draggable="mini-timer"
+            data-px-drag-handle=".px-mini-timer__drag"
             hidden
         >
-            <div class="px-mini-timer__info">
-                <span class="px-mini-timer__phase" data-px-mini-phase>Fokus</span>
-                <span class="px-mini-timer__time" data-px-mini-time>25:00</span>
-                <span class="px-caption text-truncate" data-px-mini-label hidden></span>
-                <span class="px-subject-chip mt-1" data-px-mini-subject hidden>
-                    <x-px.icon name="book" :size="16" />
-                    <span data-px-mini-subject-text></span>
-                </span>
+            <div class="px-mini-timer__drag" title="Geser mini-timer">
+                <span class="px-drag-grip" aria-hidden="true">::</span>
+                <span>Timer Fokus</span>
             </div>
-            <x-px.button :href="route('timer.index')" variant="lav">Buka</x-px.button>
+
+            <div class="px-mini-timer__row">
+                <div class="px-mini-timer__info">
+                    <span class="px-mini-timer__phase" data-px-mini-phase>Fokus</span>
+                    <span class="px-mini-timer__time" data-px-mini-time>25:00</span>
+                    <span class="px-caption text-truncate" data-px-mini-label hidden></span>
+                    <span class="px-subject-chip mt-1" data-px-mini-subject hidden>
+                        <x-px.icon name="book" :size="16" />
+                        <span data-px-mini-subject-text></span>
+                    </span>
+                </div>
+                <x-px.button :href="route('timer.index')" variant="lav">Buka</x-px.button>
+            </div>
         </div>
 
         <aside
@@ -241,11 +250,14 @@
             class="px-music-player"
             data-turbo-permanent
             data-tracks-url="{{ route('music.tracks') }}"
+            data-px-draggable="music-player"
+            data-px-drag-handle=".px-music-player__head"
             aria-label="Pemutar musik YouTube"
             hidden
         >
-            <div class="px-music-player__head">
+            <div class="px-music-player__head" title="Geser pemutar musik">
                 <div class="d-flex align-items-center gap-2 min-w-0">
+                    <span class="px-drag-grip" aria-hidden="true">::</span>
                     <x-px.icon name="music" :size="16" />
                     <strong class="text-truncate" data-px-music-title>Pemutar Musik</strong>
                 </div>
@@ -274,6 +286,8 @@
                 <div class="px-music-player__stage">
                     <div id="px-music-yt-frame" data-px-music-frame></div>
                 </div>
+
+                <div class="px-music-status px-caption" data-px-music-status hidden></div>
 
                 <div class="px-music-player__controls">
                     <div class="d-flex flex-wrap align-items-center gap-2">
