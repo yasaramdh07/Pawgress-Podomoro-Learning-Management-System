@@ -43,6 +43,9 @@
     modal.querySelectorAll('[data-px-tidy-step]').forEach((el) => {
       el.hidden = el.dataset.pxTidyStep !== stepName;
     });
+    modal.querySelectorAll('[data-px-tidy-step-foot]').forEach((el) => {
+      el.hidden = el.dataset.pxTidyStepFoot !== stepName;
+    });
   }
 
   function announce(modal, message) {

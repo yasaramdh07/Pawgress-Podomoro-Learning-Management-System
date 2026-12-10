@@ -60,6 +60,21 @@
       }
       delete dialog.dataset.pxInit;
     });
+
+    const moreMenu = document.getElementById('px-more-menu');
+    const moreToggle = document.querySelector('[data-px-more-toggle]');
+    if (moreMenu) {
+      moreMenu.hidden = true;
+    }
+    if (moreToggle) {
+      moreToggle.setAttribute('aria-expanded', 'false');
+    }
+
+    document.querySelectorAll('[data-px-modal-backdrop]:not([hidden])').forEach((backdrop) => {
+      backdrop.hidden = true;
+    });
+    document.body.classList.remove('px-kbd-open');
+    document.documentElement.style.setProperty('--kbd-inset', '0px');
   }
 
   function closeModal(backdrop) {
@@ -126,31 +141,43 @@
   }
 
   function initMoreMenu() {
-    const toggle = document.querySelector('[data-px-more-toggle]');
-    const menu = document.getElementById('px-more-menu');
-    if (!toggle || !menu || toggle.dataset.pxInit === '1') {
+    if (document.documentElement.dataset.pxMoreBound === '1') {
       return;
     }
-    toggle.dataset.pxInit = '1';
+    document.documentElement.dataset.pxMoreBound = '1';
 
     const setOpen = (open) => {
+      const toggle = document.querySelector('[data-px-more-toggle]');
+      const menu = document.getElementById('px-more-menu');
+      if (!toggle || !menu) {
+        return;
+      }
       menu.hidden = !open;
       toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
     };
 
-    toggle.addEventListener('click', (event) => {
-      event.stopPropagation();
-      setOpen(menu.hidden);
-    });
-
     document.addEventListener('click', (event) => {
-      if (!menu.hidden && !menu.contains(event.target) && !toggle.contains(event.target)) {
+      const toggle = document.querySelector('[data-px-more-toggle]');
+      const menu = document.getElementById('px-more-menu');
+      if (!toggle || !menu) {
+        return;
+      }
+
+      if (event.target.closest('[data-px-more-toggle]')) {
+        event.stopPropagation();
+        setOpen(menu.hidden);
+        return;
+      }
+
+      if (!menu.hidden && !menu.contains(event.target)) {
         setOpen(false);
       }
     });
 
     document.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape' && !menu.hidden) {
+      const toggle = document.querySelector('[data-px-more-toggle]');
+      const menu = document.getElementById('px-more-menu');
+      if (event.key === 'Escape' && toggle && menu && !menu.hidden) {
         setOpen(false);
         toggle.focus();
       }
@@ -567,8 +594,84 @@
   }
 
   const OVERLAY_MARGIN = 8;
+  let stackObserver = null;
+
+  function isElementVisible(el) {
+    return Boolean(el && !el.hidden && el.offsetParent !== null && getComputedStyle(el).display !== 'none');
+  }
+
+  function syncBottomStackHeights() {
+    const rootStyle = document.documentElement.style;
+    if (window.innerWidth >= 1024) {
+      rootStyle.setProperty('--bottom-nav-h', '0px');
+      rootStyle.setProperty('--mini-player-h', '0px');
+      rootStyle.setProperty('--mini-timer-h', '0px');
+      rootStyle.setProperty('--fab-h', '0px');
+      return;
+    }
+
+    const kbdOpen = document.body.classList.contains('px-kbd-open');
+    const nav = document.querySelector('.px-bottom-nav');
+    const music = document.getElementById('px-music-player');
+    const miniTimer = document.getElementById('px-mini-timer');
+    const fab = document.querySelector('.px-fab');
+
+    const navH = !kbdOpen && isElementVisible(nav) ? Math.ceil(nav.getBoundingClientRect().height) : 0;
+    const musicH =
+      isElementVisible(music) && !music.dataset.pxDragged
+        ? Math.ceil(music.getBoundingClientRect().height) + 8
+        : 0;
+    const miniH =
+      isElementVisible(miniTimer) && !miniTimer.dataset.pxDragged
+        ? Math.ceil(miniTimer.getBoundingClientRect().height) + 8
+        : 0;
+    const fabH =
+      !kbdOpen && isElementVisible(fab) && !fab.dataset.pxDragged
+        ? Math.ceil(fab.getBoundingClientRect().height) + 8
+        : 0;
+
+    rootStyle.setProperty('--bottom-nav-h', navH + 'px');
+    rootStyle.setProperty('--mini-player-h', musicH + 'px');
+    rootStyle.setProperty('--mini-timer-h', miniH + 'px');
+    rootStyle.setProperty('--fab-h', fabH + 'px');
+  }
+
+  function observeBottomStack() {
+    if (typeof ResizeObserver !== 'function') {
+      syncBottomStackHeights();
+      return;
+    }
+
+    if (!stackObserver) {
+      stackObserver = new ResizeObserver(() => {
+        syncBottomStackHeights();
+      });
+    } else {
+      stackObserver.disconnect();
+    }
+
+    [
+      document.querySelector('.px-bottom-nav'),
+      document.getElementById('px-music-player'),
+      document.getElementById('px-mini-timer'),
+      document.querySelector('.px-fab'),
+    ].forEach((el) => {
+      if (el) {
+        stackObserver.observe(el);
+      }
+    });
+
+    syncBottomStackHeights();
+  }
 
   function applyFixedOverlayCoords(el, left, top, persistKey) {
+    if (el.dataset.pxDragWidth) {
+      const targetWidth = Math.min(parseFloat(el.dataset.pxDragWidth), Math.max(200, window.innerWidth - OVERLAY_MARGIN * 2));
+      if (Number.isFinite(targetWidth) && targetWidth > 0) {
+        el.style.width = Math.round(targetWidth) + 'px';
+      }
+    }
+
     const rect = el.getBoundingClientRect();
     const maxLeft = Math.max(OVERLAY_MARGIN, window.innerWidth - rect.width - OVERLAY_MARGIN);
     const maxTop = Math.max(OVERLAY_MARGIN, window.innerHeight - rect.height - OVERLAY_MARGIN);
@@ -610,18 +713,72 @@
       return;
     }
     delete el.dataset.pxDragged;
+    delete el.dataset.pxDragWidth;
     el.style.position = '';
     el.style.left = '';
     el.style.top = '';
     el.style.right = '';
     el.style.bottom = '';
+    el.style.width = '';
     el.style.margin = '';
+    syncBottomStackHeights();
   }
 
   window.PawgressOverlay = {
     clamp: clampOverlayToViewport,
     reset: resetOverlayPosition,
+    syncStack: syncBottomStackHeights,
   };
+
+  function initVisualViewportKeyboard() {
+    if (document.documentElement.dataset.pxKbdBound === '1') {
+      return;
+    }
+    document.documentElement.dataset.pxKbdBound = '1';
+
+    const syncViewportKeyboard = () => {
+      if (window.innerWidth >= 1024) {
+        document.body.classList.remove('px-kbd-open');
+        document.documentElement.style.setProperty('--kbd-inset', '0px');
+        return;
+      }
+
+      const vv = window.visualViewport;
+      if (!vv) {
+        return;
+      }
+
+      const kbdInset = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
+      const isKeyboardOpen = kbdInset > 120;
+      document.body.classList.toggle('px-kbd-open', isKeyboardOpen);
+      document.documentElement.style.setProperty('--kbd-inset', (isKeyboardOpen ? kbdInset : 0) + 'px');
+      syncBottomStackHeights();
+
+      if (isKeyboardOpen && document.activeElement && document.activeElement.matches('input, textarea, select')) {
+        window.setTimeout(() => {
+          document.activeElement?.scrollIntoView?.({ block: 'nearest', behavior: 'auto' });
+        }, 60);
+      }
+    };
+
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', syncViewportKeyboard);
+      window.visualViewport.addEventListener('scroll', syncViewportKeyboard);
+    }
+
+    document.addEventListener('focusin', (event) => {
+      if (window.innerWidth >= 1024) {
+        return;
+      }
+      if (event.target && event.target.matches('input, textarea, select')) {
+        syncViewportKeyboard();
+      }
+    });
+
+    document.addEventListener('focusout', () => {
+      window.setTimeout(syncViewportKeyboard, 120);
+    });
+  }
 
   function initDraggableOverlays() {
     document.querySelectorAll('[data-px-draggable]').forEach((el) => {
@@ -668,6 +825,7 @@
       let startY = 0;
       let origLeft = 0;
       let origTop = 0;
+      let origWidth = 0;
 
       handle.addEventListener('pointerdown', (event) => {
         if (event.button !== 0 && event.pointerType === 'mouse') {
@@ -689,6 +847,7 @@
         startY = event.clientY;
         origLeft = rect.left;
         origTop = rect.top;
+        origWidth = rect.width;
 
         try {
           handle.setPointerCapture(pointerId);
@@ -712,8 +871,12 @@
         if (!moved) {
           moved = true;
           el.dataset.pxDragged = '1';
+          if (key === 'music-player' || key === 'mini-timer') {
+            el.dataset.pxDragWidth = String(Math.round(origWidth));
+          }
           el.classList.add('is-dragging');
           document.body.classList.add('is-dragging-overlay');
+          syncBottomStackHeights();
         }
 
         event.preventDefault();
@@ -745,11 +908,14 @@
 
     if (document.documentElement.dataset.pxOverlayResizeBound !== '1') {
       document.documentElement.dataset.pxOverlayResizeBound = '1';
-      window.addEventListener('resize', () => {
+      const handleViewportChange = () => {
         document.querySelectorAll('[data-px-draggable][data-px-dragged="1"]').forEach((el) => {
           clampOverlayToViewport(el);
         });
-      });
+        syncBottomStackHeights();
+      };
+      window.addEventListener('resize', handleViewportChange);
+      window.addEventListener('orientationchange', handleViewportChange);
     }
   }
 
@@ -844,6 +1010,7 @@
 
   function boot() {
     initTurboPermanentPreservation();
+    initVisualViewportKeyboard();
     initDialogs();
     initToasts();
     initMoreMenu();
@@ -856,6 +1023,7 @@
     initGlobalPasswordToggleDelegation();
     initGlobalTaskToggleDelegation();
     initDraggableOverlays();
+    observeBottomStack();
   }
 
   initTurboPermanentPreservation();

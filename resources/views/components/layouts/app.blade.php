@@ -192,11 +192,13 @@
                 class="px-bottom-nav__item {{ $active ? 'is-active' : '' }}"
                 @if ($active) aria-current="page" @endif
             >
-                <x-px.icon :name="$item['icon']" :size="16" />
+                <span class="px-bottom-nav__icon-wrap">
+                    <x-px.icon :name="$item['icon']" :size="16" />
+                    @if ($item['route'] === 'messages.index')
+                        <span class="px-bottom-nav__badge" data-px-unread-badge @if ($item['badge'] <= 0) hidden @endif>{{ $item['badge'] }}</span>
+                    @endif
+                </span>
                 <span>{{ $item['label'] }}</span>
-                @if ($item['route'] === 'messages.index')
-                    <span class="px-bottom-nav__badge" data-px-unread-badge @if ($item['badge'] <= 0) hidden @endif>{{ $item['badge'] }}</span>
-                @endif
             </a>
         @endforeach
 

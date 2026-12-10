@@ -66,12 +66,14 @@
     const onTimerPage = window.location.pathname === '/timer';
     if (!state || !state.active || onTimerPage) {
       mini.hidden = true;
+      window.PawgressOverlay?.syncStack?.();
       return;
     }
 
     mini.hidden = false;
     if (window.PawgressOverlay) {
       window.PawgressOverlay.clamp(mini);
+      window.PawgressOverlay.syncStack?.();
     }
     const phaseEl = mini.querySelector('[data-px-mini-phase]');
     const timeEl = mini.querySelector('[data-px-mini-time]');

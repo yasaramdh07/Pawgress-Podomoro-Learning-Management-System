@@ -161,6 +161,7 @@
     widget.hidden = false;
     if (window.PawgressOverlay) {
       window.PawgressOverlay.clamp(widget);
+      window.PawgressOverlay.syncStack?.();
     }
 
     pendingTrack = track;
@@ -400,6 +401,7 @@
       updateControlsUI();
       if (window.PawgressOverlay) {
         window.PawgressOverlay.clamp(widget);
+        window.PawgressOverlay.syncStack?.();
       }
     });
 
@@ -412,6 +414,7 @@
       setStatus('', null, false);
       widget.hidden = true;
       updateControlsUI();
+      window.PawgressOverlay?.syncStack?.();
     });
   }
 
