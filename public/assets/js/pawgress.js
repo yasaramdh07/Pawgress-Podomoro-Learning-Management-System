@@ -1008,6 +1008,53 @@
     });
   }
 
+  function initSharedEventToggle() {
+    document.querySelectorAll('[data-px-shared-form]').forEach((form) => {
+      if (form.dataset.pxSharedInit === '1') {
+        return;
+      }
+      form.dataset.pxSharedInit = '1';
+
+      const sharedBox = form.querySelector('[data-px-shared-toggle]');
+      const privateBox = form.querySelector('[data-px-private-checkbox]');
+      const privateDisabledHint = form.querySelector('[data-px-shared-private-hint]');
+      const wasPrivateNote = form.querySelector('[data-px-shared-was-private-note]');
+
+      if (!sharedBox) {
+        return;
+      }
+
+      const syncSharedState = () => {
+        const isShared = Boolean(sharedBox.checked);
+
+        if (privateBox) {
+          if (isShared) {
+            privateBox.dataset.pxPrevChecked = privateBox.checked ? '1' : '0';
+            privateBox.checked = false;
+            privateBox.disabled = true;
+          } else {
+            privateBox.disabled = false;
+            if (privateBox.dataset.pxPrevChecked === '1') {
+              privateBox.checked = true;
+            }
+            delete privateBox.dataset.pxPrevChecked;
+          }
+        }
+
+        if (privateDisabledHint) {
+          privateDisabledHint.hidden = !isShared;
+        }
+
+        if (wasPrivateNote) {
+          wasPrivateNote.hidden = !(isShared && form.dataset.pxWasPrivate === '1');
+        }
+      };
+
+      syncSharedState();
+      sharedBox.addEventListener('change', syncSharedState);
+    });
+  }
+
   function boot() {
     initTurboPermanentPreservation();
     initVisualViewportKeyboard();
@@ -1019,6 +1066,7 @@
     initUnreadPolling();
     initMessagesPage();
     initFactoryResetForm();
+    initSharedEventToggle();
     initGlobalModalDelegation();
     initGlobalPasswordToggleDelegation();
     initGlobalTaskToggleDelegation();

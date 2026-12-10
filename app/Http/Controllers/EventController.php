@@ -2,58 +2,155 @@
 
 namespace App\Http\Controllers;
 
+use App\Exceptions\EventVersionConflictException;
 use App\Http\Requests\Event\StoreEventRequest;
 use App\Http\Requests\Event\UpdateEventRequest;
 use App\Models\Event;
+use App\Services\AgendaBuilder;
 use App\Services\EventService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
 class EventController extends Controller
 {
-    public function store(StoreEventRequest $request, EventService $eventService): RedirectResponse
-    {
+    public function store(
+        StoreEventRequest $request,
+        EventService $eventService,
+        AgendaBuilder $agendaBuilder
+    ): RedirectResponse {
         Gate::authorize('create', Event::class);
 
         $data = $request->validated();
-        $data['is_private'] = $request->boolean('is_private');
+        $data['is_shared'] = $request->boolean('is_shared');
+        $data['is_private'] = $data['is_shared'] ? false : $request->boolean('is_private');
 
-        $eventService->create($request->user(), $data);
+        $event = $eventService->create($request->user(), $data);
+        $conflicts = $agendaBuilder->findSharedEventConflicts($event, $request->user());
+        $partner = $request->user()->partner();
 
-        return redirect()
+        $status = $event->is_shared && $partner
+            ? "Agenda berdua disimpan. {$partner->name} bisa melihatnya."
+            : 'Agenda disimpan.';
+
+        $redirect = redirect()
             ->route('schedules.index', [
                 'tab' => 'agenda',
                 'days' => (int) $request->input('days', 7),
                 'partner' => $request->boolean('partner') ? '1' : '0',
             ])
-            ->with('status', 'Agenda disimpan.');
+            ->with('status', $status);
+
+        if ($conflicts !== []) {
+            $redirect->with('shared_conflicts', $conflicts);
+        }
+
+        return $redirect;
     }
 
-    public function edit(Event $event): View
+    public function edit(Request $request, Event $event, AgendaBuilder $agendaBuilder): View
     {
         Gate::authorize('update', $event);
+        $event->load(['user', 'updatedBy']);
 
         return view('pages.events.edit', [
             'event' => $event,
+            'canUnshare' => Gate::allows('unshare', $event),
+            'partner' => $request->user()->partner(),
+            'conflicts' => $agendaBuilder->findSharedEventConflicts($event, $request->user()),
+            'versionConflict' => false,
+            'conflictMessage' => null,
         ]);
     }
 
     public function update(
         UpdateEventRequest $request,
         Event $event,
-        EventService $eventService
-    ): RedirectResponse {
+        EventService $eventService,
+        AgendaBuilder $agendaBuilder
+    ): RedirectResponse|Response|JsonResponse {
         Gate::authorize('update', $event);
 
         $data = $request->validated();
-        $data['is_private'] = $request->boolean('is_private');
+        $isShared = $request->has('is_shared')
+            ? $request->boolean('is_shared')
+            : (bool) $event->is_shared;
 
-        $eventService->update($event, $data);
+        if ($event->is_shared && ! $isShared) {
+            Gate::authorize('unshare', $event);
+        }
+
+        $data['is_shared'] = $isShared;
+        $data['is_private'] = $isShared ? false : $request->boolean('is_private');
+
+        try {
+            $updated = $eventService->update($event, $request->user(), $data);
+        } catch (EventVersionConflictException $e) {
+            if ($request->expectsJson()) {
+                return response()->json(['message' => $e->getMessage()], 409);
+            }
+
+            $fresh = $event->fresh(['user', 'updatedBy']);
+
+            return response()->view('pages.events.edit', [
+                'event' => $fresh,
+                'canUnshare' => Gate::allows('unshare', $fresh),
+                'partner' => $request->user()->partner(),
+                'conflicts' => $agendaBuilder->findSharedEventConflicts($fresh, $request->user()),
+                'versionConflict' => true,
+                'conflictMessage' => $e->getMessage(),
+            ], 409);
+        }
+
+        $conflicts = $agendaBuilder->findSharedEventConflicts($updated, $request->user());
+        $redirect = redirect()
+            ->route('schedules.index', ['tab' => 'agenda'])
+            ->with('status', 'Agenda diperbarui.');
+
+        if ($conflicts !== []) {
+            $redirect->with('shared_conflicts', $conflicts);
+        }
+
+        return $redirect;
+    }
+
+    public function unshare(
+        Request $request,
+        Event $event,
+        EventService $eventService,
+        AgendaBuilder $agendaBuilder
+    ): RedirectResponse|Response|JsonResponse {
+        Gate::authorize('unshare', $event);
+
+        $expectedVersion = $request->filled('lock_version')
+            ? (int) $request->input('lock_version')
+            : null;
+
+        try {
+            $eventService->unshare($event, $request->user(), $expectedVersion);
+        } catch (EventVersionConflictException $e) {
+            if ($request->expectsJson()) {
+                return response()->json(['message' => $e->getMessage()], 409);
+            }
+
+            $fresh = $event->fresh(['user', 'updatedBy']);
+
+            return response()->view('pages.events.edit', [
+                'event' => $fresh,
+                'canUnshare' => Gate::allows('unshare', $fresh),
+                'partner' => $request->user()->partner(),
+                'conflicts' => $agendaBuilder->findSharedEventConflicts($fresh, $request->user()),
+                'versionConflict' => true,
+                'conflictMessage' => $e->getMessage(),
+            ], 409);
+        }
 
         return redirect()
             ->route('schedules.index', ['tab' => 'agenda'])
-            ->with('status', 'Agenda diperbarui.');
+            ->with('status', 'Agenda dijadikan pribadi lagi.');
     }
 
     public function destroy(Event $event, EventService $eventService): RedirectResponse

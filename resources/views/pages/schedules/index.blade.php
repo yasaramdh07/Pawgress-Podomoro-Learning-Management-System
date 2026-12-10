@@ -193,7 +193,13 @@
 
             {{-- Tambah agenda sekali jalan --}}
             <x-px.card title="Tambah agenda">
-                <form method="POST" action="{{ route('events.store') }}" class="row g-3 align-items-end">
+                <form
+                    method="POST"
+                    action="{{ route('events.store') }}"
+                    class="row g-3 align-items-end"
+                    data-px-shared-form
+                    data-px-was-private="0"
+                >
                     @csrf
                     <input type="hidden" name="days" value="{{ $days }}">
                     <input type="hidden" name="partner" value="{{ $partnerFlag }}">
@@ -233,6 +239,20 @@
                         />
                     </div>
 
+                    @if (session('shared_conflicts'))
+                        <div class="col-12">
+                            <div class="px-conflict-banner" role="status">
+                                <div class="px-conflict-banner__head">
+                                    <x-px.icon name="warning" :size="16" />
+                                    <span>Peringatan bentrok</span>
+                                </div>
+                                @foreach (session('shared_conflicts') as $conflictText)
+                                    <p class="px-caption m-0">{{ $conflictText }}</p>
+                                @endforeach
+                            </div>
+                        </div>
+                    @endif
+
                     <div class="col-12">
                         <x-px.input
                             name="notes"
@@ -241,13 +261,41 @@
                         />
                     </div>
 
-                    <div class="col-12 d-flex flex-wrap align-items-center justify-content-between gap-3">
-                        <label class="px-check">
-                            <input type="checkbox" name="is_private" value="1" @checked(old('is_private'))>
-                            <span>Privat (tidak terlihat oleh pasangan)</span>
-                        </label>
+                    <div class="col-12 d-flex flex-column gap-2">
+                        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+                            <div class="d-flex flex-column gap-1">
+                                <label class="px-check">
+                                    <input
+                                        type="checkbox"
+                                        name="is_shared"
+                                        value="1"
+                                        data-px-shared-toggle
+                                        @checked(old('is_shared'))
+                                    >
+                                    <span>Agenda berdua</span>
+                                </label>
+                                <span class="px-hint">Pasangan bisa melihat dan mengedit agenda ini.</span>
+                            </div>
 
-                        <x-px.button type="submit" icon="plus">Simpan agenda</x-px.button>
+                            <div class="d-flex flex-column gap-1">
+                                <label class="px-check">
+                                    <input
+                                        type="checkbox"
+                                        name="is_private"
+                                        value="1"
+                                        data-px-private-checkbox
+                                        @checked(old('is_private') && ! old('is_shared'))
+                                        @disabled((bool) old('is_shared'))
+                                    >
+                                    <span>Privat (tidak terlihat oleh pasangan)</span>
+                                </label>
+                                <span class="px-hint" data-px-shared-private-hint @if (! old('is_shared')) hidden @endif>
+                                    Agenda berdua otomatis tidak privat.
+                                </span>
+                            </div>
+
+                            <x-px.button type="submit" icon="plus" class="px-btn-mobile-full">Simpan agenda</x-px.button>
+                        </div>
                     </div>
                 </form>
             </x-px.card>
@@ -261,7 +309,7 @@
                         @else
                             <ul class="px-agenda-list">
                                 @foreach ($day['items'] as $item)
-                                    <li class="px-agenda-item {{ $item['is_partner'] ? 'px-agenda-item--partner' : '' }} {{ $item['is_overlapping'] ? 'px-agenda-item--overlap' : '' }}">
+                                    <li class="px-agenda-item {{ ! empty($item['is_shared']) ? 'px-agenda-item--shared' : ($item['is_partner'] ? 'px-agenda-item--partner' : '') }} {{ $item['is_overlapping'] ? 'px-agenda-item--overlap' : '' }}">
                                         <div class="d-flex flex-wrap align-items-start justify-content-between gap-3">
                                             <div class="d-flex flex-column gap-1 flex-grow-1" style="min-width: 0;">
                                                 <div class="d-flex flex-wrap align-items-center gap-2">
@@ -270,6 +318,10 @@
                                                     <x-px.badge :variant="$item['source'] === 'task' ? 'new' : 'info'">
                                                         {{ $item['source_label'] }}
                                                     </x-px.badge>
+
+                                                    @if (! empty($item['is_shared']))
+                                                        <x-px.shared-badge :avatars="$item['shared_avatars'] ?? []" />
+                                                    @endif
 
                                                     @if ($item['is_overlapping'])
                                                         <x-px.badge variant="urgent" icon="alert">
@@ -294,7 +346,7 @@
                                                     <p class="px-caption m-0">{{ $item['notes'] }}</p>
                                                 @endif
 
-                                                @if ($item['is_partner'])
+                                                @if ($item['is_partner'] && empty($item['is_shared']))
                                                     <span class="px-partner-pill">
                                                         <img src="{{ $item['owner_avatar'] }}" alt="{{ $item['owner_name'] }}" width="20" height="20">
                                                         <span>{{ $item['owner_name'] }}</span>
@@ -302,7 +354,7 @@
                                                 @endif
                                             </div>
 
-                                            @if ($item['source'] === 'event' && ! $item['is_partner'])
+                                            @if ($item['source'] === 'event' && ($item['can_edit'] ?? ! $item['is_partner']))
                                                 <div class="px-actions-split flex-shrink-0">
                                                     <x-px.button :href="$item['url']" variant="ghost">
                                                         Edit
@@ -320,7 +372,11 @@
                                                 </div>
 
                                                 <x-px.modal id="del-event-{{ $item['id'] }}" title="Hapus agenda ini?">
-                                                    <p class="m-0">Hapus agenda "{{ $item['title'] }}"?</p>
+                                                    @if (! empty($item['is_shared']))
+                                                        <p class="m-0">Hapus agenda ini? Agenda juga akan hilang dari agenda pasangan.</p>
+                                                    @else
+                                                        <p class="m-0">Hapus agenda "{{ $item['title'] }}"?</p>
+                                                    @endif
                                                     <x-slot:footer>
                                                         <x-px.button variant="ghost" data-px-modal-close data-px-modal-focus>Batal</x-px.button>
                                                         <form method="POST" action="{{ $item['delete_url'] }}">

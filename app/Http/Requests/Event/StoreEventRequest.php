@@ -42,6 +42,7 @@ class StoreEventRequest extends FormRequest
             ],
             'notes' => ['nullable', 'string', 'max:5000'],
             'is_private' => ['nullable', 'boolean'],
+            'is_shared' => ['nullable', 'boolean'],
         ];
     }
 

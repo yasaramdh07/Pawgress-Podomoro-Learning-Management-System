@@ -109,7 +109,10 @@
                                         @endif
                                     </div>
 
-                                    <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                                    <div class="d-flex flex-wrap align-items-center gap-2 flex-shrink-0">
+                                        @if (! empty($item['is_shared']))
+                                            <x-px.shared-badge :avatars="$item['shared_avatars'] ?? []" />
+                                        @endif
                                         @if (! empty($item['is_overlapping']))
                                             <x-px.badge variant="urgent" icon="alert">Tumpang tindih</x-px.badge>
                                         @endif

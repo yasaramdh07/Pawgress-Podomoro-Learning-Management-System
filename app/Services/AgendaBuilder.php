@@ -28,14 +28,15 @@ class AgendaBuilder
         $start = ($startDate ? jkt($startDate) : jkt_today())->startOfDay();
         $end = $start->copy()->addDays($dayCount - 1)->endOfDay();
         $todayKey = jkt_today()->toDateString();
+        $partner = $this->workspacePartner($user);
 
-        $schedulesByDay = $this->loadSchedules($user, $includePartner)
+        $schedulesByDay = $this->loadSchedules($user, $includePartner, $partner)
             ->groupBy('day_of_week');
 
-        $eventsByDate = $this->loadEvents($user, $start, $end, $includePartner)
+        $eventsByDate = $this->loadEvents($user, $start, $end, $includePartner, $partner)
             ->groupBy(fn (Event $event) => $event->date->format('Y-m-d'));
 
-        $tasksByDate = $this->loadTasks($user, $start, $end, $includePartner)
+        $tasksByDate = $this->loadTasks($user, $start, $end, $includePartner, $partner)
             ->groupBy(fn (Task $task) => jkt($task->deadline)->toDateString());
 
         $result = [];
@@ -52,7 +53,7 @@ class AgendaBuilder
             }
 
             foreach ($eventsByDate->get($dateKey, collect()) as $event) {
-                $items[] = $this->mapEvent($event, $user);
+                $items[] = $this->mapEvent($event, $user, $partner);
             }
 
             foreach ($tasksByDate->get($dateKey, collect()) as $task) {
@@ -74,7 +75,7 @@ class AgendaBuilder
     }
 
     /**
-     * Get today's agenda entries (own items only) for the dashboard card.
+     * Get today's agenda entries (own items + shared events) for the dashboard card.
      *
      * @return array<int, array<string, mixed>>
      */
@@ -86,14 +87,113 @@ class AgendaBuilder
     }
 
     /**
+     * Detect overlapping schedule/event/task entries across BOTH workspace accounts for a shared event.
+     * Private partner entries are reported generically without leaking titles.
+     *
+     * @return array<int, string>
+     */
+    public function findSharedEventConflicts(Event $event, User $actor): array
+    {
+        if (! $event->is_shared || $event->start_time === null || $event->start_time === '') {
+            return [];
+        }
+
+        $candidate = [
+            'has_time' => true,
+            'start_minute' => $this->timeToMinutes($event->start_time),
+            'end_minute' => $event->end_time ? $this->timeToMinutes($event->end_time) : null,
+        ];
+
+        $eventDate = $event->date instanceof Carbon
+            ? $event->date->copy()
+            : Carbon::parse((string) $event->date, 'Asia/Jakarta');
+
+        $actorDay = $this->build($actor, days: 1, includePartner: false, startDate: $eventDate);
+        $partner = $this->workspacePartner($actor);
+        $partnerDay = $partner ? $this->build($partner, days: 1, includePartner: false, startDate: $eventDate) : [];
+
+        $warnings = [];
+        $seen = [];
+        $hasPrivatePartnerConflict = false;
+
+        foreach ($actorDay[0]['items'] ?? [] as $item) {
+            if (! $item['has_time'] || ($item['source'] === 'event' && (int) $item['id'] === (int) $event->id)) {
+                continue;
+            }
+
+            $key = $item['source'] . ':' . $item['id'];
+            $seen[$key] = true;
+
+            if ($this->itemsOverlap($candidate, $item)) {
+                if (! empty($item['is_partner']) && ! empty($item['is_private'])) {
+                    $hasPrivatePartnerConflict = true;
+                } else {
+                    $warnings[] = "Bentrok dengan: {$item['title']} ({$item['time_label']})";
+                }
+            }
+        }
+
+        foreach ($partnerDay[0]['items'] ?? [] as $item) {
+            if (! $item['has_time'] || ($item['source'] === 'event' && (int) $item['id'] === (int) $event->id)) {
+                continue;
+            }
+
+            $key = $item['source'] . ':' . $item['id'];
+            if (isset($seen[$key])) {
+                continue;
+            }
+            $seen[$key] = true;
+
+            if ($this->itemsOverlap($candidate, $item)) {
+                if (! empty($item['is_private'])) {
+                    $hasPrivatePartnerConflict = true;
+                } else {
+                    $warnings[] = "Bentrok dengan: {$item['title']} ({$item['time_label']})";
+                }
+            }
+        }
+
+        if ($hasPrivatePartnerConflict) {
+            $warnings[] = 'Pasangan punya kegiatan di jam ini.';
+        }
+
+        return array_values(array_unique($warnings));
+    }
+
+    private function workspacePartner(User $user): ?User
+    {
+        $workspaceIds = User::query()
+            ->orderBy('id')
+            ->limit(2)
+            ->pluck('id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
+
+        $userId = (int) $user->getKey();
+        if (! in_array($userId, $workspaceIds, true)) {
+            return null;
+        }
+
+        $partnerId = collect($workspaceIds)->first(fn (int $id) => $id !== $userId);
+
+        return $partnerId ? User::query()->find($partnerId) : null;
+    }
+
+    /**
      * @return Collection<int, Schedule>
      */
-    private function loadSchedules(User $user, bool $includePartner): Collection
+    private function loadSchedules(User $user, bool $includePartner, ?User $partner = null): Collection
     {
         $query = Schedule::query()->with('user:id,name,username,avatar_path');
 
-        if ($includePartner) {
-            $query->visibleTo($user);
+        if ($includePartner && $partner) {
+            $query->where(function ($q) use ($user, $partner) {
+                $q->where('user_id', $user->getKey())
+                    ->orWhere(function ($pq) use ($partner) {
+                        $pq->where('user_id', $partner->getKey())
+                            ->where('is_private', false);
+                    });
+            });
         } else {
             $query->where('user_id', $user->getKey());
         }
@@ -104,7 +204,7 @@ class AgendaBuilder
     /**
      * @return Collection<int, Event>
      */
-    private function loadEvents(User $user, Carbon $start, Carbon $end, bool $includePartner): Collection
+    private function loadEvents(User $user, Carbon $start, Carbon $end, bool $includePartner, ?User $partner = null): Collection
     {
         $query = Event::query()
             ->with('user:id,name,username,avatar_path')
@@ -113,7 +213,16 @@ class AgendaBuilder
         if ($includePartner) {
             $query->visibleTo($user);
         } else {
-            $query->where('user_id', $user->getKey());
+            $query->where(function ($q) use ($user, $partner) {
+                $q->where('user_id', $user->getKey());
+
+                if ($partner) {
+                    $q->orWhere(function ($pq) use ($partner) {
+                        $pq->where('user_id', $partner->getKey())
+                            ->where('is_shared', true);
+                    });
+                }
+            });
         }
 
         return $query->get();
@@ -122,7 +231,7 @@ class AgendaBuilder
     /**
      * @return Collection<int, Task>
      */
-    private function loadTasks(User $user, Carbon $start, Carbon $end, bool $includePartner): Collection
+    private function loadTasks(User $user, Carbon $start, Carbon $end, bool $includePartner, ?User $partner = null): Collection
     {
         $query = Task::query()
             ->with('user:id,name,username,avatar_path')
@@ -130,8 +239,14 @@ class AgendaBuilder
             ->whereNotNull('deadline')
             ->whereBetween('deadline', [$start->copy()->utc(), $end->copy()->utc()]);
 
-        if ($includePartner) {
-            $query->visibleTo($user);
+        if ($includePartner && $partner) {
+            $query->where(function ($q) use ($user, $partner) {
+                $q->where('user_id', $user->getKey())
+                    ->orWhere(function ($pq) use ($partner) {
+                        $pq->where('user_id', $partner->getKey())
+                            ->where('is_private', false);
+                    });
+            });
         } else {
             $query->where('user_id', $user->getKey());
         }
@@ -173,12 +288,25 @@ class AgendaBuilder
     /**
      * @return array<string, mixed>
      */
-    private function mapEvent(Event $event, User $viewer): array
+    private function mapEvent(Event $event, User $viewer, ?User $partner = null): array
     {
         $hasTime = $event->start_time !== null && $event->start_time !== '';
         $startMin = $hasTime ? $this->timeToMinutes($event->start_time) : PHP_INT_MAX;
         $endMin = ($hasTime && $event->end_time) ? $this->timeToMinutes($event->end_time) : null;
-        $isPartner = $event->user_id !== $viewer->id;
+        $isOwner = $event->user_id === $viewer->id;
+        $isShared = (bool) $event->is_shared;
+        $isPartner = ! $isOwner;
+        $canEdit = $isOwner || $isShared;
+
+        $sharedAvatars = [];
+        if ($isShared) {
+            $sharedAvatars[] = $event->user->avatarUrl();
+            if ($isOwner && $partner) {
+                $sharedAvatars[] = $partner->avatarUrl();
+            } elseif (! $isOwner) {
+                $sharedAvatars[] = $viewer->avatarUrl();
+            }
+        }
 
         $timeLabel = 'Sepanjang hari';
         $shortTime = 'Harian';
@@ -202,12 +330,17 @@ class AgendaBuilder
             'time_label' => $timeLabel,
             'short_time' => $shortTime,
             'is_private' => $event->is_private,
+            'is_shared' => $isShared,
+            'is_owner' => $isOwner,
+            'can_edit' => $canEdit,
+            'can_delete' => $canEdit,
+            'shared_avatars' => $sharedAvatars,
             'is_partner' => $isPartner,
             'owner_name' => $event->user->name,
             'owner_avatar' => $event->user->avatarUrl(),
             'is_overlapping' => false,
-            'url' => $isPartner ? null : route('events.edit', $event),
-            'delete_url' => $isPartner ? null : route('events.destroy', $event),
+            'url' => $canEdit ? route('events.edit', $event) : null,
+            'delete_url' => $canEdit ? route('events.destroy', $event) : null,
         ];
     }
 

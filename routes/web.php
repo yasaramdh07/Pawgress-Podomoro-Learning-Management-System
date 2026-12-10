@@ -50,6 +50,7 @@ Route::middleware(['auth', EnsurePasswordChanged::class])->group(function () {
     Route::post('/events', [EventController::class, 'store'])->name('events.store');
     Route::get('/events/{event}/edit', [EventController::class, 'edit'])->name('events.edit');
     Route::patch('/events/{event}', [EventController::class, 'update'])->name('events.update');
+    Route::post('/events/{event}/unshare', [EventController::class, 'unshare'])->name('events.unshare');
     Route::delete('/events/{event}', [EventController::class, 'destroy'])->name('events.destroy');
 
     Route::get('/timer', [TimerController::class, 'index'])->name('timer.index');

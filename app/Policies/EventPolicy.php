@@ -14,7 +14,12 @@ class EventPolicy
 
     public function view(User $user, Event $event): bool
     {
-        return $event->user_id === $user->id || ! $event->is_private;
+        if ($event->user_id === $user->id) {
+            return true;
+        }
+
+        return ($event->is_shared || ! $event->is_private)
+            && $this->isParticipant($user, $event);
     }
 
     public function create(User $user): bool
@@ -24,11 +29,41 @@ class EventPolicy
 
     public function update(User $user, Event $event): bool
     {
-        return $event->user_id === $user->id;
+        if ($event->user_id === $user->id) {
+            return true;
+        }
+
+        return $event->is_shared && $this->isParticipant($user, $event);
     }
 
     public function delete(User $user, Event $event): bool
     {
+        if ($event->user_id === $user->id) {
+            return true;
+        }
+
+        return $event->is_shared && $this->isParticipant($user, $event);
+    }
+
+    public function unshare(User $user, Event $event): bool
+    {
         return $event->user_id === $user->id;
+    }
+
+    private function isParticipant(User $user, Event $event): bool
+    {
+        if ($event->user_id === $user->id) {
+            return true;
+        }
+
+        $workspaceIds = User::query()
+            ->orderBy('id')
+            ->limit(2)
+            ->pluck('id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
+
+        return in_array((int) $user->id, $workspaceIds, true)
+            && in_array((int) $event->user_id, $workspaceIds, true);
     }
 }

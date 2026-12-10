@@ -21,6 +21,9 @@ class EventFactory extends Factory
             'end_time' => '14:00',
             'notes' => null,
             'is_private' => false,
+            'is_shared' => false,
+            'updated_by' => null,
+            'lock_version' => 0,
         ];
     }
 
@@ -28,6 +31,15 @@ class EventFactory extends Factory
     {
         return $this->state(fn () => [
             'is_private' => true,
+            'is_shared' => false,
+        ]);
+    }
+
+    public function shared(): static
+    {
+        return $this->state(fn () => [
+            'is_shared' => true,
+            'is_private' => false,
         ]);
     }
 }
