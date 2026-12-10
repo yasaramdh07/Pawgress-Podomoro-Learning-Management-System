@@ -9,8 +9,8 @@
                         <div class="px-avatar-preview">
                             <img src="{{ $user->avatarUrl() }}" alt="Foto profil {{ $user->name }}" width="96" height="96">
                         </div>
-                        <div class="d-flex flex-column gap-1">
-                            <strong>{{ $user->name }}</strong>
+                        <div class="d-flex flex-column gap-1 flex-grow-1" style="min-width: 0;">
+                            <strong class="px-prose">{{ $user->name }}</strong>
                             <span class="px-caption">&#64;{{ $user->username }}</span>
                             @if ($user->is_owner)
                                 <x-px.badge variant="new">Owner</x-px.badge>

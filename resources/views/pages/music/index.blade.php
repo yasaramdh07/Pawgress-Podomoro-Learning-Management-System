@@ -71,7 +71,7 @@
                                 </div>
                             </div>
 
-                            <div class="d-flex flex-wrap align-items-center gap-2 flex-shrink-0">
+                            <div class="px-actions-split flex-shrink-0">
                                 <form method="POST" action="{{ route('music.move', $track) }}">
                                     @csrf
                                     <input type="hidden" name="direction" value="up">
@@ -110,6 +110,7 @@
                                     id="btn-del-track-{{ $track->id }}"
                                     variant="danger"
                                     icon="trash"
+                                    class="px-action-danger"
                                     data-px-modal-open="del-track-{{ $track->id }}"
                                     aria-label="Hapus {{ $track->title }}"
                                 >

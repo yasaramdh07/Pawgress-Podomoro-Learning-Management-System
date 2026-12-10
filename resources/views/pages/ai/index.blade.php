@@ -10,7 +10,7 @@
                     <span class="px-caption">Menggunakan konteks 14 hari terakhir (item privat tidak dikirim).</span>
                 </div>
 
-                <div class="d-flex flex-wrap align-items-center gap-2">
+                <div class="px-actions-split">
                     <form method="POST" action="{{ route('ai.weekly-analysis') }}">
                         @csrf
                         <x-px.button
@@ -29,6 +29,7 @@
                             type="button"
                             variant="ghost"
                             icon="trash"
+                            class="px-action-danger"
                             data-px-modal-open="clear-ai-history"
                         >
                             Hapus riwayat
@@ -99,7 +100,7 @@
         </div>
 
         {{-- Kolom tanya --}}
-        <x-px.card title="Tanya Wabul">
+        <x-px.card title="Tanya Wabul" class="px-composer">
             <form method="POST" action="{{ route('ai.ask') }}" class="d-flex flex-column gap-3">
                 @csrf
 

@@ -32,7 +32,7 @@
                 </div>
 
                 @if ($task->description)
-                    <p class="px-prose m-0" style="white-space: pre-line;">{{ $task->description }}</p>
+                    <p class="px-prose px-note-content m-0">{{ $task->description }}</p>
                 @else
                     <p class="px-caption m-0">Tidak ada deskripsi tambahan.</p>
                 @endif

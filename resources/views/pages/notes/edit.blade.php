@@ -16,7 +16,7 @@
                     'suggestions' => $suggestions,
                 ])
 
-                <div class="d-flex flex-wrap gap-3 pt-2">
+                <div class="d-flex flex-wrap gap-3 pt-2 px-form-sticky-bar">
                     <x-px.button type="submit" icon="check">Simpan catatan</x-px.button>
                     <button
                         id="btn-wabul-rapihin"

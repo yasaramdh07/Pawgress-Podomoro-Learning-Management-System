@@ -30,7 +30,7 @@
             <form method="GET" action="{{ route('notes.index') }}" class="row g-3 align-items-end">
                 <input type="hidden" name="filter" value="{{ $filter }}">
 
-                <div class="col-12 col-sm-5">
+                <div class="col-12 col-md-6 col-lg-5">
                     <x-px.select
                         name="subject"
                         label="Mata pelajaran"
@@ -40,7 +40,7 @@
                     />
                 </div>
 
-                <div class="col-12 col-sm-4">
+                <div class="col-12 col-md-6 col-lg-4">
                     <x-px.input
                         name="date"
                         type="date"
@@ -49,8 +49,8 @@
                     />
                 </div>
 
-                <div class="col-12 col-sm-3 d-flex gap-2">
-                    <x-px.button type="submit" variant="lav" class="w-100">Terapkan</x-px.button>
+                <div class="col-12 col-lg-3 d-flex flex-wrap gap-2">
+                    <x-px.button type="submit" variant="lav" class="flex-grow-1">Terapkan</x-px.button>
                     @if ($selectedSubject !== '' || $selectedDate !== '')
                         <x-px.button :href="route('notes.index', ['filter' => $filter])" variant="ghost">Reset</x-px.button>
                     @endif
@@ -65,8 +65,8 @@
                     @foreach ($summaries as $summary)
                         <div class="col">
                             <div class="p-3 h-100 d-flex flex-column gap-2" style="background: var(--bg-deep); border: 2px solid var(--ink);">
-                                <div class="d-flex align-items-center justify-content-between gap-2">
-                                    <strong>{{ $summary['subject'] }}</strong>
+                                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                                    <strong class="min-w-0">{{ $summary['subject'] }}</strong>
                                     <x-px.badge variant="info" icon="clock">{{ $summary['focus_minutes'] }}m fokus</x-px.badge>
                                 </div>
 
@@ -125,7 +125,7 @@
                                     @endif
                                 </div>
 
-                                <a href="{{ route('notes.show', $note) }}">
+                                <a href="{{ route('notes.show', $note) }}" class="px-row-link">
                                     <strong>{{ $note->material }}</strong>
                                 </a>
 

@@ -32,7 +32,7 @@
                 @csrf
                 <input type="hidden" name="filter" value="{{ $filter }}">
 
-                <div class="col-12 col-md-5">
+                <div class="col-12 col-lg-5">
                     <x-px.input
                         name="title"
                         label="Judul tugas"
@@ -41,7 +41,7 @@
                     />
                 </div>
 
-                <div class="col-12 col-sm-6 col-md-3">
+                <div class="col-12 col-md-6 col-lg-3">
                     <x-px.input
                         name="deadline"
                         type="datetime-local"
@@ -49,7 +49,7 @@
                     />
                 </div>
 
-                <div class="col-12 col-sm-6 col-md-2">
+                <div class="col-12 col-md-6 col-lg-2">
                     <x-px.select
                         name="priority"
                         label="Prioritas"
@@ -58,7 +58,7 @@
                     />
                 </div>
 
-                <div class="col-12 col-md-2 d-flex flex-column gap-2">
+                <div class="col-12 col-lg-2 d-flex flex-column gap-2">
                     <label class="px-check">
                         <input type="checkbox" name="is_private" value="1" @checked(old('is_private'))>
                         <span>Privat</span>

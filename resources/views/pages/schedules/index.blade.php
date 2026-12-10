@@ -40,7 +40,7 @@
                     @csrf
                     <input type="hidden" name="partner" value="{{ $partnerFlag }}">
 
-                    <div class="col-12 col-md-4">
+                    <div class="col-12 col-lg-4">
                         <x-px.input
                             name="title"
                             label="Judul jadwal"
@@ -49,7 +49,7 @@
                         />
                     </div>
 
-                    <div class="col-6 col-md-2">
+                    <div class="col-12 col-sm-6 col-lg-2">
                         <x-px.select
                             name="type"
                             label="Jenis"
@@ -59,7 +59,7 @@
                         />
                     </div>
 
-                    <div class="col-6 col-md-2">
+                    <div class="col-12 col-sm-6 col-lg-2">
                         <x-px.select
                             name="day_of_week"
                             label="Hari"
@@ -69,7 +69,7 @@
                         />
                     </div>
 
-                    <div class="col-6 col-md-2">
+                    <div class="col-12 col-sm-6 col-lg-2">
                         <x-px.input
                             name="start_time"
                             type="time"
@@ -79,7 +79,7 @@
                         />
                     </div>
 
-                    <div class="col-6 col-md-2">
+                    <div class="col-12 col-sm-6 col-lg-2">
                         <x-px.input
                             name="end_time"
                             type="time"
@@ -135,7 +135,7 @@
                                                 </div>
 
                                                 @if ($isOwner)
-                                                    <div class="d-flex gap-2 pt-1">
+                                                    <div class="px-actions-split pt-1">
                                                         <x-px.button :href="route('schedules.edit', $schedule)" variant="ghost">
                                                             Edit
                                                         </x-px.button>
@@ -143,6 +143,7 @@
                                                             id="btn-del-schedule-{{ $schedule->id }}"
                                                             variant="danger"
                                                             icon="trash"
+                                                            class="px-action-danger"
                                                             data-px-modal-open="del-schedule-{{ $schedule->id }}"
                                                             aria-label="Hapus {{ $schedule->title }}"
                                                         >
@@ -197,7 +198,7 @@
                     <input type="hidden" name="days" value="{{ $days }}">
                     <input type="hidden" name="partner" value="{{ $partnerFlag }}">
 
-                    <div class="col-12 col-md-4">
+                    <div class="col-12 col-lg-4">
                         <x-px.input
                             name="title"
                             label="Judul agenda"
@@ -206,7 +207,7 @@
                         />
                     </div>
 
-                    <div class="col-12 col-sm-4 col-md-3">
+                    <div class="col-12 col-md-4 col-lg-3">
                         <x-px.input
                             name="date"
                             type="date"
@@ -216,7 +217,7 @@
                         />
                     </div>
 
-                    <div class="col-6 col-sm-4 col-md-2">
+                    <div class="col-12 col-sm-6 col-md-4 col-lg-2">
                         <x-px.input
                             name="start_time"
                             type="time"
@@ -224,7 +225,7 @@
                         />
                     </div>
 
-                    <div class="col-6 col-sm-4 col-md-3">
+                    <div class="col-12 col-sm-6 col-md-4 col-lg-3">
                         <x-px.input
                             name="end_time"
                             type="time"
@@ -282,7 +283,7 @@
                                                 </div>
 
                                                 @if ($item['url'])
-                                                    <a href="{{ $item['url'] }}">
+                                                    <a href="{{ $item['url'] }}" class="px-row-link">
                                                         <strong>{{ $item['title'] }}</strong>
                                                     </a>
                                                 @else
@@ -302,7 +303,7 @@
                                             </div>
 
                                             @if ($item['source'] === 'event' && ! $item['is_partner'])
-                                                <div class="d-flex gap-2 flex-shrink-0">
+                                                <div class="px-actions-split flex-shrink-0">
                                                     <x-px.button :href="$item['url']" variant="ghost">
                                                         Edit
                                                     </x-px.button>
@@ -310,6 +311,7 @@
                                                         id="btn-del-event-{{ $item['id'] }}"
                                                         variant="danger"
                                                         icon="trash"
+                                                        class="px-action-danger"
                                                         data-px-modal-open="del-event-{{ $item['id'] }}"
                                                         aria-label="Hapus {{ $item['title'] }}"
                                                     >

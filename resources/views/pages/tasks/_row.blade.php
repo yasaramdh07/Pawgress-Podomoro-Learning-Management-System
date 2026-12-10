@@ -37,7 +37,7 @@
         @endif
 
         <div class="px-task-row__info">
-            <a href="{{ route('tasks.show', $task) }}" class="px-task-row__title">
+            <a href="{{ route('tasks.show', $task) }}" class="px-task-row__title px-row-link">
                 {{ $task->title }}
             </a>
 
@@ -64,7 +64,7 @@
     </div>
 
     @if ($isOwner)
-        <div class="px-task-row__actions">
+        <div class="px-task-row__actions px-actions-split">
             <x-px.button :href="route('tasks.edit', $task)" variant="ghost">
                 Edit
             </x-px.button>
@@ -72,6 +72,7 @@
                 id="btn-delete-task-{{ $task->id }}"
                 variant="danger"
                 icon="trash"
+                class="px-action-danger"
                 data-px-modal-open="delete-task-{{ $task->id }}"
                 aria-label="Hapus {{ $task->title }}"
             >

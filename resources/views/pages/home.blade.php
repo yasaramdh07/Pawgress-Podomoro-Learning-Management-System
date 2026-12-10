@@ -26,7 +26,7 @@
                     Lv {{ $dashboard['level']['level'] }} · {{ $dashboard['level']['total_xp'] }} XP
                 </x-px.badge>
 
-                <x-px.button :href="route('timer.index')" icon="play">
+                <x-px.button :href="route('timer.index')" icon="play" class="px-btn-mobile-full">
                     Mulai fokus
                 </x-px.button>
             </div>
@@ -71,7 +71,7 @@
                         <ul class="px-dash-list">
                             @foreach ($dashboard['tasks_today'] as $task)
                                 <li class="px-dash-row">
-                                    <a href="{{ $task['edit_url'] }}" class="text-reset">
+                                    <a href="{{ $task['edit_url'] }}" class="text-reset px-row-link flex-grow-1">
                                         {{ $task['title'] }}
                                     </a>
                                     <div class="d-flex align-items-center gap-2 flex-shrink-0">
@@ -100,12 +100,12 @@
                         <ul class="px-dash-list">
                             @foreach ($dashboard['schedules_today'] as $item)
                                 <li class="px-dash-row {{ ! empty($item['is_overlapping']) ? 'px-agenda-item--overlap ps-2' : '' }}">
-                                    <div class="d-flex flex-column">
+                                    <div class="d-flex flex-column flex-grow-1" style="min-width: 0;">
                                         <span class="px-caption">{{ $item['time_label'] }}</span>
                                         @if (! empty($item['url']))
-                                            <a href="{{ $item['url'] }}" class="text-reset">{{ $item['title'] }}</a>
+                                            <a href="{{ $item['url'] }}" class="text-reset px-row-link">{{ $item['title'] }}</a>
                                         @else
-                                            <span>{{ $item['title'] }}</span>
+                                            <span class="px-prose">{{ $item['title'] }}</span>
                                         @endif
                                     </div>
 

@@ -39,7 +39,7 @@
                         />
                     </div>
 
-                    <div class="col-6 col-md-3">
+                    <div class="col-12 col-sm-6 col-md-3">
                         <x-px.input
                             name="start_time"
                             type="time"
@@ -49,7 +49,7 @@
                         />
                     </div>
 
-                    <div class="col-6 col-md-3">
+                    <div class="col-12 col-sm-6 col-md-3">
                         <x-px.input
                             name="end_time"
                             type="time"

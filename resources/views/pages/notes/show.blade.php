@@ -4,7 +4,7 @@
             <x-px.button :href="route('notes.index')" variant="ghost">Kembali ke catatan</x-px.button>
 
             @if ($canEdit)
-                <div class="d-flex flex-wrap gap-2">
+                <div class="px-actions-split">
                     <button
                         id="btn-wabul-rapihin"
                         type="button"
@@ -19,6 +19,7 @@
                         id="btn-delete-note"
                         variant="danger"
                         icon="trash"
+                        class="px-action-danger"
                         data-px-modal-open="delete-note-modal"
                     >
                         Hapus

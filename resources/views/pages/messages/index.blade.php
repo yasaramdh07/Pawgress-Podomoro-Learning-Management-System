@@ -85,7 +85,7 @@
             </div>
 
             {{-- Kolom tulis pesan --}}
-            <x-px.card title="Kirim ke {{ $partner->name }}">
+            <x-px.card title="Kirim ke {{ $partner->name }}" class="px-composer">
                 <form method="POST" action="{{ route('messages.store') }}" class="d-flex flex-column gap-3">
                     @csrf
 

@@ -49,39 +49,45 @@
             <section class="px-timer-console">
                 <div class="px-timer-scanlines" aria-hidden="true"></div>
                 <div class="px-timer-console__inner text-center">
-                    <x-px.wabul :mood="$wabulMood" :size="160" :float="true" />
-
-                    <h2 class="px-page-title">
-                        {{ $summarySession->status === \App\Models\FocusSession::STATUS_COMPLETED ? 'Sesi selesai' : 'Sesi dihentikan' }}
-                    </h2>
-
-                    <p class="px-prose m-0">
-                        {{ $summarySession->actualFocusMinutes() }} menit fokus tercatat ·
-                        +{{ $summarySession->xp_earned }} XP sementara.
-                    </p>
-
-                    @if ($summarySession->task)
-                        <p class="px-caption m-0">
-                            Tugas: {{ $summarySession->task->title }}
-                        </p>
-                    @endif
-
-                    @if (filled($summarySession->subject))
-                        <div class="d-flex justify-content-center">
-                            <span class="px-subject-chip" data-px-summary-subject>
-                                <x-px.icon name="book" :size="16" />
-                                <span>{{ $summarySession->subject }}</span>
-                            </span>
+                    <div class="px-timer-console__stage">
+                        <div class="px-timer-console__mascot">
+                            <x-px.wabul :mood="$wabulMood" :size="160" :float="true" />
                         </div>
-                    @endif
 
-                    <div class="d-flex flex-wrap justify-content-center gap-3 pt-2">
-                        <x-px.button :href="route('notes.create', ['session_id' => $summarySession->id])" variant="lav" icon="note">
-                            Tulis catatan
-                        </x-px.button>
-                        <x-px.button :href="route('timer.index')" icon="play">
-                            Sesi lagi
-                        </x-px.button>
+                        <div class="px-timer-console__readout">
+                            <h2 class="px-page-title">
+                                {{ $summarySession->status === \App\Models\FocusSession::STATUS_COMPLETED ? 'Sesi selesai' : 'Sesi dihentikan' }}
+                            </h2>
+
+                            <p class="px-prose m-0">
+                                {{ $summarySession->actualFocusMinutes() }} menit fokus tercatat ·
+                                +{{ $summarySession->xp_earned }} XP sementara.
+                            </p>
+
+                            @if ($summarySession->task)
+                                <p class="px-caption m-0">
+                                    Tugas: {{ $summarySession->task->title }}
+                                </p>
+                            @endif
+
+                            @if (filled($summarySession->subject))
+                                <div class="d-flex justify-content-center">
+                                    <span class="px-subject-chip" data-px-summary-subject>
+                                        <x-px.icon name="book" :size="16" />
+                                        <span>{{ $summarySession->subject }}</span>
+                                    </span>
+                                </div>
+                            @endif
+
+                            <div class="d-flex flex-wrap justify-content-center gap-3 pt-2">
+                                <x-px.button :href="route('notes.create', ['session_id' => $summarySession->id])" variant="lav" icon="note">
+                                    Tulis catatan
+                                </x-px.button>
+                                <x-px.button :href="route('timer.index')" icon="play">
+                                    Sesi lagi
+                                </x-px.button>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </section>
@@ -113,76 +119,82 @@
                         @endif
                     </div>
 
-                    <x-px.wabul :mood="$wabulMood" :size="160" :float="true" />
+                    <div class="px-timer-console__stage">
+                        <div class="px-timer-console__mascot">
+                            <x-px.wabul :mood="$wabulMood" :size="160" :float="true" />
 
-                    @if ($isBreak)
-                        <p class="px-caption m-0">Jeda, minum dulu.</p>
-                    @endif
-
-                    <div class="px-timer-digits" data-px-timer-digits aria-hidden="true">
-                        <span class="px-timer-digit" data-px-digit>{{ $d0 }}</span>
-                        <span class="px-timer-digit" data-px-digit>{{ $d1 }}</span>
-                        <span class="px-timer-sep">:</span>
-                        <span class="px-timer-digit" data-px-digit>{{ $d2 }}</span>
-                        <span class="px-timer-digit" data-px-digit>{{ $d3 }}</span>
-                    </div>
-
-                    <div class="visually-hidden" aria-live="polite" data-px-timer-announce></div>
-
-                    <div class="w-100" style="max-width: 480px;">
-                        <x-px.progress
-                            :value="$progressPercent"
-                            :variant="$isBreak ? 'mint' : 'pink'"
-                            label="Sisa waktu fase"
-                            data-px-timer-progress
-                        />
-                    </div>
-
-                    @if ($activeSession)
-                        @if ($activeSession->task || filled($activeSession->subject))
-                            <div class="d-flex flex-wrap align-items-center justify-content-center gap-2">
-                                @if ($activeSession->task)
-                                    <span class="px-caption">
-                                        Mengerjakan: <strong>{{ $activeSession->task->title }}</strong>
-                                    </span>
-                                @endif
-                                @if (filled($activeSession->subject))
-                                    <span class="px-subject-chip" data-px-active-subject>
-                                        <x-px.icon name="book" :size="16" />
-                                        <span>{{ $activeSession->subject }}</span>
-                                    </span>
-                                @endif
-                            </div>
-                        @endif
-
-                        <div class="d-flex flex-wrap justify-content-center gap-3 pt-1">
-                            @if ($activeSession->isPaused())
-                                <form method="POST" action="{{ route('timer.resume') }}">
-                                    @csrf
-                                    <x-px.button type="submit" icon="play">Lanjut</x-px.button>
-                                </form>
-                            @else
-                                <form method="POST" action="{{ route('timer.pause') }}">
-                                    @csrf
-                                    <x-px.button type="submit" icon="clock">Jeda</x-px.button>
-                                </form>
+                            @if ($isBreak)
+                                <p class="px-caption m-0">Jeda, minum dulu.</p>
                             @endif
-
-                            <form method="POST" action="{{ route('timer.skip') }}">
-                                @csrf
-                                <x-px.button type="submit" variant="ghost">Lewati fase</x-px.button>
-                            </form>
-
-                            <form method="POST" action="{{ route('timer.stop') }}">
-                                @csrf
-                                <x-px.button type="submit" variant="danger">Berhenti</x-px.button>
-                            </form>
                         </div>
 
-                        <button type="button" class="px-btn px-btn--ghost" data-px-notify-btn hidden>
-                            Aktifkan notifikasi
-                        </button>
-                    @endif
+                        <div class="px-timer-console__readout">
+                            <div class="px-timer-digits" data-px-timer-digits aria-hidden="true">
+                                <span class="px-timer-digit" data-px-digit>{{ $d0 }}</span>
+                                <span class="px-timer-digit" data-px-digit>{{ $d1 }}</span>
+                                <span class="px-timer-sep">:</span>
+                                <span class="px-timer-digit" data-px-digit>{{ $d2 }}</span>
+                                <span class="px-timer-digit" data-px-digit>{{ $d3 }}</span>
+                            </div>
+
+                            <div class="visually-hidden" aria-live="polite" data-px-timer-announce></div>
+
+                            <div class="w-100" style="max-width: 480px;">
+                                <x-px.progress
+                                    :value="$progressPercent"
+                                    :variant="$isBreak ? 'mint' : 'pink'"
+                                    label="Sisa waktu fase"
+                                    data-px-timer-progress
+                                />
+                            </div>
+
+                            @if ($activeSession)
+                                @if ($activeSession->task || filled($activeSession->subject))
+                                    <div class="d-flex flex-wrap align-items-center justify-content-center gap-2">
+                                        @if ($activeSession->task)
+                                            <span class="px-caption">
+                                                Mengerjakan: <strong>{{ $activeSession->task->title }}</strong>
+                                            </span>
+                                        @endif
+                                        @if (filled($activeSession->subject))
+                                            <span class="px-subject-chip" data-px-active-subject>
+                                                <x-px.icon name="book" :size="16" />
+                                                <span>{{ $activeSession->subject }}</span>
+                                            </span>
+                                        @endif
+                                    </div>
+                                @endif
+
+                                <div class="px-actions-split justify-content-center pt-1" style="max-width: 480px;">
+                                    @if ($activeSession->isPaused())
+                                        <form method="POST" action="{{ route('timer.resume') }}">
+                                            @csrf
+                                            <x-px.button type="submit" icon="play">Lanjut</x-px.button>
+                                        </form>
+                                    @else
+                                        <form method="POST" action="{{ route('timer.pause') }}">
+                                            @csrf
+                                            <x-px.button type="submit" icon="clock">Jeda</x-px.button>
+                                        </form>
+                                    @endif
+
+                                    <form method="POST" action="{{ route('timer.skip') }}">
+                                        @csrf
+                                        <x-px.button type="submit" variant="ghost">Lewati fase</x-px.button>
+                                    </form>
+
+                                    <form method="POST" action="{{ route('timer.stop') }}" class="px-action-danger">
+                                        @csrf
+                                        <x-px.button type="submit" variant="danger">Berhenti</x-px.button>
+                                    </form>
+                                </div>
+
+                                <button type="button" class="px-btn px-btn--ghost" data-px-notify-btn hidden>
+                                    Aktifkan notifikasi
+                                </button>
+                            @endif
+                        </div>
+                    </div>
                 </div>
             </section>
 
@@ -320,7 +332,7 @@
                 <ul class="px-dash-list">
                     @foreach ($history as $item)
                         <li class="px-dash-row">
-                            <div class="d-flex flex-column gap-1">
+                            <div class="d-flex flex-column gap-1 flex-grow-1" style="min-width: 0;">
                                 <div class="d-flex flex-wrap align-items-center gap-2">
                                     <strong>{{ $item->task?->title ?? ($item->subject ?: 'Sesi fokus') }}</strong>
                                     @if (filled($item->subject))

@@ -1,6 +1,7 @@
 @props([
     'code' => '404',
     'title' => 'Terjadi kesalahan',
+    'shortHeading' => null,
     'heading' => 'Ada yang salah',
     'message' => 'Halaman tidak dapat ditampilkan.',
 ])
@@ -32,7 +33,10 @@
                         <x-px.wabul mood="sad" :size="96" label="Wabul terlihat sedih" />
 
                         <div class="d-flex flex-column gap-2 align-items-center">
-                            <h1 class="px-page-title">{{ $heading }}</h1>
+                            <h1 class="px-page-title">{{ $shortHeading ?: $heading }}</h1>
+                            @if ($shortHeading)
+                                <p class="px-prose m-0"><strong>{{ $heading }}</strong></p>
+                            @endif
                             <p class="px-prose m-0">{{ $message }}</p>
                         </div>
 

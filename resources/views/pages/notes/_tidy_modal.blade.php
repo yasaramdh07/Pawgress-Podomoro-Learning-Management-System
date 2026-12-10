@@ -70,11 +70,6 @@
                 </div>
 
                 <p class="px-caption m-0">Isi catatan ini dikirim ke Gemini untuk diolah.</p>
-
-                <div class="d-flex flex-wrap justify-content-end gap-3">
-                    <x-px.button type="button" variant="ghost" data-px-modal-close>Batal</x-px.button>
-                    <x-px.button type="button" icon="paw" data-px-tidy-run>Proses sekarang</x-px.button>
-                </div>
             </div>
 
             {{-- Langkah 2: sedang memproses --}}
@@ -88,11 +83,6 @@
                 <x-px.dialog name="Wabul" mood="sad" :avatarSize="64" :type="false">
                     <span data-px-tidy-error-text>Wabul belum bisa membaca catatan ini. Coba lagi sebentar lagi.</span>
                 </x-px.dialog>
-
-                <div class="d-flex flex-wrap justify-content-end gap-3">
-                    <x-px.button type="button" variant="ghost" data-px-modal-close>Batal</x-px.button>
-                    <x-px.button type="button" variant="lav" data-px-tidy-retry>Coba lagi</x-px.button>
-                </div>
             </div>
 
             {{-- Langkah 4: hasil perbandingan Asli dan Hasil Wabul --}}
@@ -151,32 +141,42 @@
                 </div>
 
                 <p class="px-caption m-0">Isi catatan ini dikirim ke Gemini untuk diolah.</p>
-
-                <div class="d-flex flex-wrap justify-content-end gap-2 pt-2">
-                    <x-px.button type="button" variant="ghost" data-px-modal-close>Batal</x-px.button>
-                    <x-px.button type="button" variant="ghost" data-px-tidy-retry>Coba lagi</x-px.button>
-
-                    @if ($note)
-                        <form method="POST" action="{{ route('notes.tidy-save-new', $note) }}" data-px-tidy-save-new-form>
-                            @csrf
-                            <input type="hidden" name="content" value="" data-px-tidy-hidden-content>
-                            <input type="hidden" name="mode" value="tidy" data-px-tidy-hidden-mode>
-                            <x-px.button type="submit" variant="lav">Simpan sebagai catatan baru</x-px.button>
-                        </form>
-                    @endif
-
-                    @if ($context === 'detail' && $note)
-                        <form method="POST" action="{{ route('notes.tidy-apply', $note) }}" data-px-tidy-apply-form>
-                            @csrf
-                            <input type="hidden" name="content" value="" data-px-tidy-hidden-content>
-                            <input type="hidden" name="mode" value="tidy" data-px-tidy-hidden-mode>
-                            <x-px.button type="submit" icon="check">Pakai hasil</x-px.button>
-                        </form>
-                    @else
-                        <x-px.button type="button" icon="check" data-px-tidy-apply-draft>Pakai hasil</x-px.button>
-                    @endif
-                </div>
             </div>
         </div>
+
+        <footer class="px-modal__foot" data-px-tidy-step-foot="choose">
+            <x-px.button type="button" variant="ghost" data-px-modal-close>Batal</x-px.button>
+            <x-px.button type="button" icon="paw" data-px-tidy-run>Proses sekarang</x-px.button>
+        </footer>
+
+        <footer class="px-modal__foot" data-px-tidy-step-foot="error" hidden>
+            <x-px.button type="button" variant="ghost" data-px-modal-close>Batal</x-px.button>
+            <x-px.button type="button" variant="lav" data-px-tidy-retry>Coba lagi</x-px.button>
+        </footer>
+
+        <footer class="px-modal__foot" data-px-tidy-step-foot="result" hidden>
+            <x-px.button type="button" variant="ghost" data-px-modal-close>Batal</x-px.button>
+            <x-px.button type="button" variant="ghost" data-px-tidy-retry>Coba lagi</x-px.button>
+
+            @if ($note)
+                <form method="POST" action="{{ route('notes.tidy-save-new', $note) }}" data-px-tidy-save-new-form class="px-btn-mobile-full">
+                    @csrf
+                    <input type="hidden" name="content" value="" data-px-tidy-hidden-content>
+                    <input type="hidden" name="mode" value="tidy" data-px-tidy-hidden-mode>
+                    <x-px.button type="submit" variant="lav" class="px-btn-mobile-full">Simpan sebagai catatan baru</x-px.button>
+                </form>
+            @endif
+
+            @if ($context === 'detail' && $note)
+                <form method="POST" action="{{ route('notes.tidy-apply', $note) }}" data-px-tidy-apply-form class="px-btn-mobile-full">
+                    @csrf
+                    <input type="hidden" name="content" value="" data-px-tidy-hidden-content>
+                    <input type="hidden" name="mode" value="tidy" data-px-tidy-hidden-mode>
+                    <x-px.button type="submit" icon="check" class="px-btn-mobile-full">Pakai hasil</x-px.button>
+                </form>
+            @else
+                <x-px.button type="button" icon="check" class="px-btn-mobile-full" data-px-tidy-apply-draft>Pakai hasil</x-px.button>
+            @endif
+        </footer>
     </div>
 </div>

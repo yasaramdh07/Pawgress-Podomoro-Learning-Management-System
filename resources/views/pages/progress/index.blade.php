@@ -7,7 +7,7 @@
                     @if ($person)
                         <x-px.card :title="$index === 0 ? 'Progres Kamu' : 'Progres Pasangan'" class="h-100">
                             <div class="d-flex flex-column gap-3">
-                                <div class="d-flex align-items-center justify-content-between gap-3">
+                                <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
                                     <div class="d-flex align-items-center gap-3 min-w-0">
                                         <div class="px-dash-greeting__avatar">
                                             <img
@@ -29,7 +29,7 @@
                                 </div>
 
                                 <div class="d-flex flex-column gap-1">
-                                    <div class="d-flex justify-content-between align-items-center gap-2">
+                                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
                                         <span class="px-caption">
                                             Level {{ $person['level']['level'] }} · {{ $person['level']['total_xp'] }} XP
                                         </span>
@@ -45,13 +45,13 @@
                                 </div>
 
                                 <div class="row g-2">
-                                    <div class="col-6">
+                                    <div class="col-6 col-md-12 col-xl-6">
                                         <div class="p-2" style="background: var(--bg-deep); border: 2px solid var(--ink);">
                                             <div class="px-caption">Fokus minggu ini</div>
                                             <strong>{{ $person['weekly_minutes'] }} menit</strong>
                                         </div>
                                     </div>
-                                    <div class="col-6">
+                                    <div class="col-6 col-md-12 col-xl-6">
                                         <div class="p-2" style="background: var(--bg-deep); border: 2px solid var(--ink);">
                                             <div class="px-caption">Tugas minggu ini</div>
                                             <strong>{{ $person['weekly_tasks'] }} selesai</strong>

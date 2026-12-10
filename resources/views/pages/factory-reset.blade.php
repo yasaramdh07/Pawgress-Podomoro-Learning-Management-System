@@ -80,6 +80,7 @@
                             type="submit"
                             variant="danger"
                             icon="alert"
+                            class="px-btn-mobile-full"
                             data-px-reset-submit
                             :disabled="true"
                         >
