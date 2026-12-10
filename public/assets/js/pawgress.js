@@ -245,18 +245,22 @@
     });
   }
 
-  function showToast(message, variant = 'success') {
+  function showToast(message, variant = 'success', options = null) {
     const stack = document.querySelector('.px-toast-stack');
     if (!stack || !message) {
       return;
     }
+
+    const duration = options && Number.isFinite(Number(options.duration))
+      ? Math.max(0, Number(options.duration))
+      : 4000;
 
     const toast = document.createElement('div');
     toast.className = 'px-toast' + (variant === 'danger' ? ' px-toast--danger' : variant === 'info' ? ' px-toast--info' : '');
     toast.setAttribute('role', 'status');
     toast.setAttribute('aria-live', 'polite');
     toast.dataset.pxToast = '';
-    toast.dataset.pxDuration = '4000';
+    toast.dataset.pxDuration = String(duration);
 
     const icon = document.createElement('span');
     icon.className = 'px-toast__icon';
@@ -274,7 +278,16 @@
     closeBtn.dataset.pxToastClose = '';
     closeBtn.textContent = '×';
 
-    toast.append(icon, text, closeBtn);
+    if (options && options.actionLabel && options.actionHref) {
+      const actionLink = document.createElement('a');
+      actionLink.className = 'px-btn px-btn--lav px-toast__action';
+      actionLink.href = options.actionHref;
+      actionLink.textContent = options.actionLabel;
+      toast.append(icon, text, actionLink, closeBtn);
+    } else {
+      toast.append(icon, text, closeBtn);
+    }
+
     stack.appendChild(toast);
     initToasts();
   }

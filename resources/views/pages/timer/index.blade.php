@@ -125,6 +125,11 @@
 
                             @if ($isBreak)
                                 <p class="px-caption m-0">Jeda, minum dulu.</p>
+                                <div class="mt-2">
+                                    <x-px.button :href="route('game.index')" variant="lav" icon="gamepad">
+                                        Main bentar
+                                    </x-px.button>
+                                </div>
                             @endif
                         </div>
 

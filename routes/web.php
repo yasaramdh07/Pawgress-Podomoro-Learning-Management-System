@@ -7,6 +7,7 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EventController;
 use App\Http\Controllers\FactoryResetController;
+use App\Http\Controllers\GameController;
 use App\Http\Controllers\MessageController;
 use App\Http\Controllers\MusicController;
 use App\Http\Controllers\NoteTidyController;
@@ -101,6 +102,10 @@ Route::middleware(['auth', EnsurePasswordChanged::class])->group(function () {
     Route::patch('/music/{track}', [MusicController::class, 'update'])->name('music.update');
     Route::post('/music/{track}/move', [MusicController::class, 'move'])->name('music.move');
     Route::delete('/music/{track}', [MusicController::class, 'destroy'])->name('music.destroy');
+
+    Route::get('/game', [GameController::class, 'index'])->name('game.index');
+    Route::get('/game/tumpuk-wabul', [GameController::class, 'tumpukWabul'])->name('game.tumpuk-wabul');
+    Route::post('/game/scores', [GameController::class, 'storeScore'])->name('game.scores.store');
 
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.index');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');

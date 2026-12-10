@@ -16,6 +16,7 @@
         ['label' => 'Jadwal & Agenda', 'route' => 'schedules.index', 'icon' => 'calendar'],
         ['label' => 'Catatan Belajar', 'route' => 'notes.index', 'icon' => 'note'],
         ['label' => 'Musik', 'route' => 'music.index', 'icon' => 'music'],
+        ['label' => 'Game', 'route' => 'game.index', 'icon' => 'gamepad'],
         ['label' => 'Tanya Wabul', 'route' => 'ai.index', 'icon' => 'paw'],
         ['label' => 'Alert', 'route' => 'alerts.index', 'icon' => 'bell'],
         ['label' => 'Profil', 'route' => 'profile.index', 'icon' => 'user'],
@@ -31,6 +32,7 @@
         ['label' => 'Pesan', 'route' => 'messages.index', 'icon' => 'mail', 'badge' => (int) $unreadMessages],
         ['label' => 'Alert', 'route' => 'alerts.index', 'icon' => 'bell', 'badge' => 0],
         ['label' => 'Musik', 'route' => 'music.index', 'icon' => 'music', 'badge' => 0],
+        ['label' => 'Game', 'route' => 'game.index', 'icon' => 'gamepad', 'badge' => 0],
         ['label' => 'Tanya Wabul', 'route' => 'ai.index', 'icon' => 'paw', 'badge' => 0],
         ['label' => 'Profil', 'route' => 'profile.index', 'icon' => 'user', 'badge' => 0],
     ];
@@ -39,7 +41,7 @@
     $avatarUrl = $currentUser?->avatarUrl() ?? '/assets/brand/logo-icon.svg';
     $avatarAlt = $currentUser ? 'Avatar ' . $currentUser->name : 'Avatar';
 
-    $isSecondaryActive = collect($navSecondary)->contains(fn ($item) => request()->routeIs($item['route']))
+    $isSecondaryActive = collect($navSecondary)->contains(fn ($item) => $item['route'] === 'game.index' ? request()->routeIs('game.*') : request()->routeIs($item['route']))
         || (app()->isLocal() && request()->routeIs('styleguide*'));
 @endphp
 
@@ -58,7 +60,7 @@
 
             <nav class="px-sidebar__nav">
                 @foreach ($desktopNav as $item)
-                    @php $active = request()->routeIs($item['route']); @endphp
+                    @php $active = $item['route'] === 'game.index' ? request()->routeIs('game.*') : request()->routeIs($item['route']); @endphp
                     <a
                         href="{{ route($item['route']) }}"
                         class="px-sidebar__link {{ $active ? 'is-active' : '' }}"
@@ -180,7 +182,7 @@
 
     <div id="px-more-menu" class="px-more-menu" hidden aria-label="Menu lainnya">
         @foreach ($navSecondary as $item)
-            @php $active = request()->routeIs($item['route']); @endphp
+            @php $active = $item['route'] === 'game.index' ? request()->routeIs('game.*') : request()->routeIs($item['route']); @endphp
             <a
                 href="{{ route($item['route']) }}"
                 class="px-more-menu__link {{ $active ? 'is-active' : '' }}"

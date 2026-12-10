@@ -118,8 +118,9 @@
     }
   }
 
-  function applyState(payload) {
+  function applyState(payload, options = {}) {
     const wasInFocus = lastKnownActive && lastKnownPhase === 'focus';
+    const wasInBreak = lastKnownActive && (lastKnownPhase === 'break' || lastKnownPhase === 'long_break');
     const nowInFocus = Boolean(payload && payload.active && payload.phase === 'focus');
 
     state = payload;
@@ -133,6 +134,19 @@
 
     if (wasInFocus && !nowInFocus && window.location.pathname !== '/timer') {
       window.PawgressAlerts?.checkPending?.();
+    }
+
+    if (wasInBreak && nowInFocus && window.location.pathname.startsWith('/game')) {
+      const mini = document.getElementById('px-mini-timer');
+      const timerUrl = mini?.dataset.timerUrl || '/timer';
+      if (!options.skipSound && window.PawgressSound) {
+        window.PawgressSound.phase();
+      }
+      window.PawgressToast?.show?.('Jeda habis, balik fokus.', 'info', {
+        actionLabel: 'Ke timer',
+        actionHref: timerUrl,
+        duration: 8000,
+      });
     }
   }
 
@@ -162,7 +176,7 @@
 
       const data = await response.json();
       const prevPhase = state?.phase;
-      applyState(data);
+      applyState(data, { skipSound: true });
 
       if (data.phase_changed || (data.active && data.phase !== prevPhase)) {
         if (window.PawgressSound) {

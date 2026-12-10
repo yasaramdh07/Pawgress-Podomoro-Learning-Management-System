@@ -93,5 +93,26 @@
         [1047, 80],
       ]);
     },
+    gameDrop() {
+      playSequence([
+        [220, 45],
+        [140, 45],
+      ]);
+    },
+    gamePerfect(streak) {
+      const step = Math.min(8, Math.max(1, Number(streak) || 1)) - 1;
+      const base = Math.round(523 * Math.pow(2, step / 12));
+      playSequence([
+        [base, 65],
+        [Math.round(base * 1.25), 85],
+      ]);
+    },
+    gameOver() {
+      playSequence([
+        [392, 95],
+        [311, 95],
+        [233, 140],
+      ]);
+    },
   };
 })();
