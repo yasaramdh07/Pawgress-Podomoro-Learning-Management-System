@@ -20,6 +20,7 @@ class MessageService
         }
 
         return Message::query()
+            ->regularMessages()
             ->where('receiver_id', $user->getKey())
             ->whereNull('read_at')
             ->count();
@@ -41,6 +42,7 @@ class MessageService
         }
 
         $messages = Message::withTrashed()
+            ->regularMessages()
             ->with(['sender:id,name,username,avatar_path'])
             ->betweenUsers($user, $partner)
             ->orderBy('created_at')
@@ -82,6 +84,7 @@ class MessageService
             'sender_id' => $sender->getKey(),
             'receiver_id' => $partner->getKey(),
             'body' => trim($body),
+            'kind' => Message::KIND_MESSAGE,
         ]);
     }
 
@@ -91,6 +94,7 @@ class MessageService
     public function markAllRead(User $receiver): int
     {
         return Message::query()
+            ->regularMessages()
             ->where('receiver_id', $receiver->getKey())
             ->whereNull('read_at')
             ->update(['read_at' => now()]);

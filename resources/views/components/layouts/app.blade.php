@@ -17,6 +17,7 @@
         ['label' => 'Catatan Belajar', 'route' => 'notes.index', 'icon' => 'note'],
         ['label' => 'Musik', 'route' => 'music.index', 'icon' => 'music'],
         ['label' => 'Tanya Wabul', 'route' => 'ai.index', 'icon' => 'paw'],
+        ['label' => 'Alert', 'route' => 'alerts.index', 'icon' => 'bell'],
         ['label' => 'Profil', 'route' => 'profile.index', 'icon' => 'user'],
     ];
 
@@ -28,6 +29,7 @@
         ['label' => 'Catatan Belajar', 'route' => 'notes.index', 'icon' => 'note', 'badge' => 0],
         ['label' => 'Progres Berdua', 'route' => 'progress.index', 'icon' => 'chart', 'badge' => 0],
         ['label' => 'Pesan', 'route' => 'messages.index', 'icon' => 'mail', 'badge' => (int) $unreadMessages],
+        ['label' => 'Alert', 'route' => 'alerts.index', 'icon' => 'bell', 'badge' => 0],
         ['label' => 'Musik', 'route' => 'music.index', 'icon' => 'music', 'badge' => 0],
         ['label' => 'Tanya Wabul', 'route' => 'ai.index', 'icon' => 'paw', 'badge' => 0],
         ['label' => 'Profil', 'route' => 'profile.index', 'icon' => 'user', 'badge' => 0],
@@ -68,6 +70,8 @@
                         </span>
                         @if ($item['route'] === 'messages.index')
                             <span class="px-sidebar__count" data-px-unread-badge @if ($item['badge'] <= 0) hidden @endif>{{ $item['badge'] }}</span>
+                        @elseif ($item['route'] === 'alerts.index' && ! empty($hasUnseenAlertReplies))
+                            <span class="px-bell-dot px-bell-dot--inline" aria-label="Ada balasan alert baru"></span>
                         @endif
                     </a>
                 @endforeach
@@ -118,6 +122,13 @@
                     </a>
                 @endif
 
+                <a href="{{ route('alerts.index') }}" class="px-bell-link" aria-label="Riwayat alert">
+                    <x-px.icon name="bell" :size="16" />
+                    @if (! empty($hasUnseenAlertReplies))
+                        <span class="px-bell-dot" aria-hidden="true"></span>
+                    @endif
+                </a>
+
                 <a href="{{ route('profile.index') }}" class="px-avatar-link" aria-label="Profil pengguna">
                     <img src="{{ $avatarUrl }}" alt="{{ $avatarAlt }}" width="32" height="32">
                 </a>
@@ -140,6 +151,13 @@
                                 <span>Lv {{ $headerStats['level'] }} · {{ $headerStats['xp'] }} XP</span>
                             </a>
                         @endif
+
+                        <a href="{{ route('alerts.index') }}" class="px-bell-link" aria-label="Riwayat alert">
+                            <x-px.icon name="bell" :size="16" />
+                            @if (! empty($hasUnseenAlertReplies))
+                                <span class="px-bell-dot" aria-hidden="true"></span>
+                            @endif
+                        </a>
 
                         <a href="{{ route('profile.index') }}" class="px-avatar-link" aria-label="Profil pengguna">
                             <img src="{{ $avatarUrl }}" alt="{{ $avatarAlt }}" width="32" height="32">
@@ -324,6 +342,8 @@
                 </div>
             </div>
         </aside>
+
+        @include('partials.alert-overlay')
     @endif
 
     <div class="px-toast-stack" aria-live="polite">

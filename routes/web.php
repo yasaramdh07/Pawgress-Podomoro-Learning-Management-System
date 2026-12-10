@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AiChatController;
+use App\Http\Controllers\AlertController;
 use App\Http\Controllers\Auth\ForcePasswordController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\DashboardController;
@@ -83,6 +84,11 @@ Route::middleware(['auth', EnsurePasswordChanged::class])->group(function () {
     Route::get('/messages/unread-count', [MessageController::class, 'unreadCount'])->name('messages.unread-count');
     Route::get('/messages/{message}', [MessageController::class, 'show'])->name('messages.show');
     Route::delete('/messages/{message}', [MessageController::class, 'destroy'])->name('messages.destroy');
+
+    Route::get('/alerts', [AlertController::class, 'index'])->name('alerts.index');
+    Route::post('/alerts', [AlertController::class, 'store'])->name('alerts.store');
+    Route::get('/alerts/pending', [AlertController::class, 'pending'])->name('alerts.pending');
+    Route::post('/alerts/{alert}/reply', [AlertController::class, 'reply'])->name('alerts.reply');
 
     Route::get('/wabul', [AiChatController::class, 'index'])->name('ai.index');
     Route::post('/wabul/ask', [AiChatController::class, 'ask'])->name('ai.ask');

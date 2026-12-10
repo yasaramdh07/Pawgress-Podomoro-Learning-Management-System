@@ -5,6 +5,8 @@
   let state = null;
   let serverOffsetMs = 0;
   let advancing = false;
+  let lastKnownPhase = null;
+  let lastKnownActive = false;
 
   function csrfToken() {
     return document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
@@ -117,11 +119,21 @@
   }
 
   function applyState(payload) {
+    const wasInFocus = lastKnownActive && lastKnownPhase === 'focus';
+    const nowInFocus = Boolean(payload && payload.active && payload.phase === 'focus');
+
     state = payload;
+    lastKnownActive = Boolean(payload && payload.active);
+    lastKnownPhase = payload ? payload.phase : null;
+
     if (payload && typeof payload.server_now === 'number') {
       serverOffsetMs = payload.server_now - Date.now();
     }
     tick();
+
+    if (wasInFocus && !nowInFocus && window.location.pathname !== '/timer') {
+      window.PawgressAlerts?.checkPending?.();
+    }
   }
 
   async function callAdvance() {

@@ -67,6 +67,19 @@
                                         · Rekor {{ $person['streak']['longest'] }} hari
                                     @endif
                                 </div>
+
+                                @if ($index === 1)
+                                    <div class="pt-1">
+                                        <x-px.button
+                                            id="btn-send-alert-progress"
+                                            variant="lav"
+                                            icon="bell"
+                                            data-px-modal-open="send-alert-modal"
+                                        >
+                                            Kirim alert
+                                        </x-px.button>
+                                    </div>
+                                @endif
                             </div>
                         </x-px.card>
                     @else
@@ -115,4 +128,6 @@
             </div>
         </x-px.card>
     </div>
+
+    @include('partials.send-alert-modal')
 </x-layouts.app>

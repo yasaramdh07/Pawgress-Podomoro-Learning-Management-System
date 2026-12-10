@@ -176,9 +176,17 @@
                                 </div>
                             </div>
 
-                            <div>
+                            <div class="d-flex flex-wrap gap-2">
                                 <x-px.button :href="route('progress.index')" variant="ghost" icon="chart">
                                     Progres berdua
+                                </x-px.button>
+                                <x-px.button
+                                    id="btn-send-alert-home"
+                                    variant="lav"
+                                    icon="bell"
+                                    data-px-modal-open="send-alert-modal"
+                                >
+                                    Kirim alert
                                 </x-px.button>
                             </div>
                         </div>
@@ -194,4 +202,6 @@
             </div>
         </div>
     </div>
+
+    @include('partials.send-alert-modal')
 </x-layouts.app>

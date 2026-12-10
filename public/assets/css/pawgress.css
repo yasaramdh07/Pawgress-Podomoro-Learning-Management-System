@@ -2325,6 +2325,132 @@ body.is-dragging-overlay iframe {
   }
 }
 
+/* Alert Pasangan & Lonceng (Task 15) */
+.px-bell-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  background: var(--panel);
+  color: var(--text);
+  border: var(--bw) solid var(--ink);
+  box-shadow: var(--shadow-sm);
+  text-decoration: none;
+  touch-action: manipulation;
+}
+
+@media (hover: hover) {
+  .px-bell-link:hover {
+    background: var(--panel-2);
+    color: var(--pink);
+    text-decoration: none;
+  }
+}
+
+.px-bell-dot {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 8px;
+  height: 8px;
+  background: var(--gold);
+  border: 2px solid var(--ink);
+}
+
+.px-bell-dot--inline {
+  position: static;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.px-alert-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-alert);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding:
+    calc(var(--s4) + var(--safe-top))
+    max(var(--s4), var(--safe-right))
+    calc(var(--s4) + var(--safe-bottom))
+    max(var(--s4), var(--safe-left));
+  background: rgba(26, 15, 48, 0.88);
+}
+
+.px-alert-backdrop[hidden] {
+  display: none !important;
+}
+
+.px-alert-card {
+  position: relative;
+  width: 100%;
+  max-width: 420px;
+  max-height: calc(100dvh - 32px - var(--safe-top) - var(--safe-bottom));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+  margin-top: var(--s3);
+  padding: var(--s5) var(--s4) var(--s4);
+  background: var(--bg-deep);
+  border: var(--bw) solid var(--gold);
+  box-shadow: 0 0 0 4px var(--ink), var(--shadow);
+}
+
+.px-alert-card--remind {
+  border-color: var(--pink);
+}
+
+.px-alert-counter {
+  align-self: flex-end;
+}
+
+.px-alert-visual {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s4);
+}
+
+.px-alert-message-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  cursor: pointer;
+}
+
+.px-alert-task {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+  padding: var(--s3);
+  background: var(--panel-2);
+  border: 2px solid var(--lav);
+  overflow-wrap: anywhere;
+}
+
+.px-alert-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+  padding-top: var(--s1);
+}
+
+.px-alert-actions[hidden] {
+  display: none !important;
+}
+
+.px-alert-type-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s2);
+}
+
 /* Reduced motion */
 @media (prefers-reduced-motion: reduce) {
   *,

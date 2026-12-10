@@ -18,6 +18,11 @@ class MessageFactory extends Factory
             'receiver_id' => User::factory(),
             'body' => fake()->sentence(),
             'read_at' => null,
+            'kind' => Message::KIND_MESSAGE,
+            'alert_type' => null,
+            'task_id' => null,
+            'shown_at' => null,
+            'reply_code' => null,
         ];
     }
 
@@ -25,6 +30,14 @@ class MessageFactory extends Factory
     {
         return $this->state(fn () => [
             'read_at' => now(),
+        ]);
+    }
+
+    public function alert(string $type = Message::ALERT_ENCOURAGE): static
+    {
+        return $this->state(fn () => [
+            'kind' => Message::KIND_ALERT,
+            'alert_type' => $type,
         ]);
     }
 }

@@ -19,6 +19,18 @@
                 </div>
             </x-px.card>
         @else
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                <span class="px-caption">Percakapan dengan {{ $partner->name }}</span>
+                <x-px.button
+                    id="btn-send-alert-messages"
+                    variant="lav"
+                    icon="bell"
+                    data-px-modal-open="send-alert-modal"
+                >
+                    Kirim alert
+                </x-px.button>
+            </div>
+
             {{-- Daftar pesan sebagai kotak dialog RPG --}}
             <div class="px-msg-thread" data-px-msg-thread>
                 @if ($messages->isEmpty())
@@ -110,4 +122,6 @@
             </x-px.card>
         @endif
     </div>
+
+    @include('partials.send-alert-modal')
 </x-layouts.app>
