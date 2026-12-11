@@ -278,12 +278,22 @@
             hidden
         >
             <div class="px-music-player__head" title="Geser pemutar musik">
-                <div class="d-flex align-items-center gap-2 min-w-0">
+                <div class="px-music-player__title-wrap">
                     <span class="px-drag-grip" aria-hidden="true">::</span>
                     <x-px.icon name="music" :size="16" />
-                    <strong class="text-truncate" data-px-music-title>Pemutar Musik</strong>
+                    <strong class="px-music-player__title" data-px-music-title>Pemutar Musik</strong>
                 </div>
-                <div class="d-flex align-items-center gap-1 flex-shrink-0">
+                <div class="px-music-player__head-actions">
+                    <button
+                        type="button"
+                        class="px-music-icon-btn"
+                        data-px-overlay-dock
+                        hidden
+                        title="Kembalikan posisi pemutar"
+                        aria-label="Kembalikan posisi pemutar"
+                    >
+                        Dock
+                    </button>
                     <button
                         type="button"
                         class="px-music-icon-btn"
@@ -295,7 +305,7 @@
                     </button>
                     <button
                         type="button"
-                        class="px-music-icon-btn"
+                        class="px-music-icon-btn px-music-icon-btn--close"
                         data-px-music-close
                         aria-label="Hentikan dan tutup pemutar musik"
                     >
@@ -312,12 +322,12 @@
                 <div class="px-music-status px-caption" data-px-music-status hidden></div>
 
                 <div class="px-music-player__controls">
-                    <div class="d-flex flex-wrap align-items-center gap-2">
+                    <div class="px-music-player__btn-row">
                         <button type="button" class="px-btn px-btn--lav px-music-ctrl-btn" data-px-music-playpause>
                             Putar
                         </button>
                         <button type="button" class="px-btn px-btn--ghost px-music-ctrl-btn" data-px-music-next>
-                            Berikutnya
+                            Lanjut
                         </button>
                         <button
                             type="button"

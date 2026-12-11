@@ -577,12 +577,12 @@
       }
       const dx = event.clientX - swipeStart.x;
       const dy = event.clientY - swipeStart.y;
-      if (Math.abs(dx) >= 26 && Math.abs(dx) > Math.abs(dy)) {
+      if (Math.abs(dx) >= 24 && Math.abs(dx) > Math.abs(dy) * 1.2) {
         swipeConsumed = true;
         doMove(dx < 0 ? -1 : 1);
-      } else if (dy <= -26 && Math.abs(dy) > Math.abs(dx)) {
+      } else if (Math.abs(dy) >= 14 && Math.abs(dy) >= Math.abs(dx)) {
+        // Vertical drag is reserved for native page scrolling (pan-y)
         swipeConsumed = true;
-        doJump();
       }
     };
 
@@ -590,9 +590,8 @@
       if (!swipeStart || event.pointerId !== swipeStart.id) {
         return;
       }
-      const dx = event.clientX - swipeStart.x;
-      const dy = event.clientY - swipeStart.y;
-      if (!swipeConsumed && Math.abs(dx) < 24 && Math.abs(dy) < 24 && !event.target.closest('button, a')) {
+      const dist = Math.hypot(event.clientX - swipeStart.x, event.clientY - swipeStart.y);
+      if (!swipeConsumed && dist < 14 && !event.target.closest('button, a')) {
         doJump();
       }
       swipeStart = null;

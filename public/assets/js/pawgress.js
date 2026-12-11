@@ -630,14 +630,24 @@
     const fab = document.querySelector('.px-fab');
 
     const navH = !kbdOpen && isElementVisible(nav) ? Math.ceil(nav.getBoundingClientRect().height) : 0;
-    const musicH =
-      isElementVisible(music) && !music.dataset.pxDragged
-        ? Math.ceil(music.getBoundingClientRect().height) + 8
-        : 0;
-    const miniH =
-      isElementVisible(miniTimer) && !miniTimer.dataset.pxDragged
-        ? Math.ceil(miniTimer.getBoundingClientRect().height) + 8
-        : 0;
+
+    function overlayBottomClearance(el) {
+      if (!isElementVisible(el)) {
+        return 0;
+      }
+      const rect = el.getBoundingClientRect();
+      if (el.dataset.pxDragged !== '1') {
+        return Math.ceil(rect.height) + 8;
+      }
+      // If dragged overlay sits in lower half of mobile viewport, reserve clearance so bottom content can scroll past it
+      if (rect.bottom > window.innerHeight * 0.5) {
+        return Math.max(0, Math.ceil(window.innerHeight - navH - rect.top) + 8);
+      }
+      return 0;
+    }
+
+    const musicH = overlayBottomClearance(music);
+    const miniH = overlayBottomClearance(miniTimer);
     const fabH =
       !kbdOpen && isElementVisible(fab) && !fab.dataset.pxDragged
         ? Math.ceil(fab.getBoundingClientRect().height) + 8
@@ -677,7 +687,19 @@
     syncBottomStackHeights();
   }
 
+  function currentViewportMode() {
+    return window.innerWidth >= 1024 ? 'desktop' : 'mobile';
+  }
+
+  function syncDockButton(el, visible) {
+    const dockBtn = el.querySelector('[data-px-overlay-dock]');
+    if (dockBtn) {
+      dockBtn.hidden = !visible;
+    }
+  }
+
   function applyFixedOverlayCoords(el, left, top, persistKey) {
+    const mobile = currentViewportMode() === 'mobile';
     if (el.dataset.pxDragWidth) {
       const targetWidth = Math.min(parseFloat(el.dataset.pxDragWidth), Math.max(200, window.innerWidth - OVERLAY_MARGIN * 2));
       if (Number.isFinite(targetWidth) && targetWidth > 0) {
@@ -685,11 +707,16 @@
       }
     }
 
+    const headerEl = mobile ? document.querySelector('.px-mobile-header') : null;
+    const navEl = mobile ? document.querySelector('.px-bottom-nav') : null;
+    const minTop = headerEl ? Math.ceil(headerEl.getBoundingClientRect().bottom) + 4 : OVERLAY_MARGIN;
+    const navReserve = navEl && isElementVisible(navEl) ? Math.ceil(navEl.getBoundingClientRect().height) + 4 : OVERLAY_MARGIN;
+
     const rect = el.getBoundingClientRect();
     const maxLeft = Math.max(OVERLAY_MARGIN, window.innerWidth - rect.width - OVERLAY_MARGIN);
-    const maxTop = Math.max(OVERLAY_MARGIN, window.innerHeight - rect.height - OVERLAY_MARGIN);
+    const maxTop = Math.max(minTop, window.innerHeight - rect.height - navReserve);
     const clampedLeft = Math.round(Math.min(Math.max(OVERLAY_MARGIN, left), maxLeft));
-    const clampedTop = Math.round(Math.min(Math.max(OVERLAY_MARGIN, top), maxTop));
+    const clampedTop = Math.round(Math.min(Math.max(minTop, top), maxTop));
 
     el.style.position = 'fixed';
     el.style.left = clampedLeft + 'px';
@@ -697,12 +724,13 @@
     el.style.right = 'auto';
     el.style.bottom = 'auto';
     el.style.margin = '0';
+    syncDockButton(el, el.dataset.pxDragged === '1');
 
     if (persistKey && persistKey !== 'modal') {
       try {
         window.sessionStorage.setItem(
           'px_overlay_pos:' + persistKey,
-          JSON.stringify({ left: clampedLeft, top: clampedTop })
+          JSON.stringify({ left: clampedLeft, top: clampedTop, mode: currentViewportMode() })
         );
       } catch (_e) {
         // ignore storage restrictions
@@ -725,6 +753,7 @@
     if (!el) {
       return;
     }
+    const key = el.dataset.pxDraggable;
     delete el.dataset.pxDragged;
     delete el.dataset.pxDragWidth;
     el.style.position = '';
@@ -734,6 +763,14 @@
     el.style.bottom = '';
     el.style.width = '';
     el.style.margin = '';
+    syncDockButton(el, false);
+    if (key && key !== 'modal') {
+      try {
+        window.sessionStorage.removeItem('px_overlay_pos:' + key);
+      } catch (_e) {
+        // ignore storage restrictions
+      }
+    }
     syncBottomStackHeights();
   }
 
@@ -806,7 +843,11 @@
           const saved = window.sessionStorage.getItem('px_overlay_pos:' + key);
           if (saved) {
             const pos = JSON.parse(saved);
-            if (typeof pos.left === 'number' && typeof pos.top === 'number') {
+            if (
+              typeof pos.left === 'number' &&
+              typeof pos.top === 'number' &&
+              (!pos.mode || pos.mode === currentViewportMode())
+            ) {
               el.dataset.pxDragged = '1';
               el.style.position = 'fixed';
               el.style.left = pos.left + 'px';
@@ -814,6 +855,7 @@
               el.style.right = 'auto';
               el.style.bottom = 'auto';
               el.style.margin = '0';
+              syncDockButton(el, true);
               if (!el.hidden) {
                 clampOverlayToViewport(el);
               }
@@ -923,6 +965,19 @@
       document.documentElement.dataset.pxOverlayResizeBound = '1';
       const handleViewportChange = () => {
         document.querySelectorAll('[data-px-draggable][data-px-dragged="1"]').forEach((el) => {
+          const key = el.dataset.pxDraggable;
+          if (key && key !== 'modal') {
+            try {
+              const saved = window.sessionStorage.getItem('px_overlay_pos:' + key);
+              const parsed = saved ? JSON.parse(saved) : null;
+              if (parsed && parsed.mode && parsed.mode !== currentViewportMode()) {
+                resetOverlayPosition(el);
+                return;
+              }
+            } catch (_e) {
+              // ignore storage errors
+            }
+          }
           clampOverlayToViewport(el);
         });
         syncBottomStackHeights();

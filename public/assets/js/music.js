@@ -158,7 +158,11 @@
       return;
     }
 
+    const wasHidden = widget.hidden;
     widget.hidden = false;
+    if (wasHidden && window.innerWidth < 768 && !widget.dataset.pxUserCollapsed) {
+      widget.classList.add('is-collapsed');
+    }
     if (window.PawgressOverlay) {
       window.PawgressOverlay.clamp(widget);
       window.PawgressOverlay.syncStack?.();
@@ -361,6 +365,7 @@
     const loopBtn = widget.querySelector('[data-px-music-loop]');
     const volumeInput = widget.querySelector('[data-px-music-volume]');
     const collapseBtn = widget.querySelector('[data-px-music-collapse]');
+    const dockBtn = widget.querySelector('[data-px-overlay-dock]');
     const closeBtn = widget.querySelector('[data-px-music-close]');
 
     playPauseBtn?.addEventListener('click', () => {
@@ -397,12 +402,17 @@
     });
 
     collapseBtn?.addEventListener('click', () => {
+      widget.dataset.pxUserCollapsed = '1';
       widget.classList.toggle('is-collapsed');
       updateControlsUI();
       if (window.PawgressOverlay) {
         window.PawgressOverlay.clamp(widget);
         window.PawgressOverlay.syncStack?.();
       }
+    });
+
+    dockBtn?.addEventListener('click', () => {
+      window.PawgressOverlay?.reset(widget);
     });
 
     closeBtn?.addEventListener('click', () => {

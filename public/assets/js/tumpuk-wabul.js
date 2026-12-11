@@ -506,18 +506,50 @@
     syncRendererSize();
     resetGame();
 
+    let stageTap = null;
+
     const onStagePointerDown = (event) => {
-      if (!state || state.gameOver) {
+      if (!state || state.gameOver || event.target.closest('button, a')) {
         return;
       }
-      if (event.target.closest('button, a')) {
-        return;
-      }
-      event.preventDefault();
-      handleDrop();
+      stageTap = { x: event.clientX, y: event.clientY, id: event.pointerId, moved: false };
     };
+
+    const onStagePointerMove = (event) => {
+      if (!stageTap || event.pointerId !== stageTap.id || stageTap.moved) {
+        return;
+      }
+      if (Math.hypot(event.clientX - stageTap.x, event.clientY - stageTap.y) > 12) {
+        stageTap.moved = true;
+      }
+    };
+
+    const onStagePointerUp = (event) => {
+      if (!stageTap || event.pointerId !== stageTap.id) {
+        return;
+      }
+      const dist = Math.hypot(event.clientX - stageTap.x, event.clientY - stageTap.y);
+      const isCleanTap = !stageTap.moved && dist < 14 && !event.target.closest('button, a');
+      stageTap = null;
+      if (isCleanTap && state && !state.gameOver) {
+        handleDrop();
+      }
+    };
+
+    const onStagePointerCancel = () => {
+      stageTap = null;
+    };
+
     stageEl.addEventListener('pointerdown', onStagePointerDown);
-    session.cleanups.push(() => stageEl.removeEventListener('pointerdown', onStagePointerDown));
+    stageEl.addEventListener('pointermove', onStagePointerMove);
+    stageEl.addEventListener('pointerup', onStagePointerUp);
+    stageEl.addEventListener('pointercancel', onStagePointerCancel);
+    session.cleanups.push(() => {
+      stageEl.removeEventListener('pointerdown', onStagePointerDown);
+      stageEl.removeEventListener('pointermove', onStagePointerMove);
+      stageEl.removeEventListener('pointerup', onStagePointerUp);
+      stageEl.removeEventListener('pointercancel', onStagePointerCancel);
+    });
 
     if (dropBtn) {
       const onDropClick = (event) => {
