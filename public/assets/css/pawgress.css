@@ -2461,11 +2461,23 @@ body.is-dragging-overlay iframe {
   position: relative;
   width: 100%;
   max-width: 420px;
-  overflow: visible;
-  margin-top: var(--s3);
+  overflow: hidden;
   background: var(--panel);
   border: var(--bw) solid var(--gold);
   box-shadow: 0 0 0 4px var(--ink), var(--shadow);
+}
+
+.px-alert-header {
+  padding: var(--s3) var(--s4);
+  background: var(--gold);
+  color: var(--ink);
+  font: 11px/1.5 var(--font-display);
+  border-bottom: var(--bw) solid var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.px-alert-card--remind .px-alert-header {
+  background: var(--pink);
 }
 
 .px-alert-card > .px-dialog__name {
@@ -2486,13 +2498,13 @@ body.is-dragging-overlay iframe {
 }
 
 .px-alert-card__scroll {
-  max-height: calc(100dvh - 64px - var(--safe-top) - var(--safe-bottom));
+  max-height: calc(100dvh - 140px - var(--safe-top) - var(--safe-bottom));
   overflow-y: auto;
   overscroll-behavior: contain;
   display: flex;
   flex-direction: column;
-  gap: var(--s3);
-  padding: var(--s5) var(--s4) var(--s4);
+  gap: var(--s4);
+  padding: var(--s4);
 }
 
 .px-alert-top-meta {

@@ -16,12 +16,15 @@
 
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap-grid.min.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap-utilities.min.css">
-<link rel="stylesheet" href="{{ asset('assets/css/pawgress.css') }}">
+@php
+    $assetV = fn (string $path) => asset($path) . '?v=' . (is_file(public_path($path)) ? filemtime(public_path($path)) : '0');
+@endphp
+<link rel="stylesheet" href="{{ $assetV('assets/css/pawgress.css') }}">
 
 <script src="https://cdn.jsdelivr.net/npm/@hotwired/turbo@8.0.12/dist/turbo.es2017-umd.js" defer></script>
-<script src="{{ asset('assets/js/sound.js') }}" defer></script>
-<script src="{{ asset('assets/js/pawgress.js') }}" defer></script>
-<script src="{{ asset('assets/js/timer.js') }}" defer></script>
-<script src="{{ asset('assets/js/note-tidy.js') }}" defer></script>
-<script src="{{ asset('assets/js/music.js') }}" defer></script>
-<script src="{{ asset('assets/js/alerts.js') }}" defer></script>
+<script src="{{ $assetV('assets/js/sound.js') }}" defer></script>
+<script src="{{ $assetV('assets/js/pawgress.js') }}" defer></script>
+<script src="{{ $assetV('assets/js/timer.js') }}" defer></script>
+<script src="{{ $assetV('assets/js/note-tidy.js') }}" defer></script>
+<script src="{{ $assetV('assets/js/music.js') }}" defer></script>
+<script src="{{ $assetV('assets/js/alerts.js') }}" defer></script>

@@ -12,7 +12,7 @@
     hidden
 >
     <div class="px-alert-card" data-px-alert-card>
-        <span class="px-dialog__name" id="px-alert-title" data-px-alert-sender>Alert dari Pasangan</span>
+        <div class="px-alert-header" id="px-alert-title" data-px-alert-sender>Alert dari Pasangan</div>
 
         <div class="px-alert-card__scroll">
             <div class="px-alert-top-meta">
