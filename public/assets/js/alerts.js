@@ -61,7 +61,9 @@
 
     const card = overlay.querySelector('[data-px-alert-card]');
     const senderEl = overlay.querySelector('[data-px-alert-sender]');
+    const typeBadgeEl = overlay.querySelector('[data-px-alert-type-badge]');
     const counterEl = overlay.querySelector('[data-px-alert-counter]');
+    const avatarWrap = overlay.querySelector('[data-px-alert-avatar-wrap]');
     const avatarEl = overlay.querySelector('[data-px-alert-avatar]');
     const textEl = overlay.querySelector('[data-px-alert-text]');
     const nextEl = overlay.querySelector('[data-px-alert-next]');
@@ -84,6 +86,11 @@
       senderEl.textContent = 'Alert dari ' + (alert.sender_name || 'Pasangan');
     }
 
+    if (typeBadgeEl) {
+      typeBadgeEl.textContent = isRemind ? '! Pengingat' : '★ Semangat';
+      typeBadgeEl.className = 'px-badge ' + (isRemind ? 'px-badge--urgent' : 'px-badge--new');
+    }
+
     if (counterEl) {
       counterEl.hidden = queue.length <= 1;
       counterEl.textContent = (currentIndex + 1) + ' dari ' + queue.length;
@@ -94,8 +101,13 @@
     });
 
     if (avatarEl) {
-      avatarEl.src = alert.sender_avatar || '/assets/brand/logo-icon.svg';
+      const avatarSrc = alert.sender_avatar || '/assets/brand/logo-icon.svg';
+      const isDefaultIcon = avatarSrc.endsWith('/logo-icon.svg');
+      avatarEl.src = avatarSrc;
       avatarEl.alt = alert.sender_name || 'Pasangan';
+      if (avatarWrap) {
+        avatarWrap.hidden = isDefaultIcon;
+      }
     }
 
     if (taskBox && taskTitle && taskLink) {
@@ -118,7 +130,7 @@
       replies.forEach((item) => {
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = 'px-chip';
+        btn.className = 'px-chip px-alert-reply-btn';
         btn.textContent = item.label;
         btn.addEventListener('click', async () => {
           repliesEl.querySelectorAll('button').forEach((b) => {
