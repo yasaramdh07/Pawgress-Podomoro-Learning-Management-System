@@ -137,7 +137,10 @@
         <div class="visually-hidden" aria-live="polite" data-px-game-announce></div>
     </div>
 
-    <script src="{{ asset('assets/js/game-3d-shared.js') }}"></script>
-    <script src="{{ asset('assets/js/wabul-run-rules.js') }}"></script>
-    <script src="{{ asset('assets/js/wabul-run.js') }}"></script>
+    @php
+        $gameAssetV = fn (string $path) => asset($path) . '?v=' . (is_file(public_path($path)) ? filemtime(public_path($path)) : '0');
+    @endphp
+    <script src="{{ $gameAssetV('assets/js/game-3d-shared.js') }}"></script>
+    <script src="{{ $gameAssetV('assets/js/wabul-run-rules.js') }}"></script>
+    <script src="{{ $gameAssetV('assets/js/wabul-run.js') }}"></script>
 </x-layouts.app>

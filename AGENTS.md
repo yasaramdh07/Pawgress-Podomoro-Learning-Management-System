@@ -28,3 +28,13 @@ ALUR KERJA
 - Jangan mengerjakan hal di luar task. Tambah migrasi baru per task, jangan mengedit migrasi task lama kecuali memperbaiki bug.
 - Sebelum commit: jalankan php artisan test dan php artisan migrate:fresh --seed tanpa galat.
 - Setelah selesai, laporkan singkat: file utama yang dibuat/diubah, perintah menjalankan, dan hal yang perlu diuji manual.
+
+
+FASE 3: ATURAN TAMBAHAN
+- Aplikasi sudah live dengan data asli. Migrasi hanya boleh MENAMBAH kolom/tabel (nullable atau punya default). Jangan menghapus, mengganti nama, atau mengubah tipe kolom yang sudah ada. Jangan menjalankan migrate:fresh atau perintah yang menghapus data di luar environment test/lokal.
+- Docs tambahan: docs/prd-fase3.md dan docs/desain-fase3.md. Standar mobile di desain-fase3.md bagian 2 berlaku untuk semua UI, lama maupun baru.
+- Mobile-first: setiap perubahan UI diuji di lebar 360, 390, 412, dan 768 px. Tidak boleh ada scroll horizontal atau elemen yang saling menutupi. Setelah Task 13b, ikuti docs/mobile-checklist.md.
+- Tanpa npm/Vite. Pustaka JS pihak ketiga hanya dari CDN dengan versi dipasang tetap (bukan "latest"), memilih versi stabil yang sudah dirilis minimal 14 hari, dan hanya dimuat di halaman yang membutuhkannya.
+- Game tidak boleh memanggil atau memengaruhi StatsService, StreakService, XP, level, leaderboard, maupun daily_stats.
+- Privasi: item privat tidak pernah terlihat oleh pengguna lain. Fitur baru wajib memakai Policy dan punya test privasi.
+- Factory reset harus ikut menghapus data tabel baru yang termasuk "data aktivitas".

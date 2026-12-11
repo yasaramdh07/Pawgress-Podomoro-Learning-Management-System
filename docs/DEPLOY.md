@@ -157,7 +157,16 @@ Setiap ada perubahan baru yang sudah di-push ke `main`:
 
 1. Buka cPanel -> **Git™ Version Control** -> **Manage** pada `pawgress`.
 2. Klik **Update from Remote** (atau **Pull**).
-3. Buka tab **Pull or Deploy** -> klik **Deploy HEAD Commit** untuk mengeksekusi `.cpanel.yml`.
+3. Buka tab **Pull or Deploy** -> klik **Deploy HEAD Commit** untuk mengeksekusi `.cpanel.yml` (sudah otomatis membuat backup `pawgress:backup` sebelum `migrate --force` dan menyegarkan cache config/route/view).
+
+### Catatan Deploy Fase 3 (Task 13a–17)
+- **Variabel `.env`:** Tidak ada variabel `.env` baru yang perlu ditambahkan di produksi setelah Fase 2 (`GEMINI_API_KEY`, `GEMINI_MODEL`, dan `FACTORY_RESET_PIN_HASH` tetap sama).
+- **Migrasi aman untuk data live:** Seluruh migrasi Fase 3 bersifat menambah kolom/tabel (`events` untuk agenda berdua, `messages` untuk alert pasangan, dan tabel `game_scores`). `.cpanel.yml` tetap mengecualikan `database/database.sqlite*` dan menjalankan `php artisan pawgress:backup` sebelum migrasi.
+- **Verifikasi cepat pasca-deploy:**
+  1. Cek halaman Beranda & Agenda Berdua (badge `Berdua` dan bentrok tampil normal).
+  2. Kirim 1 alert antar akun untuk memastikan overlay alert, balasan cepat, dan halaman `/alerts` berjalan mulus.
+  3. Buka `/game`, mainkan **Tumpuk Wabul** & **Wabul Run**, pastikan skor tersimpan di `game_scores` dan tidak mengubah XP/streak.
+  4. Putar musik di `/music` di HP lalu coba geser/lipat overlay dan buka halaman Game untuk memastikan scroll tetap lancar.
 
 Jika terjadi perubahan struktur `.env` atau perlu menghapus cache lama:
 
