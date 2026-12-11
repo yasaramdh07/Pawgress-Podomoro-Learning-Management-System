@@ -4,28 +4,49 @@
 
 # Pawgress
 
-Pawgress adalah web app produktivitas berdua bertema pixel retro pink-ungu dengan maskot kucing bernama **Wabul**. Aplikasi ini menggabungkan daftar tugas, jadwal & agenda, timer fokus, catatan belajar, streak, XP, leaderboard mingguan, pesan bergaya dialog RPG, serta reset data ber-PIN untuk pemilik aplikasi.
+Pawgress adalah web app produktivitas berdua bertema pixel retro pink-ungu dengan maskot kucing bernama **Wabul**. Aplikasi ini menggabungkan daftar tugas, jadwal & agenda berdua, timer fokus, catatan belajar, streak, XP, leaderboard mingguan, pesan bergaya dialog RPG, alert pasangan, musik YouTube, mini game 3D voxel, asisten belajar AI, serta reset data ber-PIN untuk pemilik aplikasi.
 
 ## Fitur Utama
 
 - **Autentikasi Berdua & Profil** — Login dua akun tertutup tanpa pendaftaran publik, paksa ganti password bawaan saat masuk pertama kali, serta ganti avatar pixel.
 - **Beranda ("Hari Ini")** — Ringkasan tugas hari ini, jadwal hari ini, bar target fokus mingguan, kartu status pasangan, serta sapaan dinamis dari Wabul.
 - **Tugas** — Kelompok otomatis (`Lewat deadline`, `Hari ini`, `Mendatang`, `Tanpa deadline`, `Selesai`), filter `Semua / Milikku / Pasangan`, opsi tugas privat, tambah cepat, edit, modal konfirmasi hapus, dan centang selesai instan dengan efek suara koin Web Audio (dapat dimatikan).
-- **Jadwal Rutin & Agenda** — Tab jadwal mingguan Senin–Minggu (`kuliah`, `mengajar`, `belajar`, `lainnya`) dan tab agenda 3/7 hari ke depan yang menggabungkan jadwal, agenda sekali jalan, dan deadline tugas dengan deteksi jam tumpang tindih (zona waktu `Asia/Jakarta`).
-- **Timer Fokus** — Preset `25/5`, `50/10`, dan kustom (`5–120` menit fokus, `1–30` menit jeda), hitung mundur berbasis timestamp server + mini-timer lintas halaman Turbo Drive, jeda panjang otomatis tiap 4 siklus, dan layar ringkasan sesi dengan animasi Wabul.
+- **Jadwal Rutin & Agenda Berdua** — Tab jadwal mingguan Senin–Minggu (`kuliah`, `mengajar`, `belajar`, `lainnya`) dan tab agenda 3/7 hari ke depan yang menggabungkan jadwal, agenda pribadi, **agenda berdua** (pencegahan saling timpa dengan `lock_version` dan peringatan bentrok lintas akun tanpa membocorkan item privat), serta deadline tugas dalam zona waktu `Asia/Jakarta`.
+- **Timer Fokus** — Preset `25/5`, `50/10`, dan kustom (`5–120` menit fokus, `1–30` menit jeda), hitung mundur berbasis timestamp server + mini-timer lintas halaman Turbo Drive, jeda panjang otomatis tiap 4 siklus, tombol cepat **Main bentar** saat fase jeda, dan layar ringkasan sesi dengan animasi Wabul.
 - **Catatan Belajar** — Catat progres belajar per mata pelajaran (`0–100%`), saran mata pelajaran otomatis, ringkasan menit fokus per mata pelajaran, isi langsung dari akhir sesi timer, serta filter tanggal/mata pelajaran dan penanda privat.
 - **Statistik & Gamifikasi** — Perhitungan otomatis XP, level (per 250 XP), streak harian berbasis zona `Asia/Jakarta`, bonus XP harian saat streak `>= 3` hari, papan minggu ini yang suportif, dan perintah artisan `pawgress:recalc-stats`.
-- **Pesan Dialog RPG** — Percakapan dua akun dalam kotak dialog RPG (efek ketik untuk pesan belum dibaca, hitung karakter maks 500, hapus pesan pengirim, polling ringan badge pesan setiap 60 detik saat tab aktif).
+- **Pesan Dialog RPG & Alert Pasangan** — Percakapan dua akun dalam kotak dialog RPG (efek ketik untuk pesan belum dibaca, hitung karakter maks 500, hapus pesan pengirim, polling ringan badge pesan setiap 60 detik saat tab aktif) serta **Alert Pasangan** (*Semangati* / *Ingatkan*, tampil sekali sebagai overlay saat pasangan membuka web, otomatis tertahan saat pasangan sedang fokus, tautan tugas non-privat, dan balasan cepat).
 - **Tanya Wabul & Wabul Rapihin (Gemini AI)** — Asisten belajar berbasis konteks 14 hari (non-privat) dengan analisis mingguan, serta fitur merapikan/meringkas catatan dengan riwayat 5 versi sebelumnya.
 - **Musik YouTube** — Daftar putar YouTube per pengguna (`youtube.com/watch`, `youtu.be`, dan playlist `list`) dengan mini-player YouTube IFrame API lintas halaman Turbo Drive yang hanya mulai dari klik pengguna. *(Batasan perangkat: di HP musik sering berhenti saat layar mati atau tab di-background.)*
-- **Game "Tumpuk Wabul" & "Wabul Run"** — Mini game 3D voxel memakai Three.js (`three@0.180.0`) sebagai rehat jeda belajar, lengkap dengan rekor pribadi dan rekor pasangan tanpa memengaruhi XP, level, atau streak.
+- **Game 3D ("Tumpuk Wabul" & "Wabul Run")** — Hub mini game pixel 3D untuk rehat jeda belajar dengan rekor pribadi, rekor tertinggi pasangan, integrasi pengingat akhir jeda timer, serta isolasi penuh dari XP dan streak (detail di bawah).
 - **Reset Data (Factory Reset) & Backup** — Khusus akun pemilik (`is_owner`), verifikasi berlapis (PIN ter-hash di `.env`, password akun, ketik `RESET`), pembatasan percobaan 5 kali / 15 menit, serta backup otomatis SQLite (`WAL checkpoint` + rotasi 5 arsip terakhir) sebelum transaksi reset dijalankan.
+
+## Mini Game 3D (Rehat Jeda Belajar)
+
+Menu **Game** (`/game`) menyediakan dua mini game pixel 3D berlatar warna datar Pawgress tanpa aset tekstur/model eksternal:
+
+1. **Tumpuk Wabul (`/game/tumpuk-wabul`)**
+   - Susun menara balok setinggi mungkin secara bergantian pada sumbu X dan Z; bagian balok yang tidak menumpuk terpotong dan jatuh.
+   - Toleransi sejajar `<= 4%` dihitung sempurna (mengkilat sekilas & menjaga lebar penuh); `3` sempurna beruntun sedikit melebarkan balok kembali (maksimal ukuran awal).
+   - Maskot Wabul voxel 16×16 duduk di puncak menara dengan ekspresi `happy`, `excited` (rekor baru), dan `sad` (roboh).
+   - **Kontrol:** ketuk area kanvas, tombol jempol **Jatuhkan**, atau keyboard `Spasi` / `Enter` (batas skor `0–500` lantai).
+2. **Wabul Run (`/game/wabul-run`)**
+   - Wabul voxel berlari otomatis di lintasan tiga jalur; geser kiri/kanan untuk menghindari balok pixel rendah/tinggi dan lompat untuk melewati rintangan pendek atau meraih koin.
+   - Generator rintangan & koin memakai PRNG deterministik ber-seed yang selalu menyisakan minimal satu jalur terbuka; kecepatan meningkat bertahap sampai batas.
+   - **Kontrol satu jempol & keyboard:** swipe kiri/kanan/atas atau ketuk kanvas, tombol `< Kiri` / `Lompat` / `Kanan >`, serta `Panah` / `A` / `D` / `W` / `Spasi` (skor jarak dalam satuan lantai, batas `0–5000`).
+
+**Aturan Desain & Integrasi Belajar:**
+- **Terisolasi dari progres produktivitas:** Bermain maupun menyimpan skor tidak pernah memanggil `StatsService` / `StreakService` dan tidak menambah XP, level, `daily_stats`, `streaks`, maupun leaderboard.
+- **Rehat jeda Timer:** Tombol **Main bentar** muncul di layar jeda Timer Fokus; mini-timer tetap aktif di halaman game dan memunculkan toast *"Jeda habis, balik fokus."* + bunyi + tombol **Ke timer** saat jeda berakhir.
+- **Ringan & ramah HP:** Three.js (`three@0.180.0`) dimuat dinamis lewat `import()` **hanya** di halaman permainan, memakai kanvas resolusi rendah (`pixelated`, `devicePixelRatio = 1`), batas `60 fps` dengan penurunan kualitas otomatis bila `< 30 fps`, berhenti saat tab tersembunyi, dibersihkan penuh saat navigasi Turbo, dan menghormati `prefers-reduced-motion`.
+- **Skor berdua:** Hub menampilkan rekor pribadi serta skor tertinggi pasangan saja, dengan pembatasan rate limit `30/menit/pengguna` dan pemangkasan riwayat otomatis (maks 200 entri terbaru per game, rekor tertinggi selalu dipertahankan).
 
 ## Stack Teknis
 
 - Laravel (PHP 8.2+), Blade, SQLite mode WAL
 - Bootstrap 5 (grid & utilitas lewat CDN) + tema pixel kustom di `public/assets/css/pawgress.css`
 - JavaScript vanilla + Turbo Drive lewat CDN (`@hotwired/turbo@8.0.12`)
+- Three.js ESM lewat CDN (`three@0.180.0`, dimuat dinamis khusus di halaman game)
 - Tanpa langkah build npm/Vite
 
 ## Pratinjau Layar (Placeholder Screenshot)
@@ -90,9 +111,13 @@ Username dan password sementara akan ditampilkan satu kali di terminal saat peri
 
 ## Pengujian & Deploy
 
-- Jalankan seluruh suite pengujian otomatis:
+- Jalankan seluruh suite pengujian Laravel/PHPUnit:
   ```bash
   php artisan test
+  ```
+- Jalankan unit test aturan permainan JavaScript murni:
+  ```bash
+  node --test tests/Unit/tumpuk-wabul-rules.test.cjs tests/Unit/wabul-run-rules.test.cjs
   ```
 - Panduan lengkap deploy ke cPanel melalui Git Version Control tersedia di [`docs/DEPLOY.md`](docs/DEPLOY.md).
 
@@ -101,6 +126,8 @@ Username dan password sementara akan ditampilkan satu kali di terminal saat peri
 ### `docs/`
 - `docs/prd.md` — Product Requirements Document (aturan produk, model data, keamanan, tahapan).
 - `docs/desain.md` — Acuan sistem desain pixel, warna, tipografi, komponen `<x-px.*>`, maskot Wabul, dan tata letak halaman.
+- `docs/mobile-audit.md` — Hasil audit tampilan mobile pada viewport 360/390/412/768 px beserta status perbaikannya.
+- `docs/mobile-checklist.md` — Daftar periksa regresi mobile untuk setiap perubahan UI.
 - `docs/prompt.md` — Rencana tahapan dan prompt per task.
 - `docs/DEPLOY.md` — Panduan deploy ke cPanel (Git Version Control, `.env`, perizinan folder, cron backup, restore).
 
