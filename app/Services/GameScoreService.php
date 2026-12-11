@@ -139,6 +139,15 @@ class GameScoreService
                 'partner_name' => $partner?->name ?? 'Pasangan',
                 'partner_best' => $this->bestScoreFor($partner, GameScore::GAME_TUMPUK_WABUL),
             ],
+            [
+                'slug' => GameScore::GAME_WABUL_RUN,
+                'title' => 'Wabul Run',
+                'description' => 'Lari tiga jalur bersama Wabul, hindari balok pixel, dan kumpulkan koin.',
+                'route' => 'game.wabul-run',
+                'own_best' => $this->bestScoreFor($user, GameScore::GAME_WABUL_RUN),
+                'partner_name' => $partner?->name ?? 'Pasangan',
+                'partner_best' => $this->bestScoreFor($partner, GameScore::GAME_WABUL_RUN),
+            ],
         ];
     }
 }

@@ -105,6 +105,7 @@ Route::middleware(['auth', EnsurePasswordChanged::class])->group(function () {
 
     Route::get('/game', [GameController::class, 'index'])->name('game.index');
     Route::get('/game/tumpuk-wabul', [GameController::class, 'tumpukWabul'])->name('game.tumpuk-wabul');
+    Route::get('/game/wabul-run', [GameController::class, 'wabulRun'])->name('game.wabul-run');
     Route::post('/game/scores', [GameController::class, 'storeScore'])->name('game.scores.store');
 
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.index');

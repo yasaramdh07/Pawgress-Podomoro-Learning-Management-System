@@ -45,6 +45,23 @@ class GameController extends Controller
         ]);
     }
 
+    public function wabulRun(Request $request): View
+    {
+        $this->authorize('viewAny', GameScore::class);
+
+        $user = $request->user();
+        $partner = $this->gameScoreService->partnerFor($user);
+
+        return view('pages.game.wabul-run', [
+            'bestScore' => $this->gameScoreService->bestScoreFor($user, GameScore::GAME_WABUL_RUN),
+            'partnerName' => $partner?->name ?? 'Pasangan',
+            'partnerBest' => $this->gameScoreService->bestScoreFor($partner, GameScore::GAME_WABUL_RUN),
+            'scoreUrl' => route('game.scores.store'),
+            'timerUrl' => route('timer.index'),
+            'hubUrl' => route('game.index'),
+        ]);
+    }
+
     public function storeScore(StoreGameScoreRequest $request): JsonResponse
     {
         $result = $this->gameScoreService->record(

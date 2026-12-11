@@ -113,6 +113,7 @@
         <div class="visually-hidden" aria-live="polite" data-px-game-announce></div>
     </div>
 
+    <script src="{{ asset('assets/js/game-3d-shared.js') }}"></script>
     <script src="{{ asset('assets/js/tumpuk-wabul-rules.js') }}"></script>
     <script src="{{ asset('assets/js/tumpuk-wabul.js') }}"></script>
 </x-layouts.app>

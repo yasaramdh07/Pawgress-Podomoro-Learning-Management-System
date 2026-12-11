@@ -66,20 +66,50 @@ class GameTest extends TestCase
             'created_at' => now()->subHour(),
         ]);
 
+        GameScore::query()->create([
+            'user_id' => $this->owner->id,
+            'game' => GameScore::GAME_WABUL_RUN,
+            'score' => 125,
+            'created_at' => now()->subHours(3),
+        ]);
+
+        GameScore::query()->create([
+            'user_id' => $this->partner->id,
+            'game' => GameScore::GAME_WABUL_RUN,
+            'score' => 340,
+            'created_at' => now()->subHour(),
+        ]);
+
         $hubRes = $this->actingAs($this->owner)->get(route('game.index'));
         $hubRes->assertOk();
         $hubRes->assertSee('Tumpuk Wabul');
         $hubRes->assertSee('Rekormu: 19');
         $hubRes->assertSee('Rekor Pasangan: 42');
+        $hubRes->assertSee('Wabul Run');
+        $hubRes->assertSee('Rekormu: 125');
+        $hubRes->assertSee('Rekor Pasangan: 340');
         $hubRes->assertSee('tidak menambah XP atau streak', false);
         $hubRes->assertDontSee('tumpuk-wabul.js');
+        $hubRes->assertDontSee('wabul-run.js');
+        $hubRes->assertDontSee('game-3d-shared.js');
 
         $gameRes = $this->actingAs($this->owner)->get(route('game.tumpuk-wabul'));
         $gameRes->assertOk();
         $gameRes->assertSee('Jatuhkan');
         $gameRes->assertSee('Balik ke belajar');
+        $gameRes->assertSee('game-3d-shared.js');
         $gameRes->assertSee('tumpuk-wabul-rules.js');
         $gameRes->assertSee('tumpuk-wabul.js');
+
+        $runRes = $this->actingAs($this->owner)->get(route('game.wabul-run'));
+        $runRes->assertOk();
+        $runRes->assertSee('Wabul Run');
+        $runRes->assertSee('Kiri');
+        $runRes->assertSee('Lompat');
+        $runRes->assertSee('Kanan');
+        $runRes->assertSee('game-3d-shared.js');
+        $runRes->assertSee('wabul-run-rules.js');
+        $runRes->assertSee('wabul-run.js');
 
         FocusSession::query()->create([
             'user_id' => $this->owner->id,
@@ -136,6 +166,26 @@ class GameTest extends TestCase
             ->assertJson([
                 'score' => 27,
                 'best' => 27,
+                'is_new_record' => true,
+            ]);
+
+        $this->actingAs($this->owner)
+            ->postJson(route('game.scores.store'), [
+                'game' => GameScore::GAME_WABUL_RUN,
+                'score' => 5001,
+            ])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['score']);
+
+        $this->actingAs($this->owner)
+            ->postJson(route('game.scores.store'), [
+                'game' => GameScore::GAME_WABUL_RUN,
+                'score' => 1250,
+            ])
+            ->assertCreated()
+            ->assertJson([
+                'score' => 1250,
+                'best' => 1250,
                 'is_new_record' => true,
             ]);
     }
@@ -258,6 +308,13 @@ class GameTest extends TestCase
             ->postJson(route('game.scores.store'), [
                 'game' => GameScore::GAME_TUMPUK_WABUL,
                 'score' => 150,
+            ])
+            ->assertCreated();
+
+        $this->actingAs($this->owner)
+            ->postJson(route('game.scores.store'), [
+                'game' => GameScore::GAME_WABUL_RUN,
+                'score' => 980,
             ])
             ->assertCreated();
 

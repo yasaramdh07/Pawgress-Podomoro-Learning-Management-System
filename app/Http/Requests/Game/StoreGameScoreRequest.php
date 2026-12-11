@@ -18,13 +18,15 @@ class StoreGameScoreRequest extends FormRequest
      */
     public function rules(): array
     {
+        $maxScore = GameScore::maxScoreFor((string) $this->input('game'));
+
         return [
             'game' => ['required', 'string', Rule::in(GameScore::ALLOWED_GAMES)],
             'score' => [
                 'required',
                 'integer',
                 'min:' . GameScore::MIN_SCORE,
-                'max:' . GameScore::MAX_SCORE,
+                'max:' . $maxScore,
             ],
         ];
     }
@@ -34,13 +36,15 @@ class StoreGameScoreRequest extends FormRequest
      */
     public function messages(): array
     {
+        $maxScore = GameScore::maxScoreFor((string) $this->input('game'));
+
         return [
             'game.required' => 'Nama game wajib diisi.',
             'game.in' => 'Game yang dipilih tidak dikenal.',
             'score.required' => 'Skor wajib diisi.',
             'score.integer' => 'Skor harus berupa bilangan bulat.',
             'score.min' => 'Skor minimal 0.',
-            'score.max' => 'Skor melebihi batas maksimal (500).',
+            'score.max' => "Skor melebihi batas maksimal ({$maxScore}).",
         ];
     }
 }

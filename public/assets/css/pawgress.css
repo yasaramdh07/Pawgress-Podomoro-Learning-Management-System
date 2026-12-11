@@ -2619,6 +2619,25 @@ body.is-dragging-overlay iframe {
   touch-action: manipulation;
 }
 
+.px-run-controls-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: var(--s2);
+  width: 100%;
+}
+
+.px-run-ctrl-btn {
+  min-height: 56px;
+  min-width: 0;
+  padding: var(--s2) 6px;
+  font-size: 10px;
+  touch-action: manipulation;
+}
+
+.px-run-ctrl-btn--jump {
+  font-size: 11px;
+}
+
 @media (max-height: 500px) and (orientation: landscape) {
   .px-game-shell {
     min-height: 0;
@@ -2630,7 +2649,8 @@ body.is-dragging-overlay iframe {
     height: clamp(210px, 58dvh, 300px);
   }
 
-  .px-game-drop-btn {
+  .px-game-drop-btn,
+  .px-run-ctrl-btn {
     min-height: 48px;
   }
 }

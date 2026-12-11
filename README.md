@@ -18,7 +18,7 @@ Pawgress adalah web app produktivitas berdua bertema pixel retro pink-ungu denga
 - **Pesan Dialog RPG** — Percakapan dua akun dalam kotak dialog RPG (efek ketik untuk pesan belum dibaca, hitung karakter maks 500, hapus pesan pengirim, polling ringan badge pesan setiap 60 detik saat tab aktif).
 - **Tanya Wabul & Wabul Rapihin (Gemini AI)** — Asisten belajar berbasis konteks 14 hari (non-privat) dengan analisis mingguan, serta fitur merapikan/meringkas catatan dengan riwayat 5 versi sebelumnya.
 - **Musik YouTube** — Daftar putar YouTube per pengguna (`youtube.com/watch`, `youtu.be`, dan playlist `list`) dengan mini-player YouTube IFrame API lintas halaman Turbo Drive yang hanya mulai dari klik pengguna. *(Batasan perangkat: di HP musik sering berhenti saat layar mati atau tab di-background.)*
-- **Game "Tumpuk Wabul"** — Mini game 3D voxel memakai Three.js (`three@0.180.0`) sebagai rehat jeda belajar, lengkap dengan rekor pribadi dan rekor pasangan tanpa memengaruhi XP, level, atau streak.
+- **Game "Tumpuk Wabul" & "Wabul Run"** — Mini game 3D voxel memakai Three.js (`three@0.180.0`) sebagai rehat jeda belajar, lengkap dengan rekor pribadi dan rekor pasangan tanpa memengaruhi XP, level, atau streak.
 - **Reset Data (Factory Reset) & Backup** — Khusus akun pemilik (`is_owner`), verifikasi berlapis (PIN ter-hash di `.env`, password akun, ketik `RESET`), pembatasan percobaan 5 kali / 15 menit, serta backup otomatis SQLite (`WAL checkpoint` + rotasi 5 arsip terakhir) sebelum transaksi reset dijalankan.
 
 ## Stack Teknis
@@ -121,5 +121,5 @@ Username dan password sementara akan ditampilkan satu kali di terminal saat peri
 - **Bootstrap 5 CDN:** Hanya memuat `bootstrap-grid.min.css` dan `bootstrap-utilities.min.css` versi `5.3.3` agar aturan pixel (`pawgress.css`) bersih tanpa menimpa komponen UI bawaan Bootstrap.
 - **Konfigurasi SQLite WAL & `busy_timeout`:** Diaktifkan melalui opsi koneksi `sqlite` pada `config/database.php` (`journal_mode=WAL`, `busy_timeout=5000`, `synchronous=NORMAL`).
 - **Turbo Drive CDN:** Dipasang versi tetap `@hotwired/turbo@8.0.12` (bukan `@latest`) untuk menjaga konsistensi lintas halaman.
-- **Three.js CDN (hanya halaman game):** Memakai `https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js` (versi tetap, dimuat dinamis lewat `import()` hanya di `/game/tumpuk-wabul` tanpa import map dan tanpa npm/Vite).
+- **Three.js CDN (hanya halaman game):** Memakai `https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js` (versi tetap, dimuat dinamis lewat `import()` hanya di `/game/tumpuk-wabul` dan `/game/wabul-run` tanpa import map dan tanpa npm/Vite).
 - **Password data demo portofolio:** `DemoDataSeeder` tidak menyimpan password literal di kode; setiap eksekusi `pawgress:demo` menghasilkan password sementara acak untuk akun contoh dan menampilkannya sekali di terminal, serta menolak berjalan di `production`.

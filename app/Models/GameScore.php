@@ -12,15 +12,27 @@ class GameScore extends Model
 
     public const GAME_TUMPUK_WABUL = 'tumpuk-wabul';
 
+    public const GAME_WABUL_RUN = 'wabul-run';
+
     public const ALLOWED_GAMES = [
         self::GAME_TUMPUK_WABUL,
+        self::GAME_WABUL_RUN,
     ];
 
     public const MIN_SCORE = 0;
 
     public const MAX_SCORE = 500;
 
+    public const MAX_SCORE_WABUL_RUN = 5000;
+
     public const MAX_HISTORY_PER_USER = 200;
+
+    public static function maxScoreFor(string $game): int
+    {
+        return $game === self::GAME_WABUL_RUN
+            ? self::MAX_SCORE_WABUL_RUN
+            : self::MAX_SCORE;
+    }
 
     public $timestamps = false;
 
