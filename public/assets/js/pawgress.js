@@ -226,7 +226,7 @@
           activeModal.querySelectorAll(
             'button:not([disabled]), [href], input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
           )
-        ).filter((el) => el.offsetParent !== null);
+        ).filter((el) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden');
 
         if (focusables.length === 0) {
           return;
@@ -610,7 +610,15 @@
   let stackObserver = null;
 
   function isElementVisible(el) {
-    return Boolean(el && !el.hidden && el.offsetParent !== null && getComputedStyle(el).display !== 'none');
+    if (!el || el.hidden || el.closest('[hidden]')) {
+      return false;
+    }
+    const style = getComputedStyle(el);
+    if (style.display === 'none' || style.visibility === 'hidden') {
+      return false;
+    }
+    const rect = el.getBoundingClientRect();
+    return rect.width > 0 && rect.height > 0;
   }
 
   function syncBottomStackHeights() {
@@ -629,7 +637,9 @@
     const miniTimer = document.getElementById('px-mini-timer');
     const fab = document.querySelector('.px-fab');
 
-    const navH = !kbdOpen && isElementVisible(nav) ? Math.ceil(nav.getBoundingClientRect().height) : 0;
+    const navH = !kbdOpen && isElementVisible(nav)
+      ? Math.max(64, Math.ceil(nav.getBoundingClientRect().height))
+      : 0;
 
     function overlayBottomClearance(el) {
       if (!isElementVisible(el)) {

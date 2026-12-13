@@ -1033,7 +1033,7 @@ svg {
   padding:
     var(--s4)
     max(12px, var(--safe-right))
-    calc(var(--bottom-nav-h) + var(--mini-player-h) + var(--mini-timer-h) + var(--fab-h) + var(--kbd-inset) + var(--s4))
+    calc(var(--bottom-nav-h) + var(--mini-player-h) + var(--mini-timer-h) + var(--fab-h) + var(--kbd-inset) + var(--s5))
     max(12px, var(--safe-left));
 }
 
@@ -1050,8 +1050,21 @@ svg {
     padding:
       var(--s4)
       max(16px, var(--safe-right))
-      calc(var(--bottom-nav-h) + var(--mini-player-h) + var(--mini-timer-h) + var(--fab-h) + var(--kbd-inset) + var(--s4))
+      calc(var(--bottom-nav-h) + var(--mini-player-h) + var(--mini-timer-h) + var(--fab-h) + var(--kbd-inset) + var(--s5))
       max(16px, var(--safe-left));
+  }
+}
+
+@media (max-width: 1023.98px) {
+  body:not(.px-kbd-open) .px-main {
+    padding-bottom: calc(
+      max(var(--bottom-nav-h), calc(64px + var(--safe-bottom))) +
+      var(--mini-player-h) +
+      var(--mini-timer-h) +
+      var(--fab-h) +
+      var(--kbd-inset) +
+      var(--s5)
+    );
   }
 }
 
