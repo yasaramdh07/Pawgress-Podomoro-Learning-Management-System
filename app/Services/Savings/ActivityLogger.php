@@ -3,13 +3,15 @@
 namespace App\Services\Savings;
 
 use App\Models\SavingsActivityLog;
+use App\Models\SavingsContribution;
 use App\Models\SavingsGoal;
 use App\Models\SavingsItem;
 use App\Models\User;
 use App\Support\Money;
 
 /**
- * Menulis savings_activity_logs dengan ringkasan manusiawi.
+ * Menulis savings_activity_logs dengan ringkasan manusiawi yang menyebut nama pelaku
+ * serta nominal sebelum/sesudah pada setiap perubahan nominal.
  */
 class ActivityLogger
 {
@@ -41,7 +43,14 @@ class ActivityLogger
 
     public function goalCreated(SavingsGoal $goal, User $actor): SavingsActivityLog
     {
-        return $this->log($goal, $actor, 'goal.created', 'goal', $goal->getKey(), 'membuat target ' . $goal->title);
+        return $this->log(
+            $goal,
+            $actor,
+            'goal.created',
+            'goal',
+            $goal->getKey(),
+            sprintf('%s membuat target %s', $actor->name, $goal->title)
+        );
     }
 
     /**
@@ -89,27 +98,111 @@ class ActivityLogger
             return null;
         }
 
-        return $this->log($goal, $actor, 'goal.updated', 'goal', $goal->getKey(), implode('; ', $parts), $changes);
+        return $this->log(
+            $goal,
+            $actor,
+            'goal.updated',
+            'goal',
+            $goal->getKey(),
+            $actor->name . ' ' . implode('; ', $parts),
+            $changes
+        );
     }
 
     public function goalDeleted(SavingsGoal $goal, User $actor): SavingsActivityLog
     {
-        return $this->log($goal, $actor, 'goal.deleted', 'goal', $goal->getKey(), 'menghapus target ' . $goal->title);
+        return $this->log(
+            $goal,
+            $actor,
+            'goal.deleted',
+            'goal',
+            $goal->getKey(),
+            sprintf('%s menghapus target %s', $actor->name, $goal->title)
+        );
     }
 
     public function goalRestored(SavingsGoal $goal, User $actor): SavingsActivityLog
     {
-        return $this->log($goal, $actor, 'goal.restored', 'goal', $goal->getKey(), 'memulihkan target ' . $goal->title);
+        return $this->log(
+            $goal,
+            $actor,
+            'goal.restored',
+            'goal',
+            $goal->getKey(),
+            sprintf('%s memulihkan target %s', $actor->name, $goal->title)
+        );
     }
 
     public function goalArchived(SavingsGoal $goal, User $actor): SavingsActivityLog
     {
-        return $this->log($goal, $actor, 'goal.archived', 'goal', $goal->getKey(), 'mengarsipkan target ' . $goal->title);
+        return $this->log(
+            $goal,
+            $actor,
+            'goal.archived',
+            'goal',
+            $goal->getKey(),
+            sprintf('%s mengarsipkan target %s', $actor->name, $goal->title)
+        );
     }
 
     public function goalUnarchived(SavingsGoal $goal, User $actor): SavingsActivityLog
     {
-        return $this->log($goal, $actor, 'goal.unarchived', 'goal', $goal->getKey(), 'mengaktifkan kembali target ' . $goal->title);
+        return $this->log(
+            $goal,
+            $actor,
+            'goal.unarchived',
+            'goal',
+            $goal->getKey(),
+            sprintf('%s mengaktifkan kembali target %s', $actor->name, $goal->title)
+        );
+    }
+
+    public function goalAchieved(SavingsGoal $goal, User $actor, int $collected, int $target): SavingsActivityLog
+    {
+        return $this->log(
+            $goal,
+            $actor,
+            'goal.achieved',
+            'goal',
+            $goal->getKey(),
+            sprintf(
+                '%s membuat target otomatis tercapai (%s dari %s)',
+                $actor->name,
+                Money::format($collected),
+                Money::format($target)
+            ),
+            ['status' => ['from' => SavingsGoal::STATUS_ACTIVE, 'to' => SavingsGoal::STATUS_ACHIEVED]]
+        );
+    }
+
+    public function goalReactivated(SavingsGoal $goal, User $actor, int $collected, ?int $target): SavingsActivityLog
+    {
+        $detail = $target !== null && $target > 0
+            ? sprintf(' (%s dari %s)', Money::format($collected), Money::format($target))
+            : '';
+
+        return $this->log(
+            $goal,
+            $actor,
+            'goal.reactivated',
+            'goal',
+            $goal->getKey(),
+            sprintf('%s mengubah status target otomatis kembali Aktif%s', $actor->name, $detail),
+            ['status' => ['from' => SavingsGoal::STATUS_ACHIEVED, 'to' => SavingsGoal::STATUS_ACTIVE]]
+        );
+    }
+
+    public function goalMilestone(SavingsGoal $goal, User $actor, int $milestone): SavingsActivityLog
+    {
+        return $this->log(
+            $goal,
+            $actor,
+            'goal.milestone',
+            'goal',
+            $goal->getKey(),
+            sprintf('%s melewati ambang progres %d%% — Wah, sudah %d%%!', $actor->name, $milestone, $milestone),
+            ['milestone' => $milestone]
+        );
     }
 
     /**
@@ -127,7 +220,7 @@ class ActivityLogger
             'item.created',
             'item',
             $item->getKey(),
-            sprintf('menambah keperluan %s (%s)', $snapshot['name'], $amount),
+            sprintf('%s menambah keperluan %s (%s)', $actor->name, $snapshot['name'], $amount),
             ['after' => $snapshot]
         );
     }
@@ -181,17 +274,174 @@ class ActivityLogger
             return null;
         }
 
-        return $this->log($goal, $actor, 'item.updated', 'item', $item->getKey(), implode('; ', $parts), $changes);
+        return $this->log(
+            $goal,
+            $actor,
+            'item.updated',
+            'item',
+            $item->getKey(),
+            $actor->name . ' ' . implode('; ', $parts),
+            $changes
+        );
     }
 
     public function itemDeleted(SavingsGoal $goal, User $actor, SavingsItem $item): SavingsActivityLog
     {
-        return $this->log($goal, $actor, 'item.deleted', 'item', $item->getKey(), 'menghapus keperluan ' . $item->name);
+        return $this->log(
+            $goal,
+            $actor,
+            'item.deleted',
+            'item',
+            $item->getKey(),
+            sprintf('%s menghapus keperluan %s', $actor->name, $item->name)
+        );
     }
 
     public function itemRestored(SavingsGoal $goal, User $actor, SavingsItem $item): SavingsActivityLog
     {
-        return $this->log($goal, $actor, 'item.restored', 'item', $item->getKey(), 'memulihkan keperluan ' . $item->name);
+        return $this->log(
+            $goal,
+            $actor,
+            'item.restored',
+            'item',
+            $item->getKey(),
+            sprintf('%s memulihkan keperluan %s', $actor->name, $item->name)
+        );
+    }
+
+    public function contributionCreated(
+        SavingsGoal $goal,
+        User $actor,
+        SavingsContribution $contribution,
+    ): SavingsActivityLog {
+        $contributorName = $this->userName((int) $contribution->user_id);
+        $amountFmt = Money::format((int) $contribution->amount);
+
+        $summary = (int) $contribution->user_id === (int) $actor->getKey()
+            ? sprintf('%s mencatat setoran %s', $actor->name, $amountFmt)
+            : sprintf('%s mencatat setoran %s untuk %s', $actor->name, $amountFmt, $contributorName);
+
+        return $this->log(
+            $goal,
+            $actor,
+            'contribution.created',
+            'contribution',
+            $contribution->getKey(),
+            $summary,
+            [
+                'after' => [
+                    'user_id' => (int) $contribution->user_id,
+                    'amount' => (int) $contribution->amount,
+                    'contributed_on' => $contribution->contributed_on?->format('Y-m-d'),
+                    'note' => $contribution->note,
+                ],
+            ]
+        );
+    }
+
+    /**
+     * @param  array{user_id: int, amount: int, contributed_on: ?string, note: ?string}  $before
+     * @param  array{user_id: int, amount: int, contributed_on: ?string, note: ?string}  $after
+     */
+    public function contributionUpdated(
+        SavingsGoal $goal,
+        User $actor,
+        SavingsContribution $contribution,
+        array $before,
+        array $after,
+    ): ?SavingsActivityLog {
+        $parts = [];
+        $changes = [];
+
+        if ($before['amount'] !== $after['amount']) {
+            $parts[] = sprintf(
+                'mengubah setoran dari %s menjadi %s',
+                Money::format($before['amount']),
+                Money::format($after['amount'])
+            );
+            $changes['amount'] = ['from' => $before['amount'], 'to' => $after['amount']];
+        }
+
+        if ($before['user_id'] !== $after['user_id']) {
+            $parts[] = sprintf(
+                'mengubah penyetor setoran dari %s menjadi %s',
+                $this->userName($before['user_id']),
+                $this->userName($after['user_id'])
+            );
+            $changes['user_id'] = ['from' => $before['user_id'], 'to' => $after['user_id']];
+        }
+
+        if ($before['contributed_on'] !== $after['contributed_on']) {
+            $parts[] = sprintf(
+                'mengubah tanggal setoran dari %s menjadi %s',
+                $before['contributed_on'] ?? '-',
+                $after['contributed_on'] ?? '-'
+            );
+            $changes['contributed_on'] = ['from' => $before['contributed_on'], 'to' => $after['contributed_on']];
+        }
+
+        if ($before['note'] !== $after['note']) {
+            $parts[] = 'mengubah catatan setoran';
+            $changes['note'] = ['from' => $before['note'], 'to' => $after['note']];
+        }
+
+        if ($parts === []) {
+            return null;
+        }
+
+        return $this->log(
+            $goal,
+            $actor,
+            'contribution.updated',
+            'contribution',
+            $contribution->getKey(),
+            $actor->name . ' ' . implode('; ', $parts),
+            $changes
+        );
+    }
+
+    public function contributionDeleted(
+        SavingsGoal $goal,
+        User $actor,
+        SavingsContribution $contribution,
+    ): SavingsActivityLog {
+        $contributorName = $this->userName((int) $contribution->user_id);
+
+        return $this->log(
+            $goal,
+            $actor,
+            'contribution.deleted',
+            'contribution',
+            $contribution->getKey(),
+            sprintf(
+                '%s menghapus setoran %s (%s)',
+                $actor->name,
+                Money::format((int) $contribution->amount),
+                $contributorName
+            )
+        );
+    }
+
+    public function contributionRestored(
+        SavingsGoal $goal,
+        User $actor,
+        SavingsContribution $contribution,
+    ): SavingsActivityLog {
+        $contributorName = $this->userName((int) $contribution->user_id);
+
+        return $this->log(
+            $goal,
+            $actor,
+            'contribution.restored',
+            'contribution',
+            $contribution->getKey(),
+            sprintf(
+                '%s memulihkan setoran %s (%s)',
+                $actor->name,
+                Money::format((int) $contribution->amount),
+                $contributorName
+            )
+        );
     }
 
     /**
@@ -223,6 +473,11 @@ class ActivityLogger
         }
 
         return implode(' · ', $parts);
+    }
+
+    private function userName(int $userId): string
+    {
+        return $this->workspace->names()[$userId] ?? 'pengguna';
     }
 
     private function displayMoney(?int $amount, string $empty = 'belum ada perkiraan'): string

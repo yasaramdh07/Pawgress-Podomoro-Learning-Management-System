@@ -1,6 +1,7 @@
 @props([
     'variant' => 'success',
     'icon' => null,
+    'wabul' => null,
     'duration' => 4000,
     'undoUrl' => null,
     'undoLabel' => 'Batalkan',
@@ -10,7 +11,8 @@
     $variantClass = match ($variant) {
         'danger' => 'px-toast--danger',
         'info' => 'px-toast--info',
-        default => '',
+        'milestone' => 'px-toast--milestone',
+        default => $wabul ? 'px-toast--milestone' : '',
     };
 
     $resolvedIcon = $icon ?? match ($variant) {
@@ -28,9 +30,15 @@
         'data-px-duration' => (string) (int) $duration,
     ]) }}
 >
-    <span class="px-toast__icon">
-        <x-px.icon :name="$resolvedIcon" :size="16" />
-    </span>
+    @if ($wabul)
+        <span class="px-toast__wabul">
+            <x-px.wabul :mood="$wabul" :size="40" :float="true" />
+        </span>
+    @else
+        <span class="px-toast__icon">
+            <x-px.icon :name="$resolvedIcon" :size="16" />
+        </span>
+    @endif
 
     <span class="px-toast__text">{{ $slot }}</span>
 

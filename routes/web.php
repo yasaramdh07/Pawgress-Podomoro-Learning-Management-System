@@ -13,6 +13,7 @@ use App\Http\Controllers\MusicController;
 use App\Http\Controllers\NoteTidyController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ProgressController;
+use App\Http\Controllers\SavingsContributionController;
 use App\Http\Controllers\SavingsController;
 use App\Http\Controllers\SavingsItemController;
 use App\Http\Controllers\ScheduleController;
@@ -125,6 +126,11 @@ Route::middleware(['auth', EnsurePasswordChanged::class])->group(function () {
     Route::patch('/savings/{goal}/items/{item}', [SavingsItemController::class, 'update'])->name('savings.items.update');
     Route::delete('/savings/{goal}/items/{item}', [SavingsItemController::class, 'destroy'])->name('savings.items.destroy');
     Route::post('/savings/{goal}/items/{itemId}/restore', [SavingsItemController::class, 'restore'])->whereNumber('itemId')->name('savings.items.restore');
+
+    Route::post('/savings/{goal}/contributions', [SavingsContributionController::class, 'store'])->name('savings.contributions.store');
+    Route::patch('/savings/{goal}/contributions/{contribution}', [SavingsContributionController::class, 'update'])->name('savings.contributions.update');
+    Route::delete('/savings/{goal}/contributions/{contribution}', [SavingsContributionController::class, 'destroy'])->name('savings.contributions.destroy');
+    Route::post('/savings/{goal}/contributions/{contributionId}/restore', [SavingsContributionController::class, 'restore'])->whereNumber('contributionId')->name('savings.contributions.restore');
 
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.index');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');

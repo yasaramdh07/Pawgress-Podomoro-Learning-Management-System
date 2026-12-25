@@ -21,6 +21,9 @@ class SavingsCalculator
 {
     public const WEEK_THRESHOLD = 8;
 
+    /** @var array<int, int> */
+    public const MILESTONES = [25, 50, 75, 100];
+
     /**
      * @param  array<int|string, int>  $shares  [userId => percent]
      */
@@ -237,20 +240,50 @@ class SavingsCalculator
     }
 
     /**
-     * Progres 0-100 (dibatasi 100). null bila target kosong atau 0.
+     * Progres murni tanpa batas 100 (dibulatkan ke bawah). null bila target kosong atau 0.
      */
-    public function progressPercent(?int $target, int $collected): ?int
+    public function rawProgressPercent(?int $target, int $collected): ?int
     {
         if ($target === null || $target <= 0) {
             return null;
         }
 
-        return (int) min(100, intdiv(max(0, $collected) * 100, $target));
+        return (int) intdiv(max(0, $collected) * 100, $target);
+    }
+
+    /**
+     * Progres tampilan 0-100 (dibulatkan ke bawah, dibatasi 100). null bila target kosong atau 0.
+     */
+    public function progressPercent(?int $target, int $collected): ?int
+    {
+        $raw = $this->rawProgressPercent($target, $collected);
+
+        return $raw === null ? null : (int) min(100, $raw);
     }
 
     public function isAchieved(?int $target, int $collected): bool
     {
         return $target !== null && $target > 0 && $collected >= $target;
+    }
+
+    /**
+     * Milestone tertinggi (25, 50, 75, 100) yang baru dilewati saat persen naik.
+     * Mengembalikan null bila tidak ada target, persen turun/tetap, atau tidak melewati ambang baru.
+     */
+    public function highestCrossedMilestone(?int $beforePercent, ?int $afterPercent): ?int
+    {
+        if ($beforePercent === null || $afterPercent === null || $afterPercent <= $beforePercent) {
+            return null;
+        }
+
+        $crossed = null;
+        foreach (self::MILESTONES as $threshold) {
+            if ($beforePercent < $threshold && $afterPercent >= $threshold) {
+                $crossed = $threshold;
+            }
+        }
+
+        return $crossed;
     }
 
     /**
@@ -379,24 +412,36 @@ class SavingsCalculator
             $obligation = (int) ($target['obligations'][$userId] ?? 0);
             $contributed = (int) ($collected['per_user'][$userId] ?? 0);
             $personRemaining = $this->remaining($obligation, $contributed);
+            $personProgress = $obligation > 0 ? $this->progressPercent($obligation, $contributed) : null;
 
             $perPerson[$userId] = [
                 'obligation' => $obligation,
                 'contributed' => $contributed,
                 'remaining' => $personRemaining['remaining'],
                 'excess' => $personRemaining['excess'],
-                'progress_percent' => $obligation > 0 ? $this->progressPercent($obligation, $contributed) : null,
+                'progress_percent' => $personProgress,
+                'raw_progress_percent' => $obligation > 0 ? $this->rawProgressPercent($obligation, $contributed) : null,
+                'bar_percent' => $personProgress !== null ? $personProgress : ($contributed > 0 ? 100 : 0),
                 'need_to_save' => $this->needToSave($personRemaining['remaining'], $deadline, $today),
             ];
         }
 
+        $progressPercent = $this->progressPercent($target['amount'], $collected['total']);
         $barSegments = [];
-        if ($target['amount'] !== null && $target['amount'] > 0) {
-            $budgetLeft = 100;
+        if ($target['amount'] !== null && $target['amount'] > 0 && $progressPercent !== null) {
+            $budgetLeft = $progressPercent;
+            $lastActiveUid = null;
             foreach ($sortedIds as $uid) {
-                $pct = min($budgetLeft, (int) intdiv(max(0, (int) ($collected['per_user'][$uid] ?? 0)) * 100, $target['amount']));
+                $userCollected = max(0, (int) ($collected['per_user'][$uid] ?? 0));
+                if ($userCollected > 0) {
+                    $lastActiveUid = $uid;
+                }
+                $pct = min($budgetLeft, (int) intdiv($userCollected * 100, $target['amount']));
                 $barSegments[$uid] = $pct;
                 $budgetLeft -= $pct;
+            }
+            if ($budgetLeft > 0 && $lastActiveUid !== null) {
+                $barSegments[$lastActiveUid] += $budgetLeft;
             }
         } else {
             foreach ($sortedIds as $uid) {
@@ -404,6 +449,7 @@ class SavingsCalculator
             }
         }
 
+        $remainSegment = max(0, 100 - array_sum($barSegments));
         $actualTotalVal = $hasActual ? $actualTotal : null;
         $totalVariance = ($hasActual && $estimatedTotal > 0) ? ($actualTotal - $estimatedTotal) : null;
 
@@ -414,9 +460,11 @@ class SavingsCalculator
             'collected' => $collected['total'],
             'collected_by' => $collected['per_user'],
             'bar_segments' => $barSegments,
+            'remain_segment' => $remainSegment,
             'remaining' => $target['amount'] === null ? null : $remaining['remaining'],
             'excess' => $remaining['excess'],
-            'progress_percent' => $this->progressPercent($target['amount'], $collected['total']),
+            'progress_percent' => $progressPercent,
+            'raw_progress_percent' => $this->rawProgressPercent($target['amount'], $collected['total']),
             'achieved' => $this->isAchieved($target['amount'], $collected['total']),
             'per_person' => $perPerson,
             'need_to_save' => $target['amount'] === null

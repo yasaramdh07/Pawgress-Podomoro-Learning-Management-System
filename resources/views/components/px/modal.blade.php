@@ -2,6 +2,7 @@
     'id',
     'title',
     'open' => false,
+    'sheetMobile' => false,
 ])
 
 @php
@@ -10,14 +11,18 @@
 
 <div
     id="{{ $id }}"
-    class="px-modal-backdrop"
+    class="px-modal-backdrop {{ $sheetMobile ? 'px-modal-backdrop--sheet-mobile' : '' }}"
     data-px-modal-backdrop
     role="dialog"
     aria-modal="true"
     aria-labelledby="{{ $titleId }}"
     @if (! $open) hidden @endif
 >
-    <div class="px-modal" data-px-draggable="modal" data-px-drag-handle=".px-modal__head">
+    <div
+        class="px-modal {{ $sheetMobile ? 'px-modal--sheet-mobile' : '' }}"
+        data-px-draggable="modal"
+        data-px-drag-handle=".px-modal__head"
+    >
         <header class="px-modal__head">
             <span id="{{ $titleId }}">{{ $title }}</span>
             <button

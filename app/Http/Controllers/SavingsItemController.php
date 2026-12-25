@@ -80,7 +80,7 @@ class SavingsItemController extends Controller
 
     public function restore(Request $request, SavingsGoal $goal, int $itemId): RedirectResponse
     {
-        $item = SavingsItem::withTrashed()
+        $item = SavingsItem::onlyTrashed()
             ->where('goal_id', $goal->getKey())
             ->findOrFail($itemId);
 
@@ -88,8 +88,13 @@ class SavingsItemController extends Controller
 
         $this->goalService->restoreItem($item, $request->user());
 
+        $tab = (string) $request->input('tab', '');
+        $params = in_array($tab, ['contributions', 'history'], true)
+            ? ['goal' => $goal, 'tab' => $tab]
+            : $goal;
+
         return redirect()
-            ->route('savings.show', $goal)
+            ->route('savings.show', $params)
             ->with('status', 'Keperluan dipulihkan.');
     }
 }

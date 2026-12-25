@@ -73,6 +73,9 @@
     document.querySelectorAll('[data-px-modal-backdrop]:not([hidden])').forEach((backdrop) => {
       backdrop.hidden = true;
     });
+    document.querySelectorAll('details.px-dots-menu[open]').forEach((menu) => {
+      menu.removeAttribute('open');
+    });
     document.body.classList.remove('px-kbd-open');
     document.documentElement.style.setProperty('--kbd-inset', '0px');
   }
@@ -625,6 +628,7 @@
     const rootStyle = document.documentElement.style;
     if (window.innerWidth >= 1024) {
       rootStyle.setProperty('--bottom-nav-h', '0px');
+      rootStyle.setProperty('--bottom-bar-h', '0px');
       rootStyle.setProperty('--mini-player-h', '0px');
       rootStyle.setProperty('--mini-timer-h', '0px');
       rootStyle.setProperty('--fab-h', '0px');
@@ -633,12 +637,17 @@
 
     const kbdOpen = document.body.classList.contains('px-kbd-open');
     const nav = document.querySelector('.px-bottom-nav');
+    const bottomBar = document.querySelector('[data-px-bottom-bar]');
     const music = document.getElementById('px-music-player');
     const miniTimer = document.getElementById('px-mini-timer');
     const fab = document.querySelector('.px-fab');
 
     const navH = !kbdOpen && isElementVisible(nav)
       ? Math.max(64, Math.ceil(nav.getBoundingClientRect().height))
+      : 0;
+
+    const barH = !kbdOpen && isElementVisible(bottomBar)
+      ? Math.ceil(bottomBar.getBoundingClientRect().height)
       : 0;
 
     function overlayBottomClearance(el) {
@@ -651,7 +660,7 @@
       }
       // If dragged overlay sits in lower half of mobile viewport, reserve clearance so bottom content can scroll past it
       if (rect.bottom > window.innerHeight * 0.5) {
-        return Math.max(0, Math.ceil(window.innerHeight - navH - rect.top) + 8);
+        return Math.max(0, Math.ceil(window.innerHeight - navH - barH - rect.top) + 8);
       }
       return 0;
     }
@@ -664,6 +673,7 @@
         : 0;
 
     rootStyle.setProperty('--bottom-nav-h', navH + 'px');
+    rootStyle.setProperty('--bottom-bar-h', barH + 'px');
     rootStyle.setProperty('--mini-player-h', musicH + 'px');
     rootStyle.setProperty('--mini-timer-h', miniH + 'px');
     rootStyle.setProperty('--fab-h', fabH + 'px');
@@ -685,6 +695,7 @@
 
     [
       document.querySelector('.px-bottom-nav'),
+      document.querySelector('[data-px-bottom-bar]'),
       document.getElementById('px-music-player'),
       document.getElementById('px-mini-timer'),
       document.querySelector('.px-fab'),

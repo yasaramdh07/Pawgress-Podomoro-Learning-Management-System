@@ -131,7 +131,7 @@ class SavingsController extends Controller
 
     public function restore(Request $request, int $goalId): RedirectResponse
     {
-        $goal = SavingsGoal::withTrashed()->findOrFail($goalId);
+        $goal = SavingsGoal::onlyTrashed()->findOrFail($goalId);
         Gate::authorize('restore', $goal);
 
         $restored = $this->goalService->restoreGoal($goal, $request->user());

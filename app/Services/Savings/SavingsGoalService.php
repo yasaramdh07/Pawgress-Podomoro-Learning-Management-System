@@ -3,6 +3,7 @@
 namespace App\Services\Savings;
 
 use App\Exceptions\SavingsVersionConflictException;
+use App\Models\SavingsActivityLog;
 use App\Models\SavingsContribution;
 use App\Models\SavingsGoal;
 use App\Models\SavingsItem;
@@ -65,7 +66,14 @@ class SavingsGoalService
      */
     public function buildGoalViewData(SavingsGoal $goal, User $viewer): array
     {
-        $goal->loadMissing(['creator', 'items.shares', 'contributions.contributor', 'contributions.recorder']);
+        $goal->loadMissing(['creator', 'items.shares']);
+
+        $contributions = $goal->contributions()
+            ->with(['contributor', 'recorder'])
+            ->orderByDesc('contributed_on')
+            ->orderByDesc('id')
+            ->get();
+        $goal->setRelation('contributions', $contributions);
 
         $userIds = $this->workspace->userIds();
         $partner = $this->workspace->partnerOf($viewer);
@@ -91,11 +99,27 @@ class SavingsGoalService
 
         $summary['items'] = $enrichedItems;
 
+        $contributionCounts = [];
+        foreach ($userIds as $uid) {
+            $contributionCounts[$uid] = 0;
+        }
+        foreach ($contributions as $contrib) {
+            $uid = (int) $contrib->user_id;
+            $contributionCounts[$uid] = ($contributionCounts[$uid] ?? 0) + 1;
+        }
+
+        $activityLogs = $this->buildActivityTimeline($goal);
+        $wabulDialog = $this->resolveWabulDialog($goal, $summary, $isOverdue);
+
         return [
             'goal' => $goal,
             'summary' => $summary,
             'warnings' => $warnings,
             'isOverdue' => $isOverdue,
+            'wabulDialog' => $wabulDialog,
+            'contributions' => $contributions,
+            'contributionCounts' => $contributionCounts,
+            'activityLogs' => $activityLogs,
             'me' => $viewer,
             'partner' => $partner,
             'names' => $names,
@@ -173,6 +197,8 @@ class SavingsGoalService
             if ($itemsData !== null) {
                 $this->syncRepeaterItems($freshGoal, $actor, $itemsData);
             }
+
+            $this->syncAutomaticStatus($freshGoal->fresh(['items.shares', 'contributions']), $actor);
         });
 
         return $goal->fresh(['items.shares']);
@@ -192,6 +218,7 @@ class SavingsGoalService
             if ($goal->trashed()) {
                 $goal->restore();
                 $this->logger->goalRestored($goal, $actor);
+                $this->syncAutomaticStatus($goal->fresh(['items.shares', 'contributions']), $actor);
             }
         });
 
@@ -238,7 +265,12 @@ class SavingsGoalService
      */
     public function storeItem(SavingsGoal $goal, User $actor, array $itemData): SavingsItem
     {
-        return DB::transaction(fn (): SavingsItem => $this->createItemRecord($goal, $actor, $itemData));
+        return DB::transaction(function () use ($goal, $actor, $itemData): SavingsItem {
+            $item = $this->createItemRecord($goal, $actor, $itemData);
+            $this->syncAutomaticStatus($goal->fresh(['items.shares', 'contributions']), $actor);
+
+            return $item;
+        });
     }
 
     /**
@@ -249,43 +281,8 @@ class SavingsGoalService
     public function updateItem(SavingsItem $item, User $actor, array $itemData): SavingsItem
     {
         DB::transaction(function () use ($item, $actor, $itemData): void {
-            $item->loadMissing(['shares', 'goal']);
-            $before = $this->itemSnapshot($item);
-
-            $expectedVersion = array_key_exists('lock_version', $itemData)
-                ? (int) $itemData['lock_version']
-                : (int) $item->lock_version;
-
-            $name = trim((string) $itemData['name']);
-            $estimated = $this->normalizeOptionalAmount($itemData['estimated_amount'] ?? null);
-            $actual = $this->normalizeOptionalAmount($itemData['actual_amount'] ?? null);
-            $shares = $this->normalizeNonZeroShares($itemData['shares'] ?? []);
-
-            $affected = SavingsItem::query()
-                ->whereKey($item->getKey())
-                ->where('lock_version', $expectedVersion)
-                ->update([
-                    'name' => $name,
-                    'estimated_amount' => $estimated,
-                    'actual_amount' => $actual,
-                    'lock_version' => DB::raw('lock_version + 1'),
-                    'updated_at' => now(),
-                ]);
-
-            if ($affected === 0) {
-                throw new SavingsVersionConflictException();
-            }
-
-            $this->replaceShares($item->getKey(), $shares);
-
-            $after = [
-                'name' => $name,
-                'estimated' => $estimated,
-                'actual' => $actual,
-                'shares' => $shares,
-            ];
-
-            $this->logger->itemUpdated($item->goal, $actor, $item->fresh(['shares']), $before, $after);
+            $this->updateItemRecord($item, $actor, $itemData);
+            $this->syncAutomaticStatus($item->goal->fresh(['items.shares', 'contributions']), $actor);
         });
 
         return $item->fresh(['shares']);
@@ -297,6 +294,7 @@ class SavingsGoalService
             $item->loadMissing('goal');
             $item->delete();
             $this->logger->itemDeleted($item->goal, $actor, $item);
+            $this->syncAutomaticStatus($item->goal->fresh(['items.shares', 'contributions']), $actor);
         });
     }
 
@@ -307,10 +305,262 @@ class SavingsGoalService
             if ($item->trashed()) {
                 $item->restore();
                 $this->logger->itemRestored($item->goal, $actor, $item);
+                $this->syncAutomaticStatus($item->goal->fresh(['items.shares', 'contributions']), $actor);
             }
         });
 
         return $item->fresh(['shares']);
+    }
+
+    /**
+     * Catat setoran baru, periksa milestone, dan evaluasi status otomatis.
+     *
+     * @param  array{user_id: int, amount: int, contributed_on: string, note?: ?string}  $data
+     * @return array{contribution: SavingsContribution, milestone: ?int}
+     */
+    public function storeContribution(SavingsGoal $goal, User $actor, array $data): array
+    {
+        return DB::transaction(function () use ($goal, $actor, $data): array {
+            $userIds = $this->workspace->userIds();
+            $today = jkt_today();
+
+            $goalForBefore = $goal->fresh(['items.shares', 'contributions']);
+            $beforeSummary = $this->summarizeModel($goalForBefore, $userIds, $today);
+
+            $contribution = SavingsContribution::query()->create([
+                'goal_id' => $goal->getKey(),
+                'user_id' => (int) $data['user_id'],
+                'created_by' => $actor->getKey(),
+                'amount' => (int) $data['amount'],
+                'contributed_on' => (string) $data['contributed_on'],
+                'note' => $this->nullableText($data['note'] ?? null),
+                'lock_version' => 0,
+            ]);
+
+            $this->logger->contributionCreated($goal, $actor, $contribution);
+
+            $freshGoal = $goal->fresh(['items.shares', 'contributions']);
+            $afterSummary = $this->summarizeModel($freshGoal, $userIds, $today);
+
+            $milestone = $this->calculator->highestCrossedMilestone(
+                $beforeSummary['progress_percent'],
+                $afterSummary['progress_percent']
+            );
+
+            if ($milestone !== null) {
+                $this->logger->goalMilestone($freshGoal, $actor, $milestone);
+            }
+
+            $this->syncAutomaticStatus($freshGoal, $actor, $afterSummary);
+
+            return [
+                'contribution' => $contribution->fresh(['contributor', 'recorder']),
+                'milestone' => $milestone,
+            ];
+        });
+    }
+
+    /**
+     * @param  array{user_id: int, amount: int, contributed_on: string, note?: ?string, lock_version?: int}  $data
+     *
+     * @throws SavingsVersionConflictException
+     */
+    public function updateContribution(SavingsContribution $contribution, User $actor, array $data): SavingsContribution
+    {
+        DB::transaction(function () use ($contribution, $actor, $data): void {
+            $contribution->loadMissing('goal');
+            $before = $this->contributionSnapshot($contribution);
+
+            $expectedVersion = array_key_exists('lock_version', $data)
+                ? (int) $data['lock_version']
+                : (int) $contribution->lock_version;
+
+            $afterPayload = [
+                'user_id' => (int) $data['user_id'],
+                'amount' => (int) $data['amount'],
+                'contributed_on' => (string) $data['contributed_on'],
+                'note' => $this->nullableText($data['note'] ?? null),
+            ];
+
+            $affected = SavingsContribution::query()
+                ->whereKey($contribution->getKey())
+                ->where('lock_version', $expectedVersion)
+                ->update($afterPayload + [
+                    'lock_version' => DB::raw('lock_version + 1'),
+                    'updated_at' => now(),
+                ]);
+
+            if ($affected === 0) {
+                throw new SavingsVersionConflictException();
+            }
+
+            $freshContribution = $contribution->fresh();
+            $this->logger->contributionUpdated(
+                $contribution->goal,
+                $actor,
+                $freshContribution,
+                $before,
+                $this->contributionSnapshot($freshContribution)
+            );
+
+            $this->syncAutomaticStatus($contribution->goal->fresh(['items.shares', 'contributions']), $actor);
+        });
+
+        return $contribution->fresh(['contributor', 'recorder']);
+    }
+
+    public function deleteContribution(SavingsContribution $contribution, User $actor): void
+    {
+        DB::transaction(function () use ($contribution, $actor): void {
+            $contribution->loadMissing('goal');
+            $contribution->delete();
+            $this->logger->contributionDeleted($contribution->goal, $actor, $contribution);
+            $this->syncAutomaticStatus($contribution->goal->fresh(['items.shares', 'contributions']), $actor);
+        });
+    }
+
+    public function restoreContribution(SavingsContribution $contribution, User $actor): SavingsContribution
+    {
+        DB::transaction(function () use ($contribution, $actor): void {
+            $contribution->loadMissing('goal');
+            if ($contribution->trashed()) {
+                $contribution->restore();
+                $this->logger->contributionRestored($contribution->goal, $actor, $contribution);
+                $this->syncAutomaticStatus($contribution->goal->fresh(['items.shares', 'contributions']), $actor);
+            }
+        });
+
+        return $contribution->fresh(['contributor', 'recorder']);
+    }
+
+    /**
+     * Evaluasi status otomatis ('active' <-> 'achieved'). Status 'archived' tidak pernah diubah otomatis.
+     *
+     * @param  array<string, mixed>|null  $precomputedSummary
+     */
+    private function syncAutomaticStatus(SavingsGoal $goal, User $actor, ?array $precomputedSummary = null): void
+    {
+        if ($goal->status === SavingsGoal::STATUS_ARCHIVED) {
+            return;
+        }
+
+        $summary = $precomputedSummary ?? $this->summarizeModel($goal, $this->workspace->userIds(), jkt_today());
+        $shouldAchieve = (bool) $summary['achieved'];
+
+        if ($shouldAchieve && $goal->status !== SavingsGoal::STATUS_ACHIEVED) {
+            $goal->update([
+                'status' => SavingsGoal::STATUS_ACHIEVED,
+                'achieved_at' => now(),
+            ]);
+            $this->logger->goalAchieved($goal, $actor, (int) $summary['collected'], (int) $summary['target']);
+
+            return;
+        }
+
+        if (! $shouldAchieve && $goal->status === SavingsGoal::STATUS_ACHIEVED) {
+            $goal->update([
+                'status' => SavingsGoal::STATUS_ACTIVE,
+                'achieved_at' => null,
+            ]);
+            $this->logger->goalReactivated($goal, $actor, (int) $summary['collected'], $summary['target']);
+        }
+    }
+
+    /**
+     * @return array<int, array{log: SavingsActivityLog, restore_url: ?string, restore_label: ?string}>
+     */
+    private function buildActivityTimeline(SavingsGoal $goal): array
+    {
+        $logs = $goal->activityLogs()
+            ->with('actor')
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->get();
+
+        $trashedItemIds = array_fill_keys(
+            SavingsItem::onlyTrashed()
+                ->where('goal_id', $goal->getKey())
+                ->pluck('id')
+                ->map(fn ($id): int => (int) $id)
+                ->all(),
+            true
+        );
+
+        $trashedContributionIds = array_fill_keys(
+            SavingsContribution::onlyTrashed()
+                ->where('goal_id', $goal->getKey())
+                ->pluck('id')
+                ->map(fn ($id): int => (int) $id)
+                ->all(),
+            true
+        );
+
+        $linkedItems = [];
+        $linkedContributions = [];
+
+        return $logs->map(function (SavingsActivityLog $log) use (
+            $goal,
+            $trashedItemIds,
+            $trashedContributionIds,
+            &$linkedItems,
+            &$linkedContributions,
+        ): array {
+            $restoreUrl = null;
+            $restoreLabel = null;
+            $subjectId = $log->subject_id !== null ? (int) $log->subject_id : null;
+
+            if (
+                $log->action === 'item.deleted'
+                && $subjectId !== null
+                && isset($trashedItemIds[$subjectId])
+                && ! isset($linkedItems[$subjectId])
+            ) {
+                $linkedItems[$subjectId] = true;
+                $restoreUrl = route('savings.items.restore', [$goal->getKey(), $subjectId]);
+                $restoreLabel = 'Pulihkan keperluan';
+            } elseif (
+                $log->action === 'contribution.deleted'
+                && $subjectId !== null
+                && isset($trashedContributionIds[$subjectId])
+                && ! isset($linkedContributions[$subjectId])
+            ) {
+                $linkedContributions[$subjectId] = true;
+                $restoreUrl = route('savings.contributions.restore', [$goal->getKey(), $subjectId]);
+                $restoreLabel = 'Pulihkan setoran';
+            }
+
+            return [
+                'log' => $log,
+                'restore_url' => $restoreUrl,
+                'restore_label' => $restoreLabel,
+            ];
+        })->all();
+    }
+
+    /**
+     * @param  array<string, mixed>  $summary
+     * @return array{mood: string, text: string}
+     */
+    private function resolveWabulDialog(SavingsGoal $goal, array $summary, bool $isOverdue): array
+    {
+        if ($goal->status === SavingsGoal::STATUS_ACHIEVED || ! empty($summary['achieved'])) {
+            return [
+                'mood' => 'excited',
+                'text' => 'Target tercapai! Selamat, kalian berdua.',
+            ];
+        }
+
+        if ($isOverdue) {
+            return [
+                'mood' => 'focus',
+                'text' => 'Deadline sudah lewat. Yuk kejar sisanya.',
+            ];
+        }
+
+        return [
+            'mood' => 'happy',
+            'text' => 'Pelan-pelan juga sampai.',
+        ];
     }
 
     /**
@@ -327,7 +577,7 @@ class SavingsGoalService
             if ($itemId !== null && $existing->has($itemId)) {
                 /** @var SavingsItem $existingItem */
                 $existingItem = $existing->get($itemId);
-                $this->updateItem($existingItem, $actor, $payload);
+                $this->updateItemRecord($existingItem, $actor, $payload);
                 $keptIds[] = $itemId;
             } else {
                 $created = $this->createItemRecord($goal, $actor, $payload);
@@ -341,6 +591,52 @@ class SavingsGoalService
                 $this->logger->itemDeleted($goal, $actor, $existingItem);
             }
         }
+    }
+
+    /**
+     * @param  array<string, mixed>  $itemData
+     *
+     * @throws SavingsVersionConflictException
+     */
+    private function updateItemRecord(SavingsItem $item, User $actor, array $itemData): void
+    {
+        $item->loadMissing(['shares', 'goal']);
+        $before = $this->itemSnapshot($item);
+
+        $expectedVersion = array_key_exists('lock_version', $itemData)
+            ? (int) $itemData['lock_version']
+            : (int) $item->lock_version;
+
+        $name = trim((string) $itemData['name']);
+        $estimated = $this->normalizeOptionalAmount($itemData['estimated_amount'] ?? null);
+        $actual = $this->normalizeOptionalAmount($itemData['actual_amount'] ?? null);
+        $shares = $this->normalizeNonZeroShares($itemData['shares'] ?? []);
+
+        $affected = SavingsItem::query()
+            ->whereKey($item->getKey())
+            ->where('lock_version', $expectedVersion)
+            ->update([
+                'name' => $name,
+                'estimated_amount' => $estimated,
+                'actual_amount' => $actual,
+                'lock_version' => DB::raw('lock_version + 1'),
+                'updated_at' => now(),
+            ]);
+
+        if ($affected === 0) {
+            throw new SavingsVersionConflictException();
+        }
+
+        $this->replaceShares($item->getKey(), $shares);
+
+        $after = [
+            'name' => $name,
+            'estimated' => $estimated,
+            'actual' => $actual,
+            'shares' => $shares,
+        ];
+
+        $this->logger->itemUpdated($item->goal, $actor, $item->fresh(['shares']), $before, $after);
     }
 
     /**
@@ -495,6 +791,19 @@ class SavingsGoalService
             'estimated' => $item->estimated_amount,
             'actual' => $item->actual_amount,
             'shares' => $this->normalizeNonZeroShares($item->sharesMap()),
+        ];
+    }
+
+    /**
+     * @return array{user_id: int, amount: int, contributed_on: ?string, note: ?string}
+     */
+    private function contributionSnapshot(SavingsContribution $contribution): array
+    {
+        return [
+            'user_id' => (int) $contribution->user_id,
+            'amount' => (int) $contribution->amount,
+            'contributed_on' => $contribution->contributed_on?->format('Y-m-d'),
+            'note' => $contribution->note,
         ];
     }
 }

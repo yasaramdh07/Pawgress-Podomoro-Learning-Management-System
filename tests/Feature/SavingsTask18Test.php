@@ -173,11 +173,11 @@ class SavingsTask18Test extends TestCase
             ->pluck('summary')
             ->all();
 
-        $this->assertContains('membuat target Trip Bandung Akhir Tahun', $summaries);
-        $this->assertContains('menambah keperluan Ongkos kereta (Rp300.000)', $summaries);
-        $this->assertContains('menambah keperluan Oleh-oleh keluarga (belum ada perkiraan)', $summaries);
+        $this->assertContains('Ilyasa membuat target Trip Bandung Akhir Tahun', $summaries);
+        $this->assertContains('Ilyasa menambah keperluan Ongkos kereta (Rp300.000)', $summaries);
+        $this->assertContains('Ilyasa menambah keperluan Oleh-oleh keluarga (belum ada perkiraan)', $summaries);
         $this->assertTrue(
-            collect($summaries)->contains(fn (string $s): bool => str_contains($s, 'mengubah perkiraan Ongkos kereta dari Rp300.000 menjadi Rp350.000'))
+            collect($summaries)->contains(fn (string $s): bool => str_contains($s, 'Wangi') && str_contains($s, 'mengubah perkiraan Ongkos kereta dari Rp300.000 menjadi Rp350.000'))
         );
 
         // Arsipkan & aktifkan kembali

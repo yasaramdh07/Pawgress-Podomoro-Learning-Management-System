@@ -25,7 +25,6 @@ class SavingsCalculatorTest extends TestCase
 
     public function test_fifty_fifty_with_odd_amount_adds_remainder_to_smallest_user_id(): void
     {
-        // Urutan key tidak memengaruhi: pengguna dengan ID terkecil (10) selalu menerima sisa 1 rupiah
         $portions = $this->calc->splitAmount(100_001, [25 => 50, 10 => 50]);
 
         $this->assertSame([10 => 50_001, 25 => 50_000], $portions);
@@ -34,17 +33,14 @@ class SavingsCalculatorTest extends TestCase
 
     public function test_sixty_forty_and_custom_splits_with_rounding_remainder(): void
     {
-        // 100.003 x 60% = floor(60.001,8) = 60.001; 100.003 x 40% = floor(40.001,2) = 40.001; sisa 1 ke user 1
         $portions6040 = $this->calc->splitAmount(100_003, [1 => 60, 2 => 40]);
         $this->assertSame([1 => 60_002, 2 => 40_001], $portions6040);
         $this->assertSame(100_003, array_sum($portions6040));
 
-        // 100.003 dengan 40% untuk user 1 dan 60% untuk user 2 -> sisa 1 tetap ke user ID terkecil (1)
         $portions4060 = $this->calc->splitAmount(100_003, [1 => 40, 2 => 60]);
         $this->assertSame([1 => 40_002, 2 => 60_001], $portions4060);
         $this->assertSame(100_003, array_sum($portions4060));
 
-        // 101 dengan 33:67 -> floor 33 + floor 67 = 100, sisa 1 ke user 1 -> 34 + 67 = 101
         $portions3367 = $this->calc->splitAmount(101, [1 => 33, 2 => 67]);
         $this->assertSame([1 => 34, 2 => 67], $portions3367);
     }
@@ -63,33 +59,25 @@ class SavingsCalculatorTest extends TestCase
     public function test_three_mixed_items_plus_unbudgeted_item_compute_exact_obligations(): void
     {
         $items = [
-            // 1. Satu penanggung (user 2 = 100%) -> user 1: 0, user 2: 300.000
             ['id' => 1, 'name' => 'Tiket kereta Wangi', 'estimated' => 300_000, 'actual' => 295_000, 'shares' => [2 => 100]],
-            // 2. Berdua 50:50 angka ganjil -> user 1: 225.001, user 2: 225.000
             ['id' => 2, 'name' => 'Penginapan', 'estimated' => 450_001, 'actual' => null, 'shares' => [1 => 50, 2 => 50]],
-            // 3. Kustom 60:40 dengan sisa pembulatan -> 150.003: 90.001 + 60.001 + sisa 1 ke user 1 = 90.002 & 60.001
             ['id' => 3, 'name' => 'Makan bareng', 'estimated' => 150_003, 'actual' => 160_003, 'shares' => [1 => 60, 2 => 40]],
-            // 4. Keperluan tanpa perkiraan -> bagian keduanya 0, ditandai belum ada perkiraan
             ['id' => 4, 'name' => 'Oleh-oleh', 'estimated' => null, 'actual' => null, 'shares' => [1 => 50, 2 => 50]],
         ];
 
         $summary = $this->calc->summarize(
             items: $items,
-            manualTarget: 2_000_000, // harus diabaikan karena ada keperluan berbudget
+            manualTarget: 2_000_000,
             userIds: [2, 1],
             contributions: [],
             deadline: '2027-01-22',
             today: '2026-12-25',
         );
 
-        // Total target = 300.000 + 450.001 + 150.003 = 900.004
         $this->assertSame(900_004, $summary['target']);
         $this->assertSame('items', $summary['target_source']);
         $this->assertTrue($summary['manual_ignored']);
 
-        // User 1 = 0 + 225.001 + 90.002 = 315.003
-        // User 2 = 300.000 + 225.000 + 60.001 = 585.001
-        // Jumlah kewajiban = 900.004 (tepat sampai rupiah)
         $this->assertSame(315_003, $summary['per_person'][1]['obligation']);
         $this->assertSame(585_001, $summary['per_person'][2]['obligation']);
         $this->assertSame(
@@ -97,7 +85,6 @@ class SavingsCalculatorTest extends TestCase
             $summary['per_person'][1]['obligation'] + $summary['per_person'][2]['obligation']
         );
 
-        // Keperluan tanpa perkiraan & selisih aktual
         $this->assertSame(1, $summary['items_total']['unbudgeted_count']);
         $this->assertFalse($summary['items'][3]['has_estimate']);
         $this->assertSame([1 => 0, 2 => 0], $summary['items'][3]['portions']);
@@ -105,7 +92,6 @@ class SavingsCalculatorTest extends TestCase
         $this->assertNull($summary['items'][1]['variance']);
         $this->assertSame(10_000, $summary['items'][2]['variance']);
 
-        // Sisa 28 hari = 4 minggu (<= 8 minggu -> per minggu): ceil(900.004 / 4) = 225.001
         $this->assertSame('ok', $summary['need_to_save']['state']);
         $this->assertSame('week', $summary['need_to_save']['unit']);
         $this->assertSame(4, $summary['need_to_save']['periods']);
@@ -133,7 +119,6 @@ class SavingsCalculatorTest extends TestCase
         $this->assertSame(750_001, $summary['per_person'][1]['obligation']);
         $this->assertSame(750_000, $summary['per_person'][2]['obligation']);
 
-        // 121 hari -> 18 minggu (> 8 minggu) -> pakai bulan: ceil(121 / 30) = 5 bulan
         $this->assertSame('month', $summary['need_to_save']['unit']);
         $this->assertSame(5, $summary['need_to_save']['periods']);
         $this->assertSame(300_001, $summary['need_to_save']['amount']);
@@ -157,44 +142,125 @@ class SavingsCalculatorTest extends TestCase
         $this->assertSame('no_target', $summary['need_to_save']['state']);
     }
 
-    public function test_contributions_progress_excess_deadlines_and_warnings(): void
+    public function test_progress_boundaries_0_99_100_and_150_percent_plus_per_person_excess(): void
     {
-        $items = [
-            ['id' => 1, 'name' => 'Hotel', 'estimated' => 1_000_000, 'actual' => null, 'shares' => [1 => 50, 2 => 50]],
-        ];
-        $contributions = [
-            ['user_id' => 1, 'amount' => 600_000],
-            ['user_id' => 2, 'amount' => 550_000],
-        ];
+        $target = 1_000_000;
 
+        // 0%
+        $this->assertSame(0, $this->calc->progressPercent($target, 0));
+        $this->assertSame(0, $this->calc->rawProgressPercent($target, 0));
+        $this->assertFalse($this->calc->isAchieved($target, 0));
+
+        // 99% (dibulatkan ke bawah: 999.999 / 1.000.000 = 99,9999% -> harus 99, belum 100!)
+        $this->assertSame(99, $this->calc->progressPercent($target, 999_999));
+        $this->assertSame(99, $this->calc->rawProgressPercent($target, 999_999));
+        $this->assertFalse($this->calc->isAchieved($target, 999_999));
+
+        // 100%
+        $this->assertSame(100, $this->calc->progressPercent($target, 1_000_000));
+        $this->assertSame(100, $this->calc->rawProgressPercent($target, 1_000_000));
+        $this->assertTrue($this->calc->isAchieved($target, 1_000_000));
+
+        // 150%: tampilan dibatasi 100, raw 150, kelebihan terpisah 500.000
+        $this->assertSame(100, $this->calc->progressPercent($target, 1_500_000));
+        $this->assertSame(150, $this->calc->rawProgressPercent($target, 1_500_000));
+        $this->assertSame(['remaining' => 0, 'excess' => 500_000], $this->calc->remaining($target, 1_500_000));
+
+        // Ringkasan lengkap dengan 1 orang kurang setor & 1 orang lebih setor (total 150%)
         $summary = $this->calc->summarize(
-            items: $items,
+            items: [
+                ['id' => 1, 'name' => 'Kamar', 'estimated' => 1_000_000, 'actual' => null, 'shares' => [1 => 50, 2 => 50]],
+            ],
             manualTarget: null,
             userIds: [1, 2],
-            contributions: $contributions,
+            contributions: [
+                ['user_id' => 1, 'amount' => 300_000],
+                ['user_id' => 2, 'amount' => 1_200_000],
+            ],
             deadline: '2027-01-10',
             today: '2026-12-25',
         );
 
-        $this->assertSame(1_150_000, $summary['collected']);
+        $this->assertSame(1_500_000, $summary['collected']);
         $this->assertSame(0, $summary['remaining']);
-        $this->assertSame(150_000, $summary['excess']);
+        $this->assertSame(500_000, $summary['excess']);
         $this->assertSame(100, $summary['progress_percent']);
-        $this->assertTrue($summary['achieved']);
-        $this->assertSame('done', $summary['need_to_save']['state']);
-        $this->assertSame(100_000, $summary['per_person'][1]['excess']);
-        $this->assertSame(50_000, $summary['per_person'][2]['excess']);
+        $this->assertSame(150, $summary['raw_progress_percent']);
+        $this->assertSame(100, array_sum($summary['bar_segments']));
+        $this->assertSame(0, $summary['remain_segment']);
 
-        // Overdue & tanpa deadline
-        $overdue = $this->calc->needToSave(200_000, '2026-12-20', '2026-12-25');
+        // User 1 masih kurang 200.000 (60%), User 2 kelebihan 700.000 (tampilan 100%)
+        $this->assertSame(200_000, $summary['per_person'][1]['remaining']);
+        $this->assertSame(0, $summary['per_person'][1]['excess']);
+        $this->assertSame(60, $summary['per_person'][1]['progress_percent']);
+
+        $this->assertSame(0, $summary['per_person'][2]['remaining']);
+        $this->assertSame(700_000, $summary['per_person'][2]['excess']);
+        $this->assertSame(100, $summary['per_person'][2]['progress_percent']);
+        $this->assertSame(240, $summary['per_person'][2]['raw_progress_percent']);
+    }
+
+    public function test_need_to_save_weekly_vs_monthly_exact_8_weeks_today_1_day_left_overdue_and_no_deadline(): void
+    {
+        $today = '2026-12-25';
+
+        // 1. Hari tersisa = 1 -> ceil(1 / 7) = 1 minggu
+        $oneDay = $this->calc->needToSave(450_000, '2026-12-26', $today);
+        $this->assertSame('ok', $oneDay['state']);
+        $this->assertSame('week', $oneDay['unit']);
+        $this->assertSame(1, $oneDay['periods']);
+        $this->assertSame(450_000, $oneDay['amount']);
+
+        // 2. Deadline hari ini (0 hari tersisa) -> minimal 1 minggu, belum lewat deadline
+        $dueToday = $this->calc->needToSave(450_000, '2026-12-25', $today);
+        $this->assertSame('ok', $dueToday['state']);
+        $this->assertSame('week', $dueToday['unit']);
+        $this->assertSame(1, $dueToday['periods']);
+        $this->assertSame(450_000, $dueToday['amount']);
+
+        // 3. Tepat 8 minggu (56 hari: 2026-12-25 -> 2027-02-19) -> masih per minggu (periods = 8), dibulatkan ke atas
+        $exact8Weeks = $this->calc->needToSave(1_000_001, '2027-02-19', $today);
+        $this->assertSame('ok', $exact8Weeks['state']);
+        $this->assertSame('week', $exact8Weeks['unit']);
+        $this->assertSame(8, $exact8Weeks['periods']);
+        $this->assertSame(125_001, $exact8Weeks['amount']); // ceil(1.000.001 / 8) = 125.001
+
+        // 4. Lebih dari 8 minggu (57 hari: 2026-12-25 -> 2027-02-20) -> beralih ke per bulan (ceil(57 / 30) = 2 bulan)
+        $over8Weeks = $this->calc->needToSave(1_000_001, '2027-02-20', $today);
+        $this->assertSame('ok', $over8Weeks['state']);
+        $this->assertSame('month', $over8Weeks['unit']);
+        $this->assertSame(2, $over8Weeks['periods']);
+        $this->assertSame(500_001, $over8Weeks['amount']);
+
+        // 5. Deadline lewat dengan sisa > 0 -> status overdue ("lewat deadline")
+        $overdue = $this->calc->needToSave(200_000, '2026-12-24', $today);
         $this->assertSame('overdue', $overdue['state']);
+        $this->assertSame(200_000, $overdue['remaining']);
 
-        $noDeadline = $this->calc->needToSave(200_000, null, '2026-12-25');
+        // 6. Tanpa deadline
+        $noDeadline = $this->calc->needToSave(200_000, null, $today);
         $this->assertSame('no_deadline', $noDeadline['state']);
 
+        // 7. Sisa 0 walaupun deadline sudah lewat -> sudah selesai ('done')
+        $done = $this->calc->needToSave(0, '2026-12-01', $today);
+        $this->assertSame('done', $done['state']);
+
         // Peringatan tanggal non-blokir
-        $warnings = $this->calc->goalWarnings('2026-12-20', '2026-12-25', '2026-12-25');
+        $warnings = $this->calc->goalWarnings('2026-12-20', '2026-12-25', $today);
         $this->assertContains('deadline_after_activity', $warnings);
         $this->assertContains('activity_past', $warnings);
+    }
+
+    public function test_highest_crossed_milestone_only_triggers_upward_and_picks_highest(): void
+    {
+        $this->assertNull($this->calc->highestCrossedMilestone(null, 50));
+        $this->assertNull($this->calc->highestCrossedMilestone(50, null));
+        $this->assertNull($this->calc->highestCrossedMilestone(0, 24));
+        $this->assertSame(25, $this->calc->highestCrossedMilestone(0, 25));
+        $this->assertNull($this->calc->highestCrossedMilestone(25, 49));
+        $this->assertSame(75, $this->calc->highestCrossedMilestone(20, 80));
+        $this->assertSame(100, $this->calc->highestCrossedMilestone(10, 100));
+        $this->assertNull($this->calc->highestCrossedMilestone(80, 40)); // turun tidak pernah memicu milestone
+        $this->assertNull($this->calc->highestCrossedMilestone(50, 50)); // tetap tidak memicu milestone
     }
 }

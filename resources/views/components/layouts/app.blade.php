@@ -367,7 +367,18 @@
     @endif
 
     <div class="px-toast-stack" aria-live="polite">
-        @if (session('status'))
+        @if (session('savings_milestone'))
+            <x-px.toast
+                wabul="excited"
+                :duration="6000"
+                data-px-milestone="{{ (int) session('savings_milestone') }}"
+            >
+                <strong>Wah, sudah {{ (int) session('savings_milestone') }}%!</strong>
+                @if (session('status'))
+                    <span class="d-block px-caption">{{ session('status') }}</span>
+                @endif
+            </x-px.toast>
+        @elseif (session('status'))
             <x-px.toast
                 :undo-url="session('undo_url')"
                 :duration="session('undo_url') ? 10000 : 4000"
