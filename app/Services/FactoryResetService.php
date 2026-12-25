@@ -33,6 +33,11 @@ class FactoryResetService
         'gemini_messages',
         'music_tracks',
         'game_scores',
+        'savings_activity_logs',
+        'savings_contributions',
+        'savings_item_shares',
+        'savings_items',
+        'savings_goals',
         'daily_stats',
         'streaks',
     ];

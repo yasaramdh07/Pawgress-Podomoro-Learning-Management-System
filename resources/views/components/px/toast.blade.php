@@ -2,6 +2,8 @@
     'variant' => 'success',
     'icon' => null,
     'duration' => 4000,
+    'undoUrl' => null,
+    'undoLabel' => 'Batalkan',
 ])
 
 @php
@@ -31,6 +33,15 @@
     </span>
 
     <span class="px-toast__text">{{ $slot }}</span>
+
+    @if ($undoUrl)
+        <form method="POST" action="{{ $undoUrl }}" class="d-inline flex-shrink-0">
+            @csrf
+            <button type="submit" class="px-btn px-btn--lav px-toast__action">
+                {{ $undoLabel }}
+            </button>
+        </form>
+    @endif
 
     <button
         type="button"

@@ -13,6 +13,8 @@ use App\Http\Controllers\MusicController;
 use App\Http\Controllers\NoteTidyController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ProgressController;
+use App\Http\Controllers\SavingsController;
+use App\Http\Controllers\SavingsItemController;
 use App\Http\Controllers\ScheduleController;
 use App\Http\Controllers\StudyNoteController;
 use App\Http\Controllers\TaskController;
@@ -107,6 +109,22 @@ Route::middleware(['auth', EnsurePasswordChanged::class])->group(function () {
     Route::get('/game/tumpuk-wabul', [GameController::class, 'tumpukWabul'])->name('game.tumpuk-wabul');
     Route::get('/game/wabul-run', [GameController::class, 'wabulRun'])->name('game.wabul-run');
     Route::post('/game/scores', [GameController::class, 'storeScore'])->name('game.scores.store');
+
+    Route::get('/savings', [SavingsController::class, 'index'])->name('savings.index');
+    Route::get('/savings/create', [SavingsController::class, 'create'])->name('savings.create');
+    Route::post('/savings', [SavingsController::class, 'store'])->name('savings.store');
+    Route::get('/savings/{goal}', [SavingsController::class, 'show'])->name('savings.show');
+    Route::get('/savings/{goal}/edit', [SavingsController::class, 'edit'])->name('savings.edit');
+    Route::patch('/savings/{goal}', [SavingsController::class, 'update'])->name('savings.update');
+    Route::delete('/savings/{goal}', [SavingsController::class, 'destroy'])->name('savings.destroy');
+    Route::post('/savings/{goalId}/restore', [SavingsController::class, 'restore'])->whereNumber('goalId')->name('savings.restore');
+    Route::post('/savings/{goal}/archive', [SavingsController::class, 'archive'])->name('savings.archive');
+    Route::post('/savings/{goal}/unarchive', [SavingsController::class, 'unarchive'])->name('savings.unarchive');
+
+    Route::post('/savings/{goal}/items', [SavingsItemController::class, 'store'])->name('savings.items.store');
+    Route::patch('/savings/{goal}/items/{item}', [SavingsItemController::class, 'update'])->name('savings.items.update');
+    Route::delete('/savings/{goal}/items/{item}', [SavingsItemController::class, 'destroy'])->name('savings.items.destroy');
+    Route::post('/savings/{goal}/items/{itemId}/restore', [SavingsItemController::class, 'restore'])->whereNumber('itemId')->name('savings.items.restore');
 
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.index');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');

@@ -28,3 +28,4 @@
 <script src="{{ $assetV('assets/js/note-tidy.js') }}" defer></script>
 <script src="{{ $assetV('assets/js/music.js') }}" defer></script>
 <script src="{{ $assetV('assets/js/alerts.js') }}" defer></script>
+<script src="{{ $assetV('assets/js/money-input.js') }}" defer></script>
