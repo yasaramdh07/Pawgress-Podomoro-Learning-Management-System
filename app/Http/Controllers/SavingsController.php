@@ -122,12 +122,33 @@ class SavingsController extends Controller
         Gate::authorize('delete', $goal);
 
         $goalId = $goal->getKey();
-        $this->goalService->deleteGoal($goal, $request->user());
+        $deleteLinkedAgenda = $request->has('delete_linked_event')
+            ? $request->boolean('delete_linked_event')
+            : true;
+
+        $this->goalService->deleteGoal($goal, $request->user(), $deleteLinkedAgenda);
 
         return redirect()
             ->route('savings.index')
             ->with('status', 'Target dihapus.')
             ->with('undo_url', route('savings.restore', $goalId));
+    }
+
+    public function syncAgenda(Request $request, SavingsGoal $goal): RedirectResponse
+    {
+        Gate::authorize('update', $goal);
+
+        if ($goal->activity_date === null) {
+            return redirect()
+                ->route('savings.show', $goal)
+                ->with('status', 'Isi tanggal kegiatan terlebih dahulu.');
+        }
+
+        $this->goalService->syncGoalAgenda($goal, $request->user());
+
+        return redirect()
+            ->route('savings.show', $goal)
+            ->with('status', 'Agenda berdua dibuat.');
     }
 
     public function restore(Request $request, int $goalId): RedirectResponse

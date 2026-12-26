@@ -3,6 +3,7 @@
 namespace App\Services\Savings;
 
 use App\Exceptions\SavingsVersionConflictException;
+use App\Models\Event;
 use App\Models\SavingsActivityLog;
 use App\Models\SavingsContribution;
 use App\Models\SavingsGoal;
@@ -17,6 +18,7 @@ class SavingsGoalService
         private readonly SavingsCalculator $calculator,
         private readonly SavingsWorkspace $workspace,
         private readonly ActivityLogger $logger,
+        private readonly GoalAgendaSync $agendaSync,
     ) {}
 
     /**
@@ -175,7 +177,7 @@ class SavingsGoalService
      */
     public function buildGoalViewData(SavingsGoal $goal, User $viewer): array
     {
-        $goal->loadMissing(['creator', 'items.shares']);
+        $goal->loadMissing(['creator', 'items.shares', 'linkedEvent']);
 
         $contributions = $goal->contributions()
             ->with(['contributor', 'recorder'])
@@ -231,6 +233,7 @@ class SavingsGoalService
             'contributions' => $contributions,
             'contributionCounts' => $contributionCounts,
             'activityLogs' => $activityLogs,
+            'linkedEvent' => $goal->linkedEvent,
             'me' => $viewer,
             'partner' => $partner,
             'names' => $names,
@@ -263,7 +266,9 @@ class SavingsGoalService
                 $this->createItemRecord($goal, $actor, $itemPayload);
             }
 
-            return $goal->fresh(['items.shares']);
+            $this->agendaSync->sync($goal, $actor);
+
+            return $goal->fresh(['items.shares', 'linkedEvent']);
         });
     }
 
@@ -310,14 +315,16 @@ class SavingsGoalService
             }
 
             $this->syncAutomaticStatus($freshGoal->fresh(['items.shares', 'contributions']), $actor);
+            $this->agendaSync->sync($freshGoal->fresh(), $actor);
         });
 
-        return $goal->fresh(['items.shares']);
+        return $goal->fresh(['items.shares', 'linkedEvent']);
     }
 
-    public function deleteGoal(SavingsGoal $goal, User $actor): void
+    public function deleteGoal(SavingsGoal $goal, User $actor, bool $deleteLinkedAgenda = true): void
     {
-        DB::transaction(function () use ($goal, $actor): void {
+        DB::transaction(function () use ($goal, $actor, $deleteLinkedAgenda): void {
+            $this->agendaSync->onGoalDeleted($goal, $deleteLinkedAgenda);
             $goal->delete();
             $this->logger->goalDeleted($goal, $actor);
         });
@@ -329,11 +336,18 @@ class SavingsGoalService
             if ($goal->trashed()) {
                 $goal->restore();
                 $this->logger->goalRestored($goal, $actor);
-                $this->syncAutomaticStatus($goal->fresh(['items.shares', 'contributions']), $actor);
+                $fresh = $goal->fresh(['items.shares', 'contributions']);
+                $this->syncAutomaticStatus($fresh, $actor);
+                $this->agendaSync->onGoalRestored($fresh, $actor);
             }
         });
 
-        return $goal->fresh(['items.shares']);
+        return $goal->fresh(['items.shares', 'linkedEvent']);
+    }
+
+    public function syncGoalAgenda(SavingsGoal $goal, User $actor): ?Event
+    {
+        return DB::transaction(fn (): ?Event => $this->agendaSync->sync($goal, $actor));
     }
 
     public function archiveGoal(SavingsGoal $goal, User $actor): SavingsGoal

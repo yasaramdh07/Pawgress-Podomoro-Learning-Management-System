@@ -113,6 +113,9 @@
                                         @if (! empty($item['is_shared']))
                                             <x-px.shared-badge :avatars="$item['shared_avatars'] ?? []" />
                                         @endif
+                                        @if (! empty($item['is_savings']))
+                                            <x-px.badge variant="new" icon="coin">Celengan</x-px.badge>
+                                        @endif
                                         @if (! empty($item['is_overlapping']))
                                             <x-px.badge variant="urgent" icon="alert">Tumpang tindih</x-px.badge>
                                         @endif

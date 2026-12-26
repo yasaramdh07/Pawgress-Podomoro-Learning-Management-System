@@ -323,6 +323,10 @@
                                                         <x-px.shared-badge :avatars="$item['shared_avatars'] ?? []" />
                                                     @endif
 
+                                                    @if (! empty($item['is_savings']))
+                                                        <x-px.badge variant="new" icon="coin">Celengan</x-px.badge>
+                                                    @endif
+
                                                     @if ($item['is_overlapping'])
                                                         <x-px.badge variant="urgent" icon="alert">
                                                             Tumpang tindih
@@ -372,7 +376,9 @@
                                                 </div>
 
                                                 <x-px.modal id="del-event-{{ $item['id'] }}" title="Hapus agenda ini?">
-                                                    @if (! empty($item['is_shared']))
+                                                    @if (! empty($item['is_savings']))
+                                                        <p class="m-0">Hapus agenda ini? Agenda juga akan hilang dari agenda pasangan, tetapi target di Celengan tidak ikut terhapus.</p>
+                                                    @elseif (! empty($item['is_shared']))
                                                         <p class="m-0">Hapus agenda ini? Agenda juga akan hilang dari agenda pasangan.</p>
                                                     @else
                                                         <p class="m-0">Hapus agenda "{{ $item['title'] }}"?</p>

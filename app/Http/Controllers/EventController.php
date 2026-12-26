@@ -54,7 +54,7 @@ class EventController extends Controller
     public function edit(Request $request, Event $event, AgendaBuilder $agendaBuilder): View
     {
         Gate::authorize('update', $event);
-        $event->load(['user', 'updatedBy']);
+        $event->load(['user', 'updatedBy', 'savingsGoal']);
 
         return view('pages.events.edit', [
             'event' => $event,
@@ -93,7 +93,7 @@ class EventController extends Controller
                 return response()->json(['message' => $e->getMessage()], 409);
             }
 
-            $fresh = $event->fresh(['user', 'updatedBy']);
+            $fresh = $event->fresh(['user', 'updatedBy', 'savingsGoal']);
 
             return response()->view('pages.events.edit', [
                 'event' => $fresh,
@@ -136,7 +136,7 @@ class EventController extends Controller
                 return response()->json(['message' => $e->getMessage()], 409);
             }
 
-            $fresh = $event->fresh(['user', 'updatedBy']);
+            $fresh = $event->fresh(['user', 'updatedBy', 'savingsGoal']);
 
             return response()->view('pages.events.edit', [
                 'event' => $fresh,

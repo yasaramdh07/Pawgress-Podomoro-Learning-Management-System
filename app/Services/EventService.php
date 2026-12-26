@@ -53,7 +53,17 @@ class EventService
                 throw new AuthorizationException('Hanya pembuat yang dapat menjadikan agenda ini pribadi lagi.');
             }
 
-            $isPrivate = $isShared ? false : (bool) ($data['is_private'] ?? false);
+            if ($event->isLinkedToSavings()) {
+                $isShared = true;
+                $isPrivate = false;
+                $resolvedTitle = (string) $event->title;
+                $resolvedDate = $event->date?->format('Y-m-d');
+            } else {
+                $isPrivate = $isShared ? false : (bool) ($data['is_private'] ?? false);
+                $resolvedTitle = trim((string) $data['title']);
+                $resolvedDate = $data['date'];
+            }
+
             $expectedVersion = array_key_exists('lock_version', $data)
                 ? (int) $data['lock_version']
                 : (int) $event->lock_version;
@@ -62,8 +72,8 @@ class EventService
                 ->whereKey($event->getKey())
                 ->where('lock_version', $expectedVersion)
                 ->update([
-                    'title' => trim((string) $data['title']),
-                    'date' => $data['date'],
+                    'title' => $resolvedTitle,
+                    'date' => $resolvedDate,
                     'start_time' => $this->normalizeTime($data['start_time'] ?? null),
                     'end_time' => $this->normalizeTime($data['end_time'] ?? null),
                     'notes' => isset($data['notes']) && trim((string) $data['notes']) !== ''

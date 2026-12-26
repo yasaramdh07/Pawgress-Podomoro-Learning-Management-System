@@ -47,6 +47,10 @@ class EventPolicy
 
     public function unshare(User $user, Event $event): bool
     {
+        if ($event->isLinkedToSavings()) {
+            return false;
+        }
+
         return $event->user_id === $user->id;
     }
 

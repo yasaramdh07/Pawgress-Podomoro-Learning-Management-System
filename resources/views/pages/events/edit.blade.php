@@ -1,5 +1,7 @@
 @php
-    $sharedChecked = (bool) old('is_shared', $event->is_shared);
+    $isLinkedToSavings = $event->isLinkedToSavings();
+    $linkedSavingsGoal = $event->savingsGoal;
+    $sharedChecked = $isLinkedToSavings ? true : (bool) old('is_shared', $event->is_shared);
     $sharedAvatars = [];
     if ($event->is_shared) {
         $sharedAvatars[] = $event->user->avatarUrl();
@@ -55,9 +57,14 @@
                 @method('PATCH')
                 <input type="hidden" name="lock_version" value="{{ $event->lock_version }}">
 
-                @if ($event->is_shared)
+                @if ($event->is_shared || $isLinkedToSavings)
                     <div class="d-flex flex-wrap align-items-center gap-2">
-                        <x-px.shared-badge :avatars="$sharedAvatars" />
+                        @if ($event->is_shared)
+                            <x-px.shared-badge :avatars="$sharedAvatars" />
+                        @endif
+                        @if ($isLinkedToSavings)
+                            <x-px.badge variant="new" icon="coin">Celengan</x-px.badge>
+                        @endif
                         <span class="px-caption">
                             Dibuat oleh {{ $event->user->name }}
                             @if ($event->updatedBy)
@@ -67,22 +74,44 @@
                     </div>
                 @endif
 
-                <x-px.input
-                    name="title"
-                    label="Judul agenda"
-                    :value="$event->title"
-                    required
-                />
+                <div class="d-flex flex-column gap-1">
+                    <x-px.input
+                        name="title"
+                        label="Judul agenda"
+                        :value="$event->title"
+                        :disabled="$isLinkedToSavings"
+                        required
+                    />
+                    @if ($isLinkedToSavings)
+                        @if ($linkedSavingsGoal)
+                            <a href="{{ route('savings.show', $linkedSavingsGoal) }}" class="px-caption">
+                                Ubah di Celengan
+                            </a>
+                        @else
+                            <span class="px-caption">Ubah di Celengan</span>
+                        @endif
+                    @endif
+                </div>
 
                 <div class="row g-3">
-                    <div class="col-12 col-md-4">
+                    <div class="col-12 col-md-4 d-flex flex-column gap-1">
                         <x-px.input
                             name="date"
                             type="date"
                             label="Tanggal (WIB)"
                             :value="$event->date->format('Y-m-d')"
+                            :disabled="$isLinkedToSavings"
                             required
                         />
+                        @if ($isLinkedToSavings)
+                            @if ($linkedSavingsGoal)
+                                <a href="{{ route('savings.show', $linkedSavingsGoal) }}" class="px-caption">
+                                    Ubah di Celengan
+                                </a>
+                            @else
+                                <span class="px-caption">Ubah di Celengan</span>
+                            @endif
+                        @endif
                     </div>
 
                     <div class="col-12 col-sm-6 col-md-4">
@@ -123,7 +152,12 @@
                     rows="3"
                 />
 
-                @if (! $event->is_shared || $canUnshare)
+                @if ($isLinkedToSavings)
+                    <input type="hidden" name="is_shared" value="1">
+                    <span class="px-hint">
+                        Agenda ini terhubung ke target Celengan (selalu berdua). Jam dan catatan tetap bebas diubah di sini.
+                    </span>
+                @elseif (! $event->is_shared || $canUnshare)
                     <div class="d-flex flex-column gap-2">
                         <input type="hidden" name="is_shared" value="0">
                         <label class="px-check">
@@ -175,7 +209,7 @@
                     <x-px.button type="submit" icon="check">Simpan agenda</x-px.button>
                     <x-px.button :href="route('schedules.index', ['tab' => 'agenda'])" variant="ghost">Batal</x-px.button>
 
-                    @if ($event->is_shared && $canUnshare)
+                    @if (! $isLinkedToSavings && $event->is_shared && $canUnshare)
                         <button
                             id="btn-unshare-event-{{ $event->id }}"
                             type="button"
@@ -190,7 +224,7 @@
         </x-px.card>
     </div>
 
-    @if ($event->is_shared && $canUnshare)
+    @if (! $isLinkedToSavings && $event->is_shared && $canUnshare)
         <x-px.modal id="unshare-event-{{ $event->id }}" title="Jadikan pribadi lagi?">
             <p class="m-0">Agenda ini tidak akan tampil lagi di agenda pasangan.</p>
             <x-slot:footer>
@@ -205,7 +239,9 @@
     @endif
 
     <x-px.modal id="del-event-edit-{{ $event->id }}" title="Hapus agenda ini?">
-        @if ($event->is_shared)
+        @if ($isLinkedToSavings)
+            <p class="m-0">Hapus agenda ini? Agenda juga akan hilang dari agenda pasangan, tetapi target di Celengan tidak ikut terhapus.</p>
+        @elseif ($event->is_shared)
             <p class="m-0">Hapus agenda ini? Agenda juga akan hilang dari agenda pasangan.</p>
         @else
             <p class="m-0">Hapus agenda "{{ $event->title }}"?</p>

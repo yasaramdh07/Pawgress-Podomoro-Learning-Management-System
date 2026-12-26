@@ -207,7 +207,7 @@ class AgendaBuilder
     private function loadEvents(User $user, Carbon $start, Carbon $end, bool $includePartner, ?User $partner = null): Collection
     {
         $query = Event::query()
-            ->with('user:id,name,username,avatar_path')
+            ->with(['user:id,name,username,avatar_path', 'savingsGoal:id,title'])
             ->whereBetween('date', [$start->toDateString(), $end->toDateString()]);
 
         if ($includePartner) {
@@ -331,6 +331,9 @@ class AgendaBuilder
             'short_time' => $shortTime,
             'is_private' => $event->is_private,
             'is_shared' => $isShared,
+            'is_savings' => $event->isLinkedToSavings(),
+            'savings_goal_id' => $event->savings_goal_id,
+            'savings_url' => $event->savingsGoal ? route('savings.show', $event->savingsGoal) : null,
             'is_owner' => $isOwner,
             'can_edit' => $canEdit,
             'can_delete' => $canEdit,

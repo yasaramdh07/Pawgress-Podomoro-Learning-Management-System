@@ -151,6 +151,9 @@
                             {{ $goal->categoryLabel() }}
                             @if ($goal->activity_date)
                                 · Kegiatan: {{ $goal->activity_date->locale('id')->translatedFormat('j M Y') }}
+                                @if (! empty($linkedEvent))
+                                    (<a href="{{ route('events.edit', $linkedEvent) }}">Lihat agenda</a>)
+                                @endif
                             @endif
                             @if ($goal->deadline)
                                 · Deadline: {{ $goal->deadline->locale('id')->translatedFormat('j M Y') }}
@@ -160,6 +163,21 @@
 
                     @if (filled($goal->note))
                         <p class="px-prose m-0">{{ $goal->note }}</p>
+                    @endif
+
+                    @if ($goal->activity_date && empty($linkedEvent))
+                        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 px-savings-notice mt-1">
+                            <div class="d-flex align-items-center gap-2">
+                                <x-px.icon name="calendar-plus" :size="16" />
+                                <span>Agenda terkait belum ada.</span>
+                            </div>
+                            <form method="POST" action="{{ route('savings.sync-agenda', $goal) }}">
+                                @csrf
+                                <x-px.button type="submit" variant="lav" icon="calendar-plus">
+                                    Buat agenda
+                                </x-px.button>
+                            </form>
+                        </div>
                     @endif
                 </div>
             </x-px.card>
@@ -886,12 +904,31 @@
     </x-px.modal>
 
     <x-px.modal id="del-savings-goal-{{ $goal->id }}" title="Hapus target ini?">
-        <p class="m-0">Hapus target ini? Setoran dan keperluannya ikut hilang. Agenda terkait juga dihapus.</p>
+        <div class="d-flex flex-column gap-3">
+            <p class="m-0">Hapus target ini? Setoran dan keperluannya ikut hilang.</p>
+
+            @if ($goal->activity_date !== null || ! empty($linkedEvent))
+                <div>
+                    <input type="hidden" name="delete_linked_event" value="0" form="form-del-savings-goal-{{ $goal->id }}">
+                    <label class="px-check">
+                        <input
+                            type="checkbox"
+                            name="delete_linked_event"
+                            value="1"
+                            checked
+                            form="form-del-savings-goal-{{ $goal->id }}"
+                        >
+                        <span>Hapus agenda terkait juga?</span>
+                    </label>
+                </div>
+            @endif
+        </div>
+
         <x-slot:footer>
             <x-px.button type="button" variant="ghost" data-px-modal-close data-px-modal-focus>
                 Batal
             </x-px.button>
-            <form method="POST" action="{{ route('savings.destroy', $goal) }}">
+            <form id="form-del-savings-goal-{{ $goal->id }}" method="POST" action="{{ route('savings.destroy', $goal) }}">
                 @csrf
                 @method('DELETE')
                 <x-px.button type="submit" variant="danger" icon="trash">

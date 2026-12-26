@@ -121,6 +121,7 @@ Route::middleware(['auth', EnsurePasswordChanged::class])->group(function () {
     Route::post('/savings/{goalId}/restore', [SavingsController::class, 'restore'])->whereNumber('goalId')->name('savings.restore');
     Route::post('/savings/{goal}/archive', [SavingsController::class, 'archive'])->name('savings.archive');
     Route::post('/savings/{goal}/unarchive', [SavingsController::class, 'unarchive'])->name('savings.unarchive');
+    Route::post('/savings/{goal}/sync-agenda', [SavingsController::class, 'syncAgenda'])->name('savings.sync-agenda');
 
     Route::post('/savings/{goal}/items', [SavingsItemController::class, 'store'])->name('savings.items.store');
     Route::patch('/savings/{goal}/items/{item}', [SavingsItemController::class, 'update'])->name('savings.items.update');

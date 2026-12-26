@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class SavingsGoal extends Model
@@ -82,6 +83,11 @@ class SavingsGoal extends Model
     public function activityLogs(): HasMany
     {
         return $this->hasMany(SavingsActivityLog::class, 'goal_id')->orderByDesc('created_at')->orderByDesc('id');
+    }
+
+    public function linkedEvent(): HasOne
+    {
+        return $this->hasOne(Event::class, 'savings_goal_id')->orderBy('id');
     }
 
     public function categoryLabel(): string

@@ -20,6 +20,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'is_shared',
     'updated_by',
     'lock_version',
+    'savings_goal_id',
 ])]
 class Event extends Model
 {
@@ -36,6 +37,7 @@ class Event extends Model
             'is_private' => 'boolean',
             'is_shared' => 'boolean',
             'lock_version' => 'integer',
+            'savings_goal_id' => 'integer',
         ];
     }
 
@@ -47,6 +49,16 @@ class Event extends Model
     public function updatedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'updated_by');
+    }
+
+    public function savingsGoal(): BelongsTo
+    {
+        return $this->belongsTo(SavingsGoal::class, 'savings_goal_id');
+    }
+
+    public function isLinkedToSavings(): bool
+    {
+        return $this->savings_goal_id !== null;
     }
 
     public function scopeVisibleTo(Builder $query, User $user): Builder
