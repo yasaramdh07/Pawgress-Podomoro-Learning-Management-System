@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\User;
+use App\Services\Savings\SavingsGoalService;
 use Illuminate\Support\Str;
 
 class DashboardData
@@ -13,6 +14,7 @@ class DashboardData
         private readonly AgendaBuilder $agendaBuilder,
         private readonly StreakService $streakService,
         private readonly StatsService $statsService,
+        private readonly SavingsGoalService $savingsGoalService,
     ) {}
 
     /**
@@ -82,6 +84,7 @@ class DashboardData
                 'progress_percent' => $weeklyPercent,
             ],
             'partner' => $partnerData,
+            'savings' => $this->savingsGoalService->featuredGoalForDashboard($user),
         ];
     }
 }

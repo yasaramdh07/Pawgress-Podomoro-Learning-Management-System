@@ -22,7 +22,7 @@ class SavingsGoalService
     /**
      * Daftar target sesuai filter status beserta ringkasan kalkulator per target.
      *
-     * @return array<int, array{goal: SavingsGoal, summary: array<string, mixed>, warnings: array<int, string>, is_overdue: bool}>
+     * @return array<int, array{goal: SavingsGoal, summary: array<string, mixed>, warnings: array<int, string>, is_overdue: bool, time_label: string, chart_total: array<string, mixed>}>
      */
     public function listGoals(User $viewer, string $statusFilter = SavingsGoal::STATUS_ACTIVE): array
     {
@@ -30,19 +30,30 @@ class SavingsGoalService
             ? $statusFilter
             : SavingsGoal::STATUS_ACTIVE;
 
-        $goals = SavingsGoal::query()
+        $query = SavingsGoal::query()
             ->where('status', $resolvedStatus)
-            ->with(['items.shares', 'contributions'])
-            ->orderByRaw('CASE WHEN deadline IS NULL THEN 1 ELSE 0 END ASC')
-            ->orderBy('deadline')
-            ->orderByDesc('updated_at')
-            ->orderByDesc('id')
-            ->get();
+            ->with(['items.shares', 'contributions']);
+
+        if ($resolvedStatus === SavingsGoal::STATUS_ACHIEVED) {
+            $query->orderByDesc('achieved_at')->orderByDesc('updated_at')->orderByDesc('id');
+        } elseif ($resolvedStatus === SavingsGoal::STATUS_ARCHIVED) {
+            $query->orderByDesc('updated_at')->orderByDesc('id');
+        } else {
+            $query
+                ->orderByRaw('CASE WHEN deadline IS NULL THEN 1 ELSE 0 END ASC')
+                ->orderBy('deadline')
+                ->orderByDesc('updated_at')
+                ->orderByDesc('id');
+        }
+
+        $goals = $query->get();
 
         $userIds = $this->workspace->userIds();
+        $partner = $this->workspace->partnerOf($viewer);
+        $names = $this->workspace->names();
         $today = jkt_today();
 
-        return $goals->map(function (SavingsGoal $goal) use ($userIds, $today): array {
+        return $goals->map(function (SavingsGoal $goal) use ($viewer, $partner, $names, $userIds, $today): array {
             $summary = $this->summarizeModel($goal, $userIds, $today);
             $warnings = $this->calculator->goalWarnings($goal->activity_date, $goal->deadline, $today);
             $isOverdue = $goal->status === SavingsGoal::STATUS_ACTIVE
@@ -55,8 +66,106 @@ class SavingsGoalService
                 'summary' => $summary,
                 'warnings' => $warnings,
                 'is_overdue' => $isOverdue,
+                'time_label' => $this->calculator->timeRemainingLabel(
+                    $summary['target'],
+                    $summary['collected'],
+                    $goal->deadline,
+                    $today
+                ),
+                'chart_total' => $this->calculator->chartTotal(
+                    $summary,
+                    (int) $viewer->getKey(),
+                    $partner ? (int) $partner->getKey() : null,
+                    $names
+                ),
             ];
         })->all();
+    }
+
+    /**
+     * @return array<string, int>
+     */
+    public function statusCounts(): array
+    {
+        $raw = SavingsGoal::query()
+            ->selectRaw('status, COUNT(*) as total')
+            ->groupBy('status')
+            ->pluck('total', 'status')
+            ->all();
+
+        $counts = [];
+        foreach (array_keys(SavingsGoal::STATUSES) as $statusKey) {
+            $counts[$statusKey] = (int) ($raw[$statusKey] ?? 0);
+        }
+
+        return $counts;
+    }
+
+    /**
+     * Data kartu Celengan untuk Beranda (DashboardData).
+     * Memilih target aktif dengan deadline terdekat, atau yang terakhir diubah bila tanpa deadline.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function featuredGoalForDashboard(User $viewer): ?array
+    {
+        if (! $viewer->can('viewAny', SavingsGoal::class)) {
+            return null;
+        }
+
+        $goal = SavingsGoal::query()
+            ->where('status', SavingsGoal::STATUS_ACTIVE)
+            ->with(['items.shares', 'contributions'])
+            ->orderByRaw('CASE WHEN deadline IS NULL THEN 1 ELSE 0 END ASC')
+            ->orderBy('deadline')
+            ->orderByDesc('updated_at')
+            ->orderByDesc('id')
+            ->first();
+
+        if (! $goal) {
+            return [
+                'has_active' => false,
+                'index_url' => route('savings.index'),
+                'create_url' => route('savings.create'),
+            ];
+        }
+
+        $userIds = $this->workspace->userIds();
+        $partner = $this->workspace->partnerOf($viewer);
+        $names = $this->workspace->names();
+        $today = jkt_today();
+
+        $summary = $this->summarizeModel($goal, $userIds, $today);
+        $isOverdue = $summary['days_left'] !== null && $summary['days_left'] < 0 && ! $summary['achieved'];
+
+        return [
+            'has_active' => true,
+            'goal_id' => (int) $goal->getKey(),
+            'title' => $goal->title,
+            'category' => $goal->category,
+            'category_label' => $goal->categoryLabel(),
+            'category_icon' => $goal->categoryIcon(),
+            'activity_date_label' => $goal->activity_date?->locale('id')->translatedFormat('j M Y'),
+            'collected' => $summary['collected'],
+            'target' => $summary['target'],
+            'progress_percent' => $summary['progress_percent'],
+            'excess' => $summary['excess'],
+            'is_overdue' => $isOverdue,
+            'time_label' => $this->calculator->timeRemainingLabel(
+                $summary['target'],
+                $summary['collected'],
+                $goal->deadline,
+                $today
+            ),
+            'chart_total' => $this->calculator->chartTotal(
+                $summary,
+                (int) $viewer->getKey(),
+                $partner ? (int) $partner->getKey() : null,
+                $names
+            ),
+            'url' => route('savings.show', $goal),
+            'index_url' => route('savings.index'),
+        ];
     }
 
     /**
@@ -110,10 +219,12 @@ class SavingsGoalService
 
         $activityLogs = $this->buildActivityTimeline($goal);
         $wabulDialog = $this->resolveWabulDialog($goal, $summary, $isOverdue);
+        $charts = $this->buildChartsForGoal($goal, (int) $viewer->getKey(), $userIds, $names, $today);
 
         return [
             'goal' => $goal,
             'summary' => $summary,
+            'charts' => $charts,
             'warnings' => $warnings,
             'isOverdue' => $isOverdue,
             'wabulDialog' => $wabulDialog,
@@ -761,6 +872,45 @@ class SavingsGoalService
             $goal->manual_target_amount,
             $userIds,
             $contributionsArray,
+            $goal->deadline,
+            $today
+        );
+    }
+
+    /**
+     * @param  array<int, int>  $userIds
+     * @param  array<int, string>  $names
+     * @return array<string, mixed>
+     */
+    private function buildChartsForGoal(
+        SavingsGoal $goal,
+        int $viewerId,
+        array $userIds,
+        array $names,
+        mixed $today,
+    ): array {
+        $itemsArray = $goal->items->map(fn (SavingsItem $item): array => [
+            'id' => (int) $item->getKey(),
+            'name' => $item->name,
+            'estimated' => $item->estimated_amount,
+            'actual' => $item->actual_amount,
+            'shares' => $item->sharesMap(),
+        ])->all();
+
+        $contributionsArray = $goal->contributions->map(fn (SavingsContribution $c): array => [
+            'id' => (int) $c->getKey(),
+            'user_id' => (int) $c->user_id,
+            'amount' => (int) $c->amount,
+            'date' => $c->contributed_on?->format('Y-m-d'),
+        ])->all();
+
+        return $this->calculator->charts(
+            $itemsArray,
+            $goal->manual_target_amount,
+            $userIds,
+            $contributionsArray,
+            $viewerId,
+            $names,
             $goal->deadline,
             $today
         );

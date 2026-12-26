@@ -149,6 +149,72 @@
                     </div>
                 </x-px.card>
 
+                @if (! empty($dashboard['savings']))
+                    @php $dashSavings = $dashboard['savings']; @endphp
+                    <x-px.card title="Celengan">
+                        <x-slot:header>
+                            <a href="{{ $dashSavings['index_url'] }}" class="px-note-only-tag text-decoration-none">
+                                <x-px.icon name="coin" :size="16" />
+                                <span>Hanya mencatat</span>
+                            </a>
+                        </x-slot:header>
+
+                        @if ($dashSavings['has_active'])
+                            <a href="{{ $dashSavings['url'] }}" class="px-goal-card-link">
+                                <div class="d-flex flex-column gap-3">
+                                    <div class="d-flex align-items-start justify-content-between gap-2">
+                                        <div class="d-flex align-items-center gap-2 min-w-0">
+                                            <x-px.icon :name="$dashSavings['category_icon']" :size="16" />
+                                            <strong class="px-prose m-0">{{ $dashSavings['title'] }}</strong>
+                                        </div>
+
+                                        @if ($dashSavings['is_overdue'])
+                                            <x-px.badge variant="urgent" icon="alert">Lewat deadline</x-px.badge>
+                                        @endif
+                                    </div>
+
+                                    <div class="px-caption">
+                                        {{ $dashSavings['category_label'] }}
+                                        @if (! empty($dashSavings['activity_date_label']))
+                                            · {{ $dashSavings['activity_date_label'] }}
+                                        @endif
+                                    </div>
+
+                                    @if ($dashSavings['target'] !== null)
+                                        <x-px.savings-chart-total :chart="$dashSavings['chart_total']" :compact="true" />
+
+                                        <div class="d-flex flex-wrap align-items-baseline justify-content-between gap-2">
+                                            <div>
+                                                <x-px.money :amount="$dashSavings['collected']" size="sm" />
+                                                <span class="px-caption">/</span>
+                                                <x-px.money :amount="$dashSavings['target']" size="sm" />
+                                            </div>
+                                            <span class="px-caption" @if ($dashSavings['is_overdue']) style="color: var(--late);" @endif>
+                                                {{ $dashSavings['time_label'] }}
+                                            </span>
+                                        </div>
+                                    @else
+                                        <div class="d-flex flex-wrap align-items-baseline justify-content-between gap-2">
+                                            <div>
+                                                <span class="px-caption">Terkumpul:</span>
+                                                <x-px.money :amount="$dashSavings['collected']" size="sm" />
+                                            </div>
+                                            <span class="px-caption">{{ $dashSavings['time_label'] }}</span>
+                                        </div>
+                                    @endif
+                                </div>
+                            </a>
+                        @else
+                            <div class="px-empty py-3">
+                                <p class="px-prose m-0">Belum ada target. Mulai satu?</p>
+                                <x-px.button :href="$dashSavings['create_url']" variant="lav" icon="plus">
+                                    Target baru
+                                </x-px.button>
+                            </div>
+                        @endif
+                    </x-px.card>
+                @endif
+
                 <x-px.card title="Pasangan">
                     @if ($dashboard['partner'])
                         <div class="d-flex flex-column gap-3">

@@ -263,4 +263,97 @@ class SavingsCalculatorTest extends TestCase
         $this->assertNull($this->calc->highestCrossedMilestone(80, 40)); // turun tidak pernah memicu milestone
         $this->assertNull($this->calc->highestCrossedMilestone(50, 50)); // tetap tidak memicu milestone
     }
+
+    public function test_charts_provider_handles_empty_single_multiple_over_100_no_target_and_no_deadline(): void
+    {
+        $names = [1 => 'Ilyasa', 2 => 'Wangi'];
+        $today = '2026-12-26';
+
+        // 1. Kasus kosong + tanpa target nominal + tanpa deadline
+        $emptyCharts = $this->calc->charts(
+            items: [],
+            manualTarget: null,
+            userIds: [1, 2],
+            contributions: [],
+            viewerId: 1,
+            names: $names,
+            deadline: null,
+            today: $today,
+        );
+
+        $this->assertFalse($emptyCharts['total']['has_target']);
+        $this->assertSame('0 0 320 32', $emptyCharts['total']['view_box']);
+        $this->assertCount(2, $emptyCharts['people']['rows']);
+        $this->assertFalse($emptyCharts['items']['has_bars']);
+        $this->assertFalse($emptyCharts['cumulative']['has_data']);
+        $this->assertNull($emptyCharts['cumulative']['target_line']);
+        $this->assertNull($emptyCharts['cumulative']['deadline_line']);
+        $this->assertSame('Deadline belum diatur.', $this->calc->timeRemainingLabel(null, 0, null, $today));
+
+        // 2. Kasus satu setoran (tanpa deadline berbeda -> rentang tanggal diperluas aman, 1 titik)
+        $singleCharts = $this->calc->charts(
+            items: [
+                ['id' => 1, 'name' => 'Ongkos kereta eksekutif sangat panjang sekali namanya supaya dipotong rapi', 'estimated' => 1_000_000, 'actual' => null, 'shares' => [1 => 60, 2 => 40]],
+            ],
+            manualTarget: null,
+            userIds: [1, 2],
+            contributions: [
+                ['id' => 10, 'user_id' => 1, 'amount' => 400_000, 'date' => '2026-12-26'],
+            ],
+            viewerId: 1,
+            names: $names,
+            deadline: null,
+            today: $today,
+        );
+
+        $this->assertTrue($singleCharts['total']['has_target']);
+        $this->assertSame(316, $singleCharts['total']['segments']['me']['width'] + $singleCharts['total']['segments']['partner']['width'] + $singleCharts['total']['segments']['remain']['width']);
+        $this->assertTrue($singleCharts['items']['has_bars']);
+        $this->assertLessThanOrEqual(28, mb_strlen($singleCharts['items']['bars'][0]['short_name'], 'UTF-8'));
+        $this->assertTrue($singleCharts['cumulative']['has_data']);
+        $this->assertCount(1, $singleCharts['cumulative']['points']);
+        $this->assertNotSame(
+            $singleCharts['cumulative']['axis_dates']['start']['iso'],
+            $singleCharts['cumulative']['axis_dates']['end']['iso']
+        );
+        $this->assertNotNull($singleCharts['cumulative']['target_line']);
+        $this->assertNull($singleCharts['cumulative']['deadline_line']);
+
+        // 3. Kasus banyak setoran (input tidak urut tanggal) + kelebihan di atas 100 persen + ada deadline
+        $overCharts = $this->calc->charts(
+            items: [
+                ['id' => 1, 'name' => 'Penginapan', 'estimated' => 600_000, 'actual' => null, 'shares' => [1 => 50, 2 => 50]],
+                ['id' => 2, 'name' => 'Tiket masuk', 'estimated' => 400_000, 'actual' => null, 'shares' => [2 => 100]],
+            ],
+            manualTarget: null,
+            userIds: [1, 2],
+            contributions: [
+                ['id' => 3, 'user_id' => 2, 'amount' => 700_000, 'date' => '2027-01-10'],
+                ['id' => 1, 'user_id' => 1, 'amount' => 300_000, 'date' => '2026-12-28'],
+                ['id' => 2, 'user_id' => 2, 'amount' => 500_000, 'date' => '2027-01-03'],
+            ],
+            viewerId: 1,
+            names: $names,
+            deadline: '2027-01-20',
+            today: $today,
+        );
+
+        // Total terkumpul 1.500.000 dari target 1.000.000 (150%, lebih 500.000)
+        $this->assertSame(100, $overCharts['total']['progress_percent']);
+        $this->assertSame(500_000, $overCharts['total']['excess']);
+        $this->assertSame(0, $overCharts['total']['segments']['remain']['width']);
+        $this->assertSame(316, $overCharts['total']['segments']['me']['width'] + $overCharts['total']['segments']['partner']['width']);
+
+        // Chart per orang: Wangi setor 1.200.000 dari kewajiban 700.000 (> 100%) -> skala > 100 & penanda 100% bergeser ke kiri dari tepi kanan
+        $this->assertGreaterThan(100, $overCharts['people']['scale_max_percent']);
+        $this->assertLessThan(316, $overCharts['people']['marker_x']);
+
+        // Chart kumulatif: 3 titik urut kronologis (300rb -> 800rb -> 1,5jt), titik terakhir berada di atas garis target (y lebih kecil)
+        $pts = $overCharts['cumulative']['points'];
+        $this->assertCount(3, $pts);
+        $this->assertSame([300_000, 800_000, 1_500_000], array_column($pts, 'cumulative'));
+        $this->assertNotNull($overCharts['cumulative']['target_line']);
+        $this->assertNotNull($overCharts['cumulative']['deadline_line']);
+        $this->assertLessThan($overCharts['cumulative']['target_line']['y'], $pts[2]['y']);
+    }
 }

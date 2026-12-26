@@ -142,14 +142,20 @@
                         @endif
                     </div>
 
-                    <div class="px-caption">
-                        {{ $goal->categoryLabel() }}
-                        @if ($goal->activity_date)
-                            · Kegiatan: {{ $goal->activity_date->locale('id')->translatedFormat('j M Y') }}
-                        @endif
-                        @if ($goal->deadline)
-                            · Deadline: {{ $goal->deadline->locale('id')->translatedFormat('j M Y') }}
-                        @endif
+                    <div class="d-flex flex-wrap align-items-center gap-2">
+                        <span class="px-note-only-tag">
+                            <x-px.icon name="coin" :size="16" />
+                            <span>Hanya mencatat</span>
+                        </span>
+                        <span class="px-caption">
+                            {{ $goal->categoryLabel() }}
+                            @if ($goal->activity_date)
+                                · Kegiatan: {{ $goal->activity_date->locale('id')->translatedFormat('j M Y') }}
+                            @endif
+                            @if ($goal->deadline)
+                                · Deadline: {{ $goal->deadline->locale('id')->translatedFormat('j M Y') }}
+                            @endif
+                        </span>
                     </div>
 
                     @if (filled($goal->note))
@@ -243,146 +249,14 @@
             </div>
         </div>
 
-        {{-- Bar progres bertumpuk + legenda (desain-fase4.md 3.3) --}}
-        @if ($summary['target'] !== null)
-            <x-px.card title="Progres Tabungan">
-                <div class="d-flex flex-column gap-3">
-                    <div class="d-flex flex-wrap align-items-center gap-2">
-                        <div
-                            class="px-savings-bar px-savings-bar--lg flex-grow-1"
-                            role="progressbar"
-                            aria-label="Progres total {{ $goal->title }}: {{ (int) $summary['progress_percent'] }} persen"
-                            aria-valuemin="0"
-                            aria-valuemax="100"
-                            aria-valuenow="{{ (int) $summary['progress_percent'] }}"
-                        >
-                            <span class="px-savings-bar__me" style="width: {{ $meSeg }}%;"></span>
-                            <span class="px-savings-bar__partner" style="width: {{ $partnerSeg }}%;"></span>
-                            <span class="px-savings-bar__remain" style="width: {{ $remainSeg }}%;"></span>
-                        </div>
+        {{-- Diagram (a): Progres total bertumpuk + legenda (desain-fase4.md 3.3 & 5.1) --}}
+        <x-px.card title="Progres Tabungan">
+            <x-px.savings-chart-total :chart="$charts['total']" />
+        </x-px.card>
 
-                        <div class="d-flex align-items-baseline gap-2 flex-shrink-0">
-                            <strong>{{ $summary['progress_percent'] }}%</strong>
-                            @if ($summary['excess'] > 0)
-                                <span class="px-caption" style="color: var(--mint);">
-                                    lebih <x-px.money :amount="$summary['excess']" size="sm" />
-                                </span>
-                            @endif
-                        </div>
-                    </div>
-
-                    <div class="px-savings-legend">
-                        <div class="px-savings-legend__row">
-                            <span>
-                                <i class="px-swatch px-swatch--me" aria-hidden="true"></i>
-                                <strong>Kamu ({{ $me->name }})</strong>
-                            </span>
-                            <x-px.money :amount="$meSummary['contributed']" size="sm" />
-                        </div>
-
-                        @if ($partner)
-                            <div class="px-savings-legend__row">
-                                <span>
-                                    <i class="px-swatch px-swatch--partner" aria-hidden="true"></i>
-                                    <strong>{{ $partner->name }}</strong>
-                                </span>
-                                <x-px.money :amount="$partnerSummary['contributed']" size="sm" />
-                            </div>
-                        @endif
-
-                        <div class="px-savings-legend__row">
-                            <span class="px-caption">
-                                <i class="px-swatch px-swatch--remain" aria-hidden="true"></i>
-                                Belum terkumpul
-                            </span>
-                            <x-px.money :amount="$summary['remaining'] ?? 0" size="sm" />
-                        </div>
-                    </div>
-                </div>
-            </x-px.card>
-        @endif
-
-        {{-- Ringkasan per orang dengan bar (desain-fase4.md 4.3) --}}
+        {{-- Diagram (b): Setoran per orang terhadap kewajiban + penanda 100% (desain-fase4.md 4.3 & 5.2) --}}
         <x-px.card title="Per Orang">
-            <div class="row g-3">
-                <div class="col-12 col-md-6 d-flex flex-column gap-2">
-                    <div class="d-flex flex-wrap align-items-baseline justify-content-between gap-2">
-                        <span>
-                            <i class="px-swatch px-swatch--me" aria-hidden="true"></i>
-                            <strong>Kamu ({{ $me->name }})</strong>
-                        </span>
-                        <div>
-                            <x-px.money :amount="$meSummary['contributed']" size="sm" />
-                            <span class="px-caption">/</span>
-                            <x-px.money :amount="$meSummary['obligation']" size="sm" />
-                        </div>
-                    </div>
-
-                    <div
-                        class="px-person-bar"
-                        role="img"
-                        aria-label="Setoran Kamu {{ \App\Support\Money::format($meSummary['contributed']) }} dari kewajiban {{ \App\Support\Money::format($meSummary['obligation']) }}"
-                    >
-                        <span class="px-person-bar__fill px-person-bar__fill--me" style="width: {{ (int) $meSummary['bar_percent'] }}%;"></span>
-                    </div>
-
-                    <div class="d-flex justify-content-between gap-2 px-caption">
-                        @if ($meSummary['excess'] > 0)
-                            <span style="color: var(--mint);">lebih <x-px.money :amount="$meSummary['excess']" size="sm" /></span>
-                        @elseif ($meSummary['remaining'] > 0)
-                            <span>Sisa <x-px.money :amount="$meSummary['remaining']" size="sm" /></span>
-                        @elseif ($meSummary['obligation'] > 0)
-                            <span style="color: var(--mint);">Kewajiban terpenuhi</span>
-                        @else
-                            <span>Belum ada kewajiban</span>
-                        @endif
-
-                        @if ($meSummary['progress_percent'] !== null)
-                            <span>{{ $meSummary['progress_percent'] }}%</span>
-                        @endif
-                    </div>
-                </div>
-
-                @if ($partner)
-                    <div class="col-12 col-md-6 d-flex flex-column gap-2">
-                        <div class="d-flex flex-wrap align-items-baseline justify-content-between gap-2">
-                            <span>
-                                <i class="px-swatch px-swatch--partner" aria-hidden="true"></i>
-                                <strong>{{ $partner->name }}</strong>
-                            </span>
-                            <div>
-                                <x-px.money :amount="$partnerSummary['contributed']" size="sm" />
-                                <span class="px-caption">/</span>
-                                <x-px.money :amount="$partnerSummary['obligation']" size="sm" />
-                            </div>
-                        </div>
-
-                        <div
-                            class="px-person-bar"
-                            role="img"
-                            aria-label="Setoran {{ $partner->name }} {{ \App\Support\Money::format($partnerSummary['contributed']) }} dari kewajiban {{ \App\Support\Money::format($partnerSummary['obligation']) }}"
-                        >
-                            <span class="px-person-bar__fill px-person-bar__fill--partner" style="width: {{ (int) $partnerSummary['bar_percent'] }}%;"></span>
-                        </div>
-
-                        <div class="d-flex justify-content-between gap-2 px-caption">
-                            @if ($partnerSummary['excess'] > 0)
-                                <span style="color: var(--mint);">lebih <x-px.money :amount="$partnerSummary['excess']" size="sm" /></span>
-                            @elseif ($partnerSummary['remaining'] > 0)
-                                <span>Sisa <x-px.money :amount="$partnerSummary['remaining']" size="sm" /></span>
-                            @elseif ($partnerSummary['obligation'] > 0)
-                                <span style="color: var(--mint);">Kewajiban terpenuhi</span>
-                            @else
-                                <span>Belum ada kewajiban</span>
-                            @endif
-
-                            @if ($partnerSummary['progress_percent'] !== null)
-                                <span>{{ $partnerSummary['progress_percent'] }}%</span>
-                            @endif
-                        </div>
-                    </div>
-                @endif
-            </div>
+            <x-px.savings-chart-people :chart="$charts['people']" />
         </x-px.card>
 
         {{-- Tab Keperluan / Setoran / Riwayat (desain-fase4.md 4.3 & 10) --}}
@@ -440,11 +314,15 @@
                 @if ($resolvedTab !== 'items') hidden @endif
             >
                 <x-px.card title="Daftar Keperluan">
-                    <x-slot:actions>
+                    <x-slot:header>
                         <x-px.button :href="route('savings.edit', $goal)" variant="lav" icon="plus">
                             Kelola keperluan
                         </x-px.button>
-                    </x-slot:actions>
+                    </x-slot:header>
+
+                    <div class="d-flex flex-column gap-4">
+                        {{-- Diagram (c): Rincian keperluan (desain-fase4.md 5.3) --}}
+                        <x-px.savings-chart-items :chart="$charts['items']" />
 
                     @if ($summary['items'] === [])
                         <div class="px-empty py-3">
@@ -596,6 +474,7 @@
                             </tfoot>
                         </table>
                     @endif
+                    </div>
                 </x-px.card>
             </div>
 
@@ -798,6 +677,11 @@
                 </x-px.card>
             </div>
         </div>
+
+        {{-- Diagram (d): Perkembangan kumulatif setoran di bawah tab (desain-fase4.md 4.3 & 5.4) --}}
+        <x-px.card title="Perkembangan Setoran">
+            <x-px.savings-chart-cumulative :chart="$charts['cumulative']" />
+        </x-px.card>
 
         {{-- Bilah aksi bawah (desain-fase4.md 4.3, mengikuti tumpukan bawah) --}}
         <div class="px-savings-action-bar" data-px-bottom-bar>

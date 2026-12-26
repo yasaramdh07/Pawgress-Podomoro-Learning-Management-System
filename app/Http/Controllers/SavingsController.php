@@ -34,6 +34,7 @@ class SavingsController extends Controller
 
         return view('pages.savings.index', [
             'entries' => $entries,
+            'statusCounts' => $this->goalService->statusCounts(),
             'currentStatus' => $status,
             'me' => $request->user(),
             'partner' => $this->workspace->partnerOf($request->user()),

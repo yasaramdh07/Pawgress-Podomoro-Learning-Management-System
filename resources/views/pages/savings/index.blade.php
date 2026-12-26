@@ -3,7 +3,10 @@
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
             <div class="px-savings-notice flex-grow-1">
                 <x-px.icon name="coin" :size="16" />
-                <span>Celengan hanya mencatat. Uangnya tetap kalian simpan sendiri.</span>
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <span class="px-note-only-tag">Hanya mencatat</span>
+                    <span>Celengan hanya mencatat. Uangnya tetap kalian simpan sendiri.</span>
+                </div>
             </div>
 
             <x-px.button :href="route('savings.create')" icon="plus" class="px-btn-mobile-full">
@@ -19,13 +22,14 @@
                         \App\Models\SavingsGoal::STATUS_ARCHIVED => 'archive',
                         default => 'target',
                     };
+                    $count = (int) ($statusCounts[$statusKey] ?? 0);
                 @endphp
                 <x-px.chip
                     :href="route('savings.index', ['status' => $statusKey])"
                     :active="$currentStatus === $statusKey"
                     :icon="$chipIcon"
                 >
-                    {{ $statusLabel }}
+                    {{ $statusLabel }} ({{ $count }})
                 </x-px.chip>
             @endforeach
         </div>
@@ -33,11 +37,25 @@
         @if ($entries === [])
             <x-px.card>
                 <div class="px-empty">
-                    <x-px.wabul mood="happy" :size="112" :float="true" />
-                    <p class="px-prose m-0">Belum ada target. Mulai dari satu tujuan.</p>
-                    <x-px.button :href="route('savings.create')" icon="plus">
-                        Target baru
-                    </x-px.button>
+                    @if ($currentStatus === \App\Models\SavingsGoal::STATUS_ACHIEVED)
+                        <x-px.wabul mood="happy" :size="112" :float="true" />
+                        <p class="px-prose m-0">Belum ada target yang tercapai. Pelan-pelan juga sampai.</p>
+                        <x-px.button :href="route('savings.index', ['status' => 'active'])" variant="lav" icon="target">
+                            Lihat target aktif
+                        </x-px.button>
+                    @elseif ($currentStatus === \App\Models\SavingsGoal::STATUS_ARCHIVED)
+                        <x-px.wabul mood="sleepy" :size="112" />
+                        <p class="px-prose m-0">Belum ada target yang diarsipkan.</p>
+                        <x-px.button :href="route('savings.index', ['status' => 'active'])" variant="lav" icon="target">
+                            Lihat target aktif
+                        </x-px.button>
+                    @else
+                        <x-px.wabul mood="happy" :size="112" :float="true" />
+                        <p class="px-prose m-0">Belum ada target. Mulai dari satu tujuan.</p>
+                        <x-px.button :href="route('savings.create')" icon="plus">
+                            Target baru
+                        </x-px.button>
+                    @endif
                 </div>
             </x-px.card>
         @else
@@ -48,8 +66,8 @@
                         $goal = $entry['goal'];
                         $sum = $entry['summary'];
                         $isOverdue = $entry['is_overdue'];
-                        $meSeg = (int) ($sum['bar_segments'][$me->id] ?? 0);
-                        $partnerSeg = $partner ? (int) ($sum['bar_segments'][$partner->id] ?? 0) : 0;
+                        $timeLabel = $entry['time_label'];
+                        $chartTotal = $entry['chart_total'];
                     @endphp
                     <div class="col-12 col-md-6">
                         <a href="{{ route('savings.show', $goal) }}" class="px-goal-card-link h-100">
@@ -80,20 +98,7 @@
                                     </div>
 
                                     @if ($sum['target'] !== null)
-                                        <div class="d-flex align-items-center gap-2">
-                                            <div
-                                                class="px-savings-bar flex-grow-1"
-                                                role="progressbar"
-                                                aria-label="Progres {{ $goal->title }}"
-                                                aria-valuemin="0"
-                                                aria-valuemax="100"
-                                                aria-valuenow="{{ (int) $sum['progress_percent'] }}"
-                                            >
-                                                <span class="px-savings-bar__me" style="width: {{ $meSeg }}%;"></span>
-                                                <span class="px-savings-bar__partner" style="width: {{ $partnerSeg }}%;"></span>
-                                            </div>
-                                            <span class="px-caption flex-shrink-0">{{ $sum['progress_percent'] }}%</span>
-                                        </div>
+                                        <x-px.savings-chart-total :chart="$chartTotal" :compact="true" />
 
                                         <div class="d-flex flex-wrap align-items-baseline justify-content-between gap-2">
                                             <div>
@@ -102,17 +107,9 @@
                                                 <x-px.money :amount="$sum['target']" size="sm" />
                                             </div>
 
-                                            @if ($sum['need_to_save']['state'] === 'overdue')
-                                                <span class="px-caption" style="color: var(--coral);">
-                                                    Lewat deadline
-                                                </span>
-                                            @elseif ($sum['need_to_save']['state'] === 'ok' && $sum['need_to_save']['periods'])
-                                                <span class="px-caption">
-                                                    Sisa {{ $sum['need_to_save']['periods'] }} {{ $sum['need_to_save']['unit'] === 'week' ? 'minggu' : 'bulan' }}
-                                                </span>
-                                            @elseif ($goal->deadline === null)
-                                                <span class="px-caption">Deadline belum diatur.</span>
-                                            @endif
+                                            <span class="px-caption" @if ($isOverdue) style="color: var(--late);" @endif>
+                                                {{ $timeLabel }}
+                                            </span>
                                         </div>
                                     @else
                                         <div class="d-flex flex-wrap align-items-baseline justify-content-between gap-2">
@@ -120,7 +117,7 @@
                                                 <span class="px-caption">Terkumpul:</span>
                                                 <x-px.money :amount="$sum['collected']" size="sm" />
                                             </div>
-                                            <span class="px-caption">Target nominal belum diisi</span>
+                                            <span class="px-caption">{{ $timeLabel }}</span>
                                         </div>
                                     @endif
                                 </div>

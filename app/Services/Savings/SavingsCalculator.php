@@ -2,6 +2,7 @@
 
 namespace App\Services\Savings;
 
+use App\Support\Money;
 use Carbon\CarbonImmutable;
 use DateTimeInterface;
 use InvalidArgumentException;
@@ -364,6 +365,602 @@ class SavingsCalculator
         }
 
         return $warnings;
+    }
+
+    /**
+     * Label sisa waktu ringkas untuk kartu daftar Celengan & Beranda.
+     */
+    public function timeRemainingLabel(
+        ?int $target,
+        int $collected,
+        DateTimeInterface|string|null $deadline,
+        DateTimeInterface|string|null $today = null,
+    ): string {
+        if ($target !== null && $target > 0 && $collected >= $target) {
+            return 'Target tercapai';
+        }
+
+        $deadlineDate = $this->toDate($deadline);
+        if ($deadlineDate === null) {
+            return 'Deadline belum diatur.';
+        }
+
+        $days = $this->daysUntil($deadlineDate, $today);
+        if ($days === null) {
+            return 'Deadline belum diatur.';
+        }
+
+        if ($days < 0) {
+            return 'Lewat deadline';
+        }
+
+        if ($days === 0) {
+            return 'Deadline hari ini';
+        }
+
+        if ($days < 7) {
+            return 'Sisa ' . $days . ' hari';
+        }
+
+        $weeks = max(1, (int) ceil($days / 7));
+        if ($weeks <= self::WEEK_THRESHOLD) {
+            return 'Sisa ' . $weeks . ' minggu';
+        }
+
+        $months = max(1, (int) ceil($days / 30));
+
+        return 'Sisa ' . $months . ' bulan';
+    }
+
+    /**
+     * Paket data murni untuk keempat diagram SVG (viewBox lebar 320).
+     *
+     * @param  array<int, array<string, mixed>>  $items
+     * @param  array<int, int>  $userIds
+     * @param  array<int, array{id?: int, user_id: int, amount: int, date?: DateTimeInterface|string|null}>  $contributions
+     * @param  array<int, string>  $names  [userId => nama tampilan]
+     * @return array{
+     *     total: array<string, mixed>,
+     *     people: array<string, mixed>,
+     *     items: array<string, mixed>,
+     *     cumulative: array<string, mixed>
+     * }
+     */
+    public function charts(
+        array $items,
+        ?int $manualTarget,
+        array $userIds,
+        array $contributions = [],
+        ?int $viewerId = null,
+        array $names = [],
+        DateTimeInterface|string|null $deadline = null,
+        DateTimeInterface|string|null $today = null,
+    ): array {
+        $summary = $this->summarize($items, $manualTarget, $userIds, $contributions, $deadline, $today);
+        $sortedIds = $this->sortedIds($userIds);
+        $meId = ($viewerId !== null && in_array($viewerId, $sortedIds, true))
+            ? $viewerId
+            : ($sortedIds[0] ?? 0);
+        $partnerId = null;
+        foreach ($sortedIds as $uid) {
+            if ($uid !== $meId) {
+                $partnerId = $uid;
+                break;
+            }
+        }
+
+        return [
+            'total' => $this->chartTotal($summary, $meId, $partnerId, $names),
+            'people' => $this->chartPeople($summary, $meId, $partnerId, $names),
+            'items' => $this->chartItems($summary, $meId, $partnerId, $names),
+            'cumulative' => $this->chartCumulative(
+                $contributions,
+                $summary['target'],
+                $meId,
+                $partnerId,
+                $names,
+                $deadline,
+                $today
+            ),
+        ];
+    }
+
+    /**
+     * (a) Data diagram SVG progres total bertumpuk (viewBox 320 x 32).
+     *
+     * @param  array<string, mixed>  $summary
+     * @param  array<int, string>  $names
+     * @return array<string, mixed>
+     */
+    public function chartTotal(array $summary, int $meId, ?int $partnerId, array $names = []): array
+    {
+        $trackX = 2;
+        $trackW = 316;
+        $target = $summary['target'];
+        $collected = (int) ($summary['collected'] ?? 0);
+        $remaining = $summary['remaining'] !== null ? (int) $summary['remaining'] : null;
+        $excess = (int) ($summary['excess'] ?? 0);
+        $progressPct = $summary['progress_percent'];
+
+        $meAmount = (int) ($summary['collected_by'][$meId] ?? 0);
+        $partnerAmount = $partnerId !== null ? (int) ($summary['collected_by'][$partnerId] ?? 0) : 0;
+        $meName = $names[$meId] ?? 'Kamu';
+        $partnerName = $partnerId !== null ? ($names[$partnerId] ?? 'Pasangan') : null;
+
+        $meW = 0;
+        $partnerW = 0;
+        if ($target !== null && $target > 0 && $progressPct !== null) {
+            $filledW = (int) intdiv($progressPct * $trackW, 100);
+            $meW = min($filledW, (int) intdiv($meAmount * $trackW, $target));
+            if ($partnerAmount > 0) {
+                $partnerW = max(0, $filledW - $meW);
+            } elseif ($meAmount > 0) {
+                $meW = $filledW;
+            }
+        }
+        $remainW = max(0, $trackW - $meW - $partnerW);
+
+        if ($target === null || $target <= 0) {
+            $aria = sprintf(
+                'Diagram progres total: target nominal belum diatur, terkumpul %s (Kamu %s%s).',
+                Money::format($collected),
+                Money::format($meAmount),
+                $partnerName !== null ? ', ' . $partnerName . ' ' . Money::format($partnerAmount) : ''
+            );
+        } else {
+            $tail = $excess > 0
+                ? 'lebih ' . Money::format($excess)
+                : 'sisa ' . Money::format((int) $remaining);
+            $aria = sprintf(
+                'Diagram progres total %d persen: terkumpul %s dari target %s (Kamu %s%s, %s).',
+                (int) $progressPct,
+                Money::format($collected),
+                Money::format($target),
+                Money::format($meAmount),
+                $partnerName !== null ? ', ' . $partnerName . ' ' . Money::format($partnerAmount) : '',
+                $tail
+            );
+        }
+
+        return [
+            'view_box' => '0 0 320 32',
+            'has_target' => $target !== null && $target > 0,
+            'target' => $target,
+            'collected' => $collected,
+            'remaining' => $remaining,
+            'excess' => $excess,
+            'progress_percent' => $progressPct,
+            'achieved' => (bool) ($summary['achieved'] ?? false),
+            'track_x' => $trackX,
+            'track_width' => $trackW,
+            'segments' => [
+                'me' => [
+                    'x' => $trackX,
+                    'width' => $meW,
+                    'amount' => $meAmount,
+                    'label' => 'Kamu (' . $meName . ')',
+                ],
+                'partner' => [
+                    'x' => $trackX + $meW,
+                    'width' => $partnerW,
+                    'amount' => $partnerAmount,
+                    'label' => $partnerName,
+                ],
+                'remain' => [
+                    'x' => $trackX + $meW + $partnerW,
+                    'width' => $remainW,
+                    'amount' => $remaining ?? 0,
+                    'label' => 'Belum terkumpul',
+                ],
+            ],
+            'aria_label' => $aria,
+        ];
+    }
+
+    /**
+     * (b) Data diagram SVG setoran per orang terhadap kewajiban dengan garis penanda 100%.
+     *
+     * @param  array<string, mixed>  $summary
+     * @param  array<int, string>  $names
+     * @return array<string, mixed>
+     */
+    public function chartPeople(array $summary, int $meId, ?int $partnerId, array $names = []): array
+    {
+        $trackX = 2;
+        $trackW = 316;
+        $orderedIds = $partnerId !== null ? [$meId, $partnerId] : [$meId];
+
+        $maxRawPct = 100;
+        foreach ($orderedIds as $uid) {
+            $raw = $summary['per_person'][$uid]['raw_progress_percent'] ?? null;
+            if ($raw !== null && $raw > $maxRawPct) {
+                $maxRawPct = (int) $raw;
+            }
+        }
+        $scaleMaxPct = $maxRawPct > 100 ? min(150, max(120, $maxRawPct)) : 100;
+        $markerX = $scaleMaxPct === 100
+            ? ($trackX + $trackW - 2)
+            : ($trackX + (int) intdiv(100 * $trackW, $scaleMaxPct));
+
+        $rows = [];
+        $ariaParts = [];
+        $rowHeight = 52;
+
+        foreach ($orderedIds as $index => $uid) {
+            $isMe = $uid === $meId;
+            $rawName = $names[$uid] ?? ($isMe ? 'Kamu' : 'Pasangan');
+            $displayLabel = $isMe ? ('Kamu (' . $rawName . ')') : $rawName;
+            $person = $summary['per_person'][$uid] ?? [
+                'obligation' => 0,
+                'contributed' => 0,
+                'remaining' => 0,
+                'excess' => 0,
+                'progress_percent' => null,
+                'raw_progress_percent' => null,
+            ];
+
+            $obligation = (int) $person['obligation'];
+            $contributed = (int) $person['contributed'];
+            $rawPct = $person['raw_progress_percent'];
+
+            if ($obligation > 0 && $rawPct !== null) {
+                $clampedRatio = min($scaleMaxPct, max(0, (int) $rawPct));
+                $fillW = (int) intdiv($clampedRatio * $trackW, $scaleMaxPct);
+                if ($contributed > 0 && $fillW === 0) {
+                    $fillW = 2;
+                }
+            } elseif ($contributed > 0) {
+                $fillW = $markerX - $trackX;
+            } else {
+                $fillW = 0;
+            }
+
+            $yOffset = $index * $rowHeight;
+            $rows[] = [
+                'user_id' => $uid,
+                'role' => $isMe ? 'me' : 'partner',
+                'label' => $displayLabel,
+                'short_label' => $this->truncateLabel($displayLabel, 17),
+                'compact_pair' => Money::compact($contributed) . ' / ' . Money::compact($obligation),
+                'contributed' => $contributed,
+                'obligation' => $obligation,
+                'remaining' => (int) $person['remaining'],
+                'excess' => (int) $person['excess'],
+                'progress_percent' => $person['progress_percent'],
+                'raw_progress_percent' => $rawPct,
+                'y' => $yOffset,
+                'fill_width' => min($trackW, max(0, $fillW)),
+            ];
+
+            $ariaParts[] = sprintf(
+                '%s setor %s dari kewajiban %s',
+                $displayLabel,
+                Money::format($contributed),
+                Money::format($obligation)
+            );
+        }
+
+        $svgHeight = count($rows) * $rowHeight + 6;
+
+        return [
+            'view_box' => '0 0 320 ' . $svgHeight,
+            'height' => $svgHeight,
+            'track_x' => $trackX,
+            'track_width' => $trackW,
+            'marker_x' => $markerX,
+            'scale_max_percent' => $scaleMaxPct,
+            'rows' => $rows,
+            'aria_label' => 'Diagram setoran per orang: ' . implode('; ', $ariaParts) . '.',
+        ];
+    }
+
+    /**
+     * (c) Data diagram SVG rincian keperluan proporsional dengan pembagian dua warna penanggung.
+     *
+     * @param  array<string, mixed>  $summary
+     * @param  array<int, string>  $names
+     * @return array<string, mixed>
+     */
+    public function chartItems(array $summary, int $meId, ?int $partnerId, array $names = []): array
+    {
+        $barX = 2;
+        $maxBarW = 212;
+        $allItems = $summary['items'] ?? [];
+        $budgeted = array_values(array_filter(
+            $allItems,
+            static fn (array $item): bool => ! empty($item['has_estimate']) && (int) ($item['estimated'] ?? 0) > 0
+        ));
+
+        $maxEstimate = 0;
+        foreach ($budgeted as $item) {
+            $maxEstimate = max($maxEstimate, (int) $item['estimated']);
+        }
+
+        $rowHeight = 42;
+        $bars = [];
+        foreach ($budgeted as $index => $item) {
+            $est = (int) $item['estimated'];
+            $mePortion = (int) ($item['portions'][$meId] ?? 0);
+            $partnerPortion = $partnerId !== null ? (int) ($item['portions'][$partnerId] ?? 0) : 0;
+
+            $totalW = $maxEstimate > 0 ? max(6, (int) intdiv($est * $maxBarW, $maxEstimate)) : 0;
+            $meW = $est > 0 ? min($totalW, (int) intdiv($mePortion * $totalW, $est)) : 0;
+            if ($partnerPortion > 0) {
+                $partnerW = max(0, $totalW - $meW);
+            } else {
+                $meW = $totalW;
+                $partnerW = 0;
+            }
+
+            $bars[] = [
+                'id' => $item['id'] ?? null,
+                'name' => (string) $item['name'],
+                'short_name' => $this->truncateLabel((string) $item['name'], 28),
+                'estimated' => $est,
+                'amount_label' => strlen(Money::format($est)) <= 12 ? Money::format($est) : Money::compact($est),
+                'me_portion' => $mePortion,
+                'partner_portion' => $partnerPortion,
+                'bar_x' => $barX,
+                'total_width' => $totalW,
+                'me_width' => $meW,
+                'partner_width' => $partnerW,
+                'y' => $index * $rowHeight,
+            ];
+        }
+
+        $unbudgetedCount = (int) ($summary['items_total']['unbudgeted_count'] ?? 0);
+        $svgHeight = max(44, count($bars) * $rowHeight + 6);
+        $meLabel = 'Kamu (' . ($names[$meId] ?? 'Kamu') . ')';
+        $partnerLabel = $partnerId !== null ? ($names[$partnerId] ?? 'Pasangan') : null;
+
+        $aria = $bars === []
+            ? 'Diagram rincian keperluan: belum ada keperluan dengan perkiraan biaya.'
+            : sprintf(
+                'Diagram rincian %d keperluan berbudget dengan total perkiraan %s.',
+                count($bars),
+                Money::format((int) ($summary['items_total']['estimated'] ?? 0))
+            );
+
+        return [
+            'view_box' => '0 0 320 ' . $svgHeight,
+            'height' => $svgHeight,
+            'has_bars' => $bars !== [],
+            'max_bar_width' => $maxBarW,
+            'max_estimate' => $maxEstimate,
+            'unbudgeted_count' => $unbudgetedCount,
+            'me_label' => $meLabel,
+            'partner_label' => $partnerLabel,
+            'bars' => $bars,
+            'aria_label' => $aria,
+        ];
+    }
+
+    /**
+     * (d) Data diagram SVG kumulatif setoran dari waktu ke waktu (garis tangga, titik, target, deadline).
+     *
+     * @param  array<int, array{id?: int, user_id: int, amount: int, date?: DateTimeInterface|string|null, contributed_on?: DateTimeInterface|string|null}>  $contributions
+     * @param  array<int, string>  $names
+     * @return array<string, mixed>
+     */
+    public function chartCumulative(
+        array $contributions,
+        ?int $target,
+        int $meId,
+        ?int $partnerId = null,
+        array $names = [],
+        DateTimeInterface|string|null $deadline = null,
+        DateTimeInterface|string|null $today = null,
+    ): array {
+        $plotLeft = 56;
+        $plotRight = 310;
+        $plotW = $plotRight - $plotLeft; // 254
+        $plotTop = 18;
+        $plotBottom = 130;
+        $plotH = $plotBottom - $plotTop; // 112
+
+        $todayDate = $this->toDate($today) ?? CarbonImmutable::today('Asia/Jakarta');
+        $deadlineDate = $this->toDate($deadline);
+
+        $normalized = [];
+        foreach ($contributions as $idx => $row) {
+            $amount = max(0, (int) ($row['amount'] ?? 0));
+            if ($amount <= 0) {
+                continue;
+            }
+            $rawDate = $row['date'] ?? ($row['contributed_on'] ?? null);
+            $dateObj = $this->toDate($rawDate) ?? $todayDate;
+
+            $normalized[] = [
+                'seq' => $idx,
+                'id' => isset($row['id']) ? (int) $row['id'] : $idx,
+                'user_id' => (int) ($row['user_id'] ?? 0),
+                'amount' => $amount,
+                'date' => $dateObj,
+                'date_str' => $dateObj->format('Y-m-d'),
+            ];
+        }
+
+        usort($normalized, static function (array $a, array $b): int {
+            $cmp = strcmp($a['date_str'], $b['date_str']);
+            if ($cmp !== 0) {
+                return $cmp;
+            }
+
+            return $a['id'] <=> $b['id'];
+        });
+
+        $candidateDates = array_map(static fn (array $r): CarbonImmutable => $r['date'], $normalized);
+        if ($deadlineDate !== null) {
+            $candidateDates[] = $deadlineDate;
+        }
+        if ($candidateDates === []) {
+            $candidateDates[] = $todayDate;
+        }
+
+        $minDate = $candidateDates[0];
+        $maxDate = $candidateDates[0];
+        foreach ($candidateDates as $d) {
+            if ($d->lessThan($minDate)) {
+                $minDate = $d;
+            }
+            if ($d->greaterThan($maxDate)) {
+                $maxDate = $d;
+            }
+        }
+
+        $rawSpan = (int) round($minDate->diffInDays($maxDate, false));
+        if ($rawSpan === 0) {
+            $minDate = $minDate->subDay();
+            $maxDate = $maxDate->addDay();
+        } elseif ($rawSpan === 1) {
+            $maxDate = $maxDate->addDay();
+        }
+
+        $spanDays = max(2, (int) round($minDate->diffInDays($maxDate, false)));
+        $midDate = $minDate->addDays(intdiv($spanDays, 2));
+
+        $running = 0;
+        foreach ($normalized as &$entry) {
+            $running += $entry['amount'];
+            $entry['cumulative'] = $running;
+        }
+        unset($entry);
+
+        $maxYVal = max(1, (int) ($target ?? 0), $running);
+
+        $xForDate = static function (CarbonImmutable $date) use ($minDate, $spanDays, $plotLeft, $plotW): int {
+            $offset = max(0, min($spanDays, (int) round($minDate->diffInDays($date, false))));
+
+            return $plotLeft + (int) intdiv($offset * $plotW, $spanDays);
+        };
+
+        $yForAmount = static function (int $amount) use ($maxYVal, $plotBottom, $plotH): int {
+            $clamped = max(0, min($maxYVal, $amount));
+
+            return $plotBottom - (int) intdiv($clamped * $plotH, $maxYVal);
+        };
+
+        $points = [];
+        $pathCommands = [];
+        $prevY = $yForAmount(0);
+
+        if ($normalized !== []) {
+            $firstX = $xForDate($normalized[0]['date']);
+            $startX = min($plotLeft, $firstX);
+            $pathCommands[] = 'M ' . $startX . ' ' . $prevY;
+
+            foreach ($normalized as $entry) {
+                $px = $xForDate($entry['date']);
+                $py = $yForAmount($entry['cumulative']);
+                $isMe = $entry['user_id'] === $meId;
+                $whoName = $isMe
+                    ? ('Kamu (' . ($names[$meId] ?? 'Kamu') . ')')
+                    : ($names[$entry['user_id']] ?? 'Pasangan');
+
+                $pathCommands[] = 'H ' . $px;
+                $pathCommands[] = 'V ' . $py;
+                $prevY = $py;
+
+                $points[] = [
+                    'x' => $px,
+                    'y' => $py,
+                    'role' => $isMe ? 'me' : 'partner',
+                    'user_label' => $whoName,
+                    'date' => $entry['date_str'],
+                    'date_short' => $this->shortDateLabel($entry['date']),
+                    'amount' => $entry['amount'],
+                    'cumulative' => $entry['cumulative'],
+                ];
+            }
+
+            $lastPointX = $points[count($points) - 1]['x'];
+            $extendToDate = $todayDate->greaterThan($maxDate) ? $maxDate : $todayDate;
+            $extendX = max($lastPointX, $xForDate($extendToDate));
+            if ($extendX > $lastPointX) {
+                $pathCommands[] = 'H ' . $extendX;
+            }
+        }
+
+        $targetY = ($target !== null && $target > 0) ? $yForAmount($target) : null;
+        $deadlineX = $deadlineDate !== null ? $xForDate($deadlineDate) : null;
+        $isOverdue = $deadlineDate !== null
+            && $deadlineDate->lessThan($todayDate)
+            && ($target === null || $target <= 0 || $running < $target);
+
+        $midYAmount = intdiv($maxYVal, 2);
+
+        $aria = $points === []
+            ? 'Grafik kumulatif setoran: belum ada setoran tercatat.'
+            : sprintf(
+                'Grafik kumulatif %d setoran dari %s sampai %s dengan total %s%s.',
+                count($points),
+                $this->shortDateLabel($normalized[0]['date']),
+                $this->shortDateLabel($normalized[count($normalized) - 1]['date']),
+                Money::format($running),
+                ($target !== null && $target > 0) ? ' dari target ' . Money::format($target) : ''
+            );
+
+        return [
+            'view_box' => '0 0 320 166',
+            'has_data' => $points !== [],
+            'plot' => [
+                'left' => $plotLeft,
+                'right' => $plotRight,
+                'top' => $plotTop,
+                'bottom' => $plotBottom,
+                'width' => $plotW,
+                'height' => $plotH,
+            ],
+            'y_ticks' => [
+                ['y' => $plotBottom, 'label' => 'Rp0'],
+                ['y' => $yForAmount($midYAmount), 'label' => Money::compact($midYAmount)],
+                ['y' => $plotTop, 'label' => Money::compact($maxYVal)],
+            ],
+            'axis_dates' => [
+                'start' => ['x' => $plotLeft, 'iso' => $minDate->format('Y-m-d'), 'label' => $this->shortDateLabel($minDate)],
+                'mid' => ['x' => $plotLeft + intdiv($plotW, 2), 'iso' => $midDate->format('Y-m-d'), 'label' => $this->shortDateLabel($midDate)],
+                'end' => ['x' => $plotRight, 'iso' => $maxDate->format('Y-m-d'), 'label' => $this->shortDateLabel($maxDate)],
+            ],
+            'target_line' => $targetY !== null ? [
+                'y' => $targetY,
+                'amount' => $target,
+                'label' => 'Target ' . Money::compact($target),
+            ] : null,
+            'deadline_line' => $deadlineX !== null ? [
+                'x' => $deadlineX,
+                'iso' => $deadlineDate->format('Y-m-d'),
+                'label' => 'DL ' . $this->shortDateLabel($deadlineDate),
+                'is_overdue' => $isOverdue,
+            ] : null,
+            'step_path' => implode(' ', $pathCommands),
+            'points' => $points,
+            'total_collected' => $running,
+            'max_y' => $maxYVal,
+            'me_label' => 'Kamu (' . ($names[$meId] ?? 'Kamu') . ')',
+            'partner_label' => $partnerId !== null ? ($names[$partnerId] ?? 'Pasangan') : null,
+            'aria_label' => $aria,
+        ];
+    }
+
+    private function truncateLabel(string $text, int $maxChars): string
+    {
+        $clean = trim(preg_replace('/\s+/u', ' ', $text) ?? $text);
+        if (mb_strlen($clean, 'UTF-8') <= $maxChars) {
+            return $clean;
+        }
+
+        return rtrim(mb_substr($clean, 0, max(1, $maxChars - 1), 'UTF-8')) . '…';
+    }
+
+    private function shortDateLabel(CarbonImmutable $date): string
+    {
+        $months = [
+            1 => 'Jan', 2 => 'Feb', 3 => 'Mar', 4 => 'Apr',
+            5 => 'Mei', 6 => 'Jun', 7 => 'Jul', 8 => 'Agu',
+            9 => 'Sep', 10 => 'Okt', 11 => 'Nov', 12 => 'Des',
+        ];
+
+        return $date->day . ' ' . ($months[$date->month] ?? $date->format('M'));
     }
 
     /**
