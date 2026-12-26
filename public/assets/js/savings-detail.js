@@ -161,6 +161,108 @@
           amountInput.focus();
         }
       });
+
+      // 4. Unduh PDF on-demand dengan indikator memuat & penanganan galat via toast
+      root.querySelectorAll('[data-px-export-pdf]').forEach(function (exportBtn) {
+        if (exportBtn.dataset.pxPdfBound === '1') {
+          return;
+        }
+        exportBtn.dataset.pxPdfBound = '1';
+
+        exportBtn.addEventListener('click', async function (event) {
+          if (typeof window.fetch !== 'function' || !window.URL || typeof window.URL.createObjectURL !== 'function') {
+            return;
+          }
+
+          event.preventDefault();
+          if (exportBtn.dataset.pxLoading === '1') {
+            return;
+          }
+
+          var url = exportBtn.getAttribute('href');
+          if (!url) {
+            return;
+          }
+
+          var labelEl = exportBtn.querySelector('[data-px-export-pdf-label]');
+          var originalLabel = labelEl ? labelEl.textContent : 'Ekspor PDF';
+          var fallbackFilename = exportBtn.getAttribute('data-filename') || 'celengan.pdf';
+
+          exportBtn.dataset.pxLoading = '1';
+          exportBtn.classList.add('is-disabled');
+          exportBtn.setAttribute('aria-busy', 'true');
+          if (labelEl) {
+            labelEl.textContent = 'Menyiapkan...';
+          }
+
+          try {
+            var response = await window.fetch(url, {
+              method: 'GET',
+              credentials: 'same-origin',
+              headers: {
+                'X-Px-Pdf-Fetch': '1',
+                'Accept': 'application/pdf, application/json'
+              }
+            });
+
+            var contentType = (response.headers.get('content-type') || '').toLowerCase();
+
+            if (!response.ok || contentType.indexOf('application/pdf') === -1) {
+              var errorMsg = response.status === 429
+                ? 'Terlalu sering mengekspor PDF. Coba lagi dalam satu menit.'
+                : 'PDF gagal dibuat. Coba lagi sebentar lagi.';
+
+              if (contentType.indexOf('application/json') !== -1) {
+                try {
+                  var payload = await response.json();
+                  if (payload && typeof payload.message === 'string' && payload.message.trim() !== '' && response.status !== 500) {
+                    errorMsg = response.status === 429
+                      ? 'Terlalu sering mengekspor PDF. Coba lagi dalam satu menit.'
+                      : payload.message;
+                  }
+                } catch (_jsonErr) {
+                  // pakai pesan bawaan
+                }
+              }
+
+              if (window.PawgressToast && typeof window.PawgressToast.show === 'function') {
+                window.PawgressToast.show(errorMsg, 'danger');
+              }
+              return;
+            }
+
+            var disposition = response.headers.get('content-disposition') || '';
+            var filenameMatch = disposition.match(/filename\*?=(?:UTF-8''|")?([^";\r\n]+)/i);
+            var downloadName = filenameMatch && filenameMatch[1]
+              ? decodeURIComponent(filenameMatch[1].trim())
+              : fallbackFilename;
+
+            var blob = await response.blob();
+            var objectUrl = window.URL.createObjectURL(blob);
+            var tempLink = document.createElement('a');
+            tempLink.href = objectUrl;
+            tempLink.download = downloadName;
+            tempLink.style.display = 'none';
+            document.body.appendChild(tempLink);
+            tempLink.click();
+            tempLink.remove();
+            window.setTimeout(function () {
+              window.URL.revokeObjectURL(objectUrl);
+            }, 1000);
+          } catch (_err) {
+            if (window.PawgressToast && typeof window.PawgressToast.show === 'function') {
+              window.PawgressToast.show('PDF gagal dibuat. Coba lagi sebentar lagi.', 'danger');
+            }
+          } finally {
+            delete exportBtn.dataset.pxLoading;
+            exportBtn.classList.remove('is-disabled');
+            exportBtn.removeAttribute('aria-busy');
+            if (labelEl) {
+              labelEl.textContent = originalLabel;
+            }
+          }
+        });
+      });
     });
 
     // Tutup menu titik tiga saat klik di luar

@@ -149,10 +149,11 @@ class ContextBuilder
             }
         }
 
-        // Agenda sekali jalan non-privat (14 hari terakhir s/d 14 hari ke depan)
+        // Agenda sekali jalan non-privat (14 hari terakhir s/d 14 hari ke depan; agenda Celengan dikecualikan)
         $events = Event::query()
             ->where('user_id', $user->getKey())
             ->where('is_private', false)
+            ->whereNull('savings_goal_id')
             ->whereBetween('date', [$start14Jkt->toDateString(), $ahead14Jkt->toDateString()])
             ->orderBy('date')
             ->orderBy('start_time')

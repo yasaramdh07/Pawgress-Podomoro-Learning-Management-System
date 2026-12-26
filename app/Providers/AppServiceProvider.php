@@ -10,8 +10,11 @@ use App\Services\AlertService;
 use App\Services\MessageService;
 use App\Services\StatsService;
 use App\Services\StreakService;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
@@ -30,6 +33,14 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        RateLimiter::for('savings-pdf', function (Request $request): Limit {
+            $key = $request->user()
+                ? 'user:' . $request->user()->getKey()
+                : 'ip:' . $request->ip();
+
+            return Limit::perMinute(10)->by($key);
+        });
+
         Event::listen(TaskCompleted::class, HandleTaskCompleted::class);
         Event::listen(FocusSessionFinished::class, HandleFocusSessionFinished::class);
 

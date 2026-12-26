@@ -3492,7 +3492,11 @@ body.is-dragging-overlay iframe {
 }
 
 .px-savings-action-bar__primary {
-  flex: 1 1 180px;
+  flex: 1 1 144px;
+}
+
+.px-savings-action-bar__secondary {
+  flex: 1 1 124px;
 }
 
 body.px-kbd-open .px-savings-action-bar {

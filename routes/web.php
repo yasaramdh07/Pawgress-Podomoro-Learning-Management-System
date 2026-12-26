@@ -16,6 +16,7 @@ use App\Http\Controllers\ProgressController;
 use App\Http\Controllers\SavingsContributionController;
 use App\Http\Controllers\SavingsController;
 use App\Http\Controllers\SavingsItemController;
+use App\Http\Controllers\SavingsPdfController;
 use App\Http\Controllers\ScheduleController;
 use App\Http\Controllers\StudyNoteController;
 use App\Http\Controllers\TaskController;
@@ -132,6 +133,10 @@ Route::middleware(['auth', EnsurePasswordChanged::class])->group(function () {
     Route::patch('/savings/{goal}/contributions/{contribution}', [SavingsContributionController::class, 'update'])->name('savings.contributions.update');
     Route::delete('/savings/{goal}/contributions/{contribution}', [SavingsContributionController::class, 'destroy'])->name('savings.contributions.destroy');
     Route::post('/savings/{goal}/contributions/{contributionId}/restore', [SavingsContributionController::class, 'restore'])->whereNumber('contributionId')->name('savings.contributions.restore');
+
+    Route::get('/celengan/{goal}/export.pdf', [SavingsPdfController::class, 'export'])
+        ->middleware('throttle:savings-pdf')
+        ->name('savings.export-pdf');
 
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.index');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');

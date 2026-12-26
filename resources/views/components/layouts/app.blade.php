@@ -380,6 +380,7 @@
             </x-px.toast>
         @elseif (session('status'))
             <x-px.toast
+                :variant="session('status_variant', 'success')"
                 :undo-url="session('undo_url')"
                 :duration="session('undo_url') ? 10000 : 4000"
             >

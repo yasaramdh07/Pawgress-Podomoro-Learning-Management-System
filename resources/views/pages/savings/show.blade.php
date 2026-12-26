@@ -713,6 +713,18 @@
                 >
                     Catat setoran
                 </x-px.button>
+
+                <x-px.button
+                    :href="route('savings.export-pdf', $goal)"
+                    variant="lav"
+                    icon="file-pdf"
+                    class="px-savings-action-bar__secondary"
+                    data-px-export-pdf
+                    data-turbo="false"
+                    data-filename="{{ app(\App\Services\Savings\SavingsPdfExporter::class)->filenameFor($goal) }}"
+                >
+                    <span data-px-export-pdf-label>Ekspor PDF</span>
+                </x-px.button>
             </div>
         </div>
     </div>

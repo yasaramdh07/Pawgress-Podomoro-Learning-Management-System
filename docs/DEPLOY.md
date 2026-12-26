@@ -11,8 +11,10 @@ Pastikan paket cPanel memenuhi kebutuhan berikut:
 - **PHP 8.2+** (direkomendasikan PHP 8.2 atau 8.3)
 - **Ekstensi PHP aktif:**
   - `pdo_sqlite` dan `sqlite3` (wajib untuk SQLite WAL)
-  - `gd` (wajib untuk proses unggah/validasi avatar)
-  - `mbstring`, `fileinfo`, `openssl`, `tokenizer`, `xml`, `ctype`, `json`
+  - `gd` (wajib untuk proses unggah/validasi avatar serta penyematan logo PNG pada ekspor PDF Celengan)
+  - `dom`, `mbstring`, `xml`, `libxml`, `zlib` (wajib untuk pembangkitan PDF `barryvdh/laravel-dompdf` / `dompdf`)
+  - `fileinfo`, `openssl`, `tokenizer`, `ctype`, `json`
+- **Batas memori PHP (`memory_limit`):** disarankan minimal **`256M`** agar ekspor PDF Celengan multi-halaman berjalan lancar tanpa kehabisan memori.
 - **Akses Terminal / SSH** di cPanel
 - **Composer** tersedia di PATH (atau `$HOME/bin/composer`)
 - **SSL / HTTPS aktif** (AutoSSL / Let's Encrypt) untuk `pawgress.my.id`
@@ -179,6 +181,34 @@ php artisan view:cache
 ```
 
 > **Catatan:** Jangan jalankan `php artisan pawgress:demo` di server produksi. Perintah tersebut otomatis menolak berjalan ketika `APP_ENV=production`.
+
+### Catatan Deploy Fase 4 — Celengan & Ekspor PDF (Task 18–22)
+
+1. **Syarat PHP & `memory_limit`:**
+   - Paket `barryvdh/laravel-dompdf` (`^3.1.2`, membungkus `dompdf/dompdf` `^3.1.6`) membutuhkan ekstensi PHP **`dom`**, **`mbstring`**, **`gd`**, **`xml`**, **`libxml`**, dan **`zlib`**.
+   - Atur **`memory_limit = 256M`** (atau lebih tinggi) melalui menu cPanel **MultiPHP INI Editor** pada domain `pawgress.my.id`.
+   - Pastikan folder runtime PDF di luar `public/` dapat ditulis oleh proses PHP:
+     ```bash
+     mkdir -p /home/CPANEL_USER/pawgress/storage/fonts /home/CPANEL_USER/pawgress/storage/framework/cache/dompdf
+     chmod -R 775 /home/CPANEL_USER/pawgress/storage/fonts /home/CPANEL_USER/pawgress/storage/framework/cache
+     ```
+   - Ekspor PDF dibuat **on-demand di memori** (`GET /celengan/{goal}/export.pdf`, dibatasi `10/menit/pengguna`, `isRemoteEnabled=false`) dan **tidak pernah menyimpan berkas `.pdf` di server**.
+
+2. **Peringatan Kuota Inode cPanel:**
+   - Menambahkan `dompdf` beserta pustaka pendukungnya (`php-font-lib`, `php-svg-lib`, `php-css-parser`, `masterminds/html5`, dan berkas font DejaVu) menambah ratusan hingga ribuan berkas kecil di dalam `vendor/`, ditambah berkas cache metrik font di `storage/fonts/`.
+   - Sebelum dan sesudah deploy, periksa pemakaian inode di cPanel:
+     - **Lewat Dashboard cPanel:** lihat panel kanan **Statistics -> File Usage** (mis. `45,000 / 150,000`).
+     - **Lewat Terminal cPanel:**
+       ```bash
+       quota -s
+       find ~/pawgress | wc -l
+       ```
+   - Selalu jalankan `composer install --no-dev --optimize-autoloader` di server produksi agar paket dev (`phpunit`, `faker`, `pint`, dll.) tidak ikut memakan kuota inode.
+
+3. **Backup sebelum Migrasi & Pengelolaan Ruang Backup:**
+   - Sebelum men-deploy task yang menambah migrasi (`savings_*` dan `events.savings_goal_id`), jalankan `php artisan pawgress:backup` (sudah otomatis dijalankan oleh `.cpanel.yml`).
+   - Seluruh data Celengan berada di file `database/database.sqlite` yang sama sehingga otomatis tercakup oleh `pawgress:backup`.
+   - Secara bawaan `pawgress:backup` menyimpan **5 salinan terakhir** di `storage/backups/`. Bila sisa ruang disk atau kuota akun cPanel mulai mepet, ukuran total backup mengikuti ukuran database dikali jumlah salinan—kamu dapat menghapus arsip lama secara manual di `storage/backups/` atau menurunkan batas retensi salinan pada `BackupService`.
 
 ---
 

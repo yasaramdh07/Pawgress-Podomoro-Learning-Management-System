@@ -4,7 +4,7 @@
 
 # Pawgress
 
-Pawgress adalah web app produktivitas berdua bertema pixel retro pink-ungu dengan maskot kucing bernama **Wabul**. Aplikasi ini menggabungkan daftar tugas, jadwal & agenda berdua, timer fokus, catatan belajar, streak, XP, leaderboard mingguan, pesan bergaya dialog RPG, alert pasangan, musik YouTube, mini game 3D voxel, asisten belajar AI, serta reset data ber-PIN untuk pemilik aplikasi.
+Pawgress adalah web app produktivitas berdua bertema pixel retro pink-ungu dengan maskot kucing bernama **Wabul**. Aplikasi ini menggabungkan daftar tugas, jadwal & agenda berdua, timer fokus, catatan belajar, celengan tabungan berdua (lengkap dengan diagram SVG murni & ekspor PDF), streak, XP, leaderboard mingguan, pesan bergaya dialog RPG, alert pasangan, musik YouTube, mini game 3D voxel, asisten belajar AI, serta reset data ber-PIN untuk pemilik aplikasi.
 
 ## Fitur Utama
 
@@ -19,6 +19,7 @@ Pawgress adalah web app produktivitas berdua bertema pixel retro pink-ungu denga
 - **Tanya Wabul & Wabul Rapihin (Gemini AI)** — Asisten belajar berbasis konteks 14 hari (non-privat) dengan analisis mingguan, serta fitur merapikan/meringkas catatan dengan riwayat 5 versi sebelumnya.
 - **Musik YouTube** — Daftar putar YouTube per pengguna (`youtube.com/watch`, `youtu.be`, dan playlist `list`) dengan mini-player YouTube IFrame API lintas halaman Turbo Drive yang hanya mulai dari klik pengguna. *(Batasan perangkat: di HP musik sering berhenti saat layar mati atau tab di-background.)*
 - **Game 3D ("Tumpuk Wabul" & "Wabul Run")** — Hub mini game pixel 3D untuk rehat jeda belajar dengan rekor pribadi, rekor tertinggi pasangan, integrasi pengingat akhir jeda timer, serta isolasi penuh dari XP dan streak (detail di bawah).
+- **Celengan (Tabungan Berdua)** — Pencatat target menabung bersama (*Hanya mencatat, bukan dompet*) dengan rincian keperluan & porsi penanggung (`Kamu`, `Pasangan`, `Berdua 50:50`, atau persen kustom bulat rupiah), pencatatan setoran lintas akun, evaluasi status otomatis (`Aktif` ↔ `Tercapai`) & toast milestone Wabul, 4 diagram SVG murni tanpa library, sinkronisasi satu arah ke Agenda Berdua, jejak riwayat perubahan dengan soft-delete & tombol **Pulihkan**, serta ekspor laporan PDF A4 on-demand (detail di bawah).
 - **Reset Data (Factory Reset) & Backup** — Khusus akun pemilik (`is_owner`), verifikasi berlapis (PIN ter-hash di `.env`, password akun, ketik `RESET`), pembatasan percobaan 5 kali / 15 menit, serta backup otomatis SQLite (`WAL checkpoint` + rotasi 5 arsip terakhir) sebelum transaksi reset dijalankan.
 
 ## Mini Game 3D (Rehat Jeda Belajar)
@@ -41,12 +42,28 @@ Menu **Game** (`/game`) menyediakan dua mini game pixel 3D berlatar warna datar 
 - **Ringan & ramah HP:** Three.js (`three@0.180.0`) dimuat dinamis lewat `import()` **hanya** di halaman permainan, memakai kanvas resolusi rendah (`pixelated`, `devicePixelRatio = 1`), batas `60 fps` dengan penurunan kualitas otomatis bila `< 30 fps`, berhenti saat tab tersembunyi, dibersihkan penuh saat navigasi Turbo, dan menghormati `prefers-reduced-motion`.
 - **Skor berdua:** Hub menampilkan rekor pribadi serta skor tertinggi pasangan saja, dengan pembatasan rate limit `30/menit/pengguna` dan pemangkasan riwayat otomatis (maks 200 entri terbaru per game, rekor tertinggi selalu dipertahankan).
 
+## Celengan (Tabungan Berdua) & Ekspor PDF
+
+Menu **Celengan** (`/savings`) membantu kedua pengguna merencanakan dan memantau tabungan tujuan bersama:
+
+- **Perhitungan Rupiah Bulat Murni:** Seluruh nominal disimpan sebagai `unsignedBigInteger` (maks `Rp9.999.999.999`, tanpa float/desimal) melalui `App\Support\Money` dan dihitung di class murni `App\Services\Savings\SavingsCalculator` (`floor(nominal × persen / 100)`, sisa rupiah ke pengguna dengan ID terkecil).
+- **Setoran, Milestone, & Jejak Perubahan:** Kedua akun dapat mencatat setoran untuk siapa pun (menyimpan penyetor & pencatat), dilindungi optimistic locking (`lock_version` → HTTP `409` bila konflik), mencatat setiap aksi di `savings_activity_logs`, serta mendukung soft delete dengan toast **Batalkan** 10 detik dan tombol **Pulihkan** di tab Riwayat.
+- **Diagram SVG Murni & Sinkronisasi Agenda:** Menampilkan 4 diagram SVG `crispEdges` (`viewBox` lebar `320`, responsif sejak `360 px`) beserta alternatif teks, kartu ringkas di Beranda, dan pembuatan otomatis **Agenda Berdua** saat tanggal kegiatan diisi.
+- **Langkah Ekspor PDF:**
+  1. Buka halaman detail target di `/savings/{goal}`.
+  2. Ketuk tombol lavender **Ekspor PDF** pada bilah aksi bawah (memanggil `GET /celengan/{goal}/export.pdf`, dibatasi `10 permintaan/menit/pengguna`).
+  3. Server merender dokumen A4 potret (`DejaVu Sans`, logo data URI, ringkasan, tabel per orang, keperluan, dan setoran) secara on-demand lalu langsung mengunduh berkas `celengan-<slug>-<YYYYmmdd>.pdf` **tanpa menyimpan file PDF di server**.
+- **Privasi, Isolasi, & Catatan Hosting:**
+  - Data Celengan hanya dapat diakses oleh dua akun aplikasi, **tidak pernah masuk ke konteks Gemini AI** (termasuk agenda tertautnya), tidak memengaruhi XP/level/streak/`daily_stats`, dan ikut dibersihkan oleh Factory Reset.
+  - Untuk hosting cPanel: aktifkan ekstensi PHP `dom`, `mbstring`, `gd`, `xml`, `libxml`, dan `zlib`, setel `memory_limit >= 256M`, serta pantau **kuota inode** karena paket `dompdf` menambah banyak berkas kecil di `vendor/` (lihat [`docs/DEPLOY.md`](docs/DEPLOY.md)).
+
 ## Stack Teknis
 
 - Laravel (PHP 8.2+), Blade, SQLite mode WAL
 - Bootstrap 5 (grid & utilitas lewat CDN) + tema pixel kustom di `public/assets/css/pawgress.css`
 - JavaScript vanilla + Turbo Drive lewat CDN (`@hotwired/turbo@8.0.12`)
 - Three.js ESM lewat CDN (`three@0.180.0`, dimuat dinamis khusus di halaman game)
+- `barryvdh/laravel-dompdf` (`^3.1.2`) untuk pembangkitan laporan PDF A4 Celengan secara on-demand di server
 - Tanpa langkah build npm/Vite
 
 ## Pratinjau Layar (Placeholder Screenshot)
@@ -149,4 +166,5 @@ Username dan password sementara akan ditampilkan satu kali di terminal saat peri
 - **Konfigurasi SQLite WAL & `busy_timeout`:** Diaktifkan melalui opsi koneksi `sqlite` pada `config/database.php` (`journal_mode=WAL`, `busy_timeout=5000`, `synchronous=NORMAL`).
 - **Turbo Drive CDN:** Dipasang versi tetap `@hotwired/turbo@8.0.12` (bukan `@latest`) untuk menjaga konsistensi lintas halaman.
 - **Three.js CDN (hanya halaman game):** Memakai `https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js` (versi tetap, dimuat dinamis lewat `import()` hanya di `/game/tumpuk-wabul` dan `/game/wabul-run` tanpa import map dan tanpa npm/Vite).
+- **Paket Composer `barryvdh/laravel-dompdf` (`^3.1.2`):** Ditambahkan khusus pada Fase 4 (Task 22) agar ekspor laporan Celengan ke PDF A4 (`DejaVu Sans`, tabel multi-halaman, nomor halaman) dapat dibuat murni di sisi server tanpa headless browser dan tanpa menyimpan berkas PDF di disk (`isRemoteEnabled=false`, cache font di `storage/fonts`).
 - **Password data demo portofolio:** `DemoDataSeeder` tidak menyimpan password literal di kode; setiap eksekusi `pawgress:demo` menghasilkan password sementara acak untuk akun contoh dan menampilkannya sekali di terminal, serta menolak berjalan di `production`.
