@@ -4405,6 +4405,16 @@ body.px-kbd-open .px-savings-action-bar {
   padding-right: var(--s2);
 }
 
+/* Task 26: kisi pilih manual PDF ke Gambar */
+.px-pti-grid-wrap {
+  max-height: min(60dvh, 440px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--s2);
+  background: var(--bg-deep);
+  border: 2px solid var(--lav);
+}
+
 /* Reduced motion */
 @media (prefers-reduced-motion: reduce) {
   .px-page-card__skeleton {

@@ -65,7 +65,7 @@ class ToolController extends Controller
             'short_desc' => 'Simpan halaman PDF sebagai JPG atau PNG.',
             'icon' => 'pdf-image',
             'primary_label' => 'Ubah ke gambar',
-            'ready' => false,
+            'ready' => true,
         ],
         'image-tools' => [
             'slug' => 'image-tools',

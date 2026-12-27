@@ -39,11 +39,11 @@ class ToolsTask25Test extends TestCase
 
         $this->assertTrue(ToolController::TOOLS['split-pdf']['ready']);
         $this->assertTrue(ToolController::TOOLS['organize-pdf']['ready']);
-        $this->assertFalse(ToolController::TOOLS['pdf-to-image']['ready']);
+        $this->assertTrue(ToolController::TOOLS['pdf-to-image']['ready']);
         $this->assertFalse(ToolController::TOOLS['image-tools']['ready']);
 
         $response = $this->actingAs($owner)->get('/alat')->assertOk();
-        $this->assertSame(2, substr_count($response->getContent(), 'px-tool-card--soon'));
+        $this->assertSame(1, substr_count($response->getContent(), 'px-tool-card--soon'));
     }
 
     public function test_split_pdf_page_renders_three_modes_live_preview_and_bookmark_notice(): void
