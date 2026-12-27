@@ -4126,8 +4126,290 @@ body.px-kbd-open .px-savings-action-bar {
   border: 2px solid var(--ink);
 }
 
+/* Task 25: Daftar pratinjau hasil Pisah PDF */
+.px-split-preview-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+  max-height: 240px;
+  overflow-y: auto;
+  padding: var(--s2);
+  background: var(--bg-deep);
+  border: 2px solid var(--lav);
+}
+
+.px-split-preview-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s1) var(--s2);
+  padding: var(--s1) var(--s2);
+  background: var(--panel-2);
+  border: 2px solid var(--ink);
+  min-width: 0;
+}
+
+.px-split-preview-row__name {
+  font: 19px/1.2 var(--font-body);
+  color: var(--text);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+
+.px-split-preview-row__meta {
+  font: 17px/1.2 var(--font-body);
+  color: var(--gold);
+  flex-shrink: 0;
+}
+
+/* Task 25: Kartu kisi thumbnail halaman (desain-fase5.md 2.3) */
+.px-page-card {
+  display: flex;
+  flex-direction: column;
+  background: var(--panel-2);
+  border: var(--bw) solid var(--ink);
+  box-shadow: var(--shadow-sm);
+  min-width: 0;
+}
+
+.px-page-card.is-selected {
+  border-color: var(--pink);
+  box-shadow: 0 0 0 2px var(--pink), var(--shadow-sm);
+}
+
+.px-page-card.is-dragging-page {
+  opacity: 0.45;
+}
+
+.px-page-card.is-drag-over-page {
+  border-color: var(--gold);
+}
+
+.px-page-card__pick {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  padding: var(--s2);
+  background: var(--bg-deep);
+  border: 0;
+  color: var(--text);
+  cursor: pointer;
+  overflow: hidden;
+  touch-action: manipulation;
+}
+
+.px-page-card__pick:focus-visible {
+  outline: 4px solid var(--gold);
+  outline-offset: -4px;
+}
+
+@media (hover: hover) {
+  .px-page-card__pick:hover {
+    background: var(--panel);
+  }
+}
+
+.px-page-card__skeleton {
+  width: 72%;
+  height: 78%;
+  background: repeating-linear-gradient(
+    0deg,
+    var(--panel-2) 0 10px,
+    var(--panel) 10px 20px
+  );
+  border: 2px solid var(--ink);
+  animation: px-skeleton-pulse 1.4s steps(2) infinite;
+}
+
+@keyframes px-skeleton-pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+.px-page-card__img {
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  background: #ffffff;
+  box-shadow: 2px 2px 0 var(--ink);
+}
+
+.px-page-card__img--rot-90,
+.px-page-card__img--rot-270 {
+  max-width: 76%;
+  max-height: 76%;
+}
+
+.px-page-card__num {
+  position: absolute;
+  left: 6px;
+  bottom: 6px;
+  padding: 1px 6px;
+  font: 18px/1.1 var(--font-body);
+  color: var(--text);
+  background: var(--panel-2);
+  border: 2px solid var(--ink);
+}
+
+.px-page-card__check {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 24px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink);
+  background: var(--pink);
+  border: 2px solid var(--ink);
+}
+
+.px-page-card__check[hidden],
+.px-page-card__rot[hidden] {
+  display: none !important;
+}
+
+.px-page-card__rot {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 5px;
+  font: 15px/1.1 var(--font-body);
+  color: var(--ink);
+  background: var(--gold);
+  border: 2px solid var(--ink);
+}
+
+.px-page-card__moves {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-top: 2px solid var(--ink);
+}
+
+.px-page-card__move-btn {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--panel-2);
+  color: var(--text);
+  border: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.px-page-card__move-btn + .px-page-card__move-btn {
+  border-left: 2px solid var(--ink);
+}
+
+.px-page-card__move-btn:focus-visible {
+  outline: 4px solid var(--gold);
+  outline-offset: -4px;
+}
+
+.px-page-card__move-btn[disabled] {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+@media (hover: hover) {
+  .px-page-card__move-btn:hover:not([disabled]) {
+    background: var(--panel);
+    color: var(--pink);
+  }
+}
+
+/* Task 25: Bilah aksi bawah 2 baris Atur halaman (desain-fase5.md 2.4, aman di 360px) */
+.px-org-bar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  width: 100%;
+}
+
+.px-org-bar__tools {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--s2);
+}
+
+.px-org-bar__tool-btn {
+  min-height: 44px;
+  padding: var(--s1) var(--s1);
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font: 16px/1.1 var(--font-body);
+  color: var(--text);
+  background: var(--bg-deep);
+  border: 2px solid var(--lav);
+  cursor: pointer;
+  touch-action: manipulation;
+  min-width: 0;
+}
+
+@media (min-width: 600px) {
+  .px-org-bar__tool-btn {
+    flex-direction: row;
+    gap: var(--s2);
+    font-size: 19px;
+    padding: var(--s1) var(--s2);
+  }
+}
+
+.px-org-bar__tool-btn--danger {
+  color: var(--coral);
+  border-color: var(--coral);
+}
+
+.px-org-bar__tool-btn:focus-visible {
+  outline: 4px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.px-org-bar__tool-btn[disabled] {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+@media (hover: hover) {
+  .px-org-bar__tool-btn:hover:not([disabled]) {
+    background: var(--panel-2);
+  }
+}
+
+.px-org-bar__outputs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s2);
+}
+
+.px-org-bar__outputs .px-btn {
+  padding-left: var(--s2);
+  padding-right: var(--s2);
+}
+
 /* Reduced motion */
 @media (prefers-reduced-motion: reduce) {
+  .px-page-card__skeleton {
+    animation: none !important;
+  }
   *,
   *::before,
   *::after {

@@ -47,7 +47,7 @@ class ToolController extends Controller
             'short_desc' => 'Pecah PDF per rentang atau per halaman.',
             'icon' => 'split',
             'primary_label' => 'Pisah PDF',
-            'ready' => false,
+            'ready' => true,
         ],
         'organize-pdf' => [
             'slug' => 'organize-pdf',
@@ -56,7 +56,7 @@ class ToolController extends Controller
             'short_desc' => 'Putar, urutkan, atau hapus halaman PDF.',
             'icon' => 'pages',
             'primary_label' => 'Simpan susunan',
-            'ready' => false,
+            'ready' => true,
         ],
         'pdf-to-image' => [
             'slug' => 'pdf-to-image',

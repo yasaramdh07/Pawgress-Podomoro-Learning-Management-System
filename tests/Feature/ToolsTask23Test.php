@@ -106,12 +106,12 @@ class ToolsTask23Test extends TestCase
 
         // 4. Seluruh 6 halaman alat merender dengan ramah & menyertakan skrip entri klasik
         $expectedEntries = [
-            '/alat/gabung-pdf' => ['entry' => 'merge-pdf.entry.js', 'ready' => true],
-            '/alat/gambar-ke-pdf' => ['entry' => 'image-to-pdf.entry.js', 'ready' => true],
-            '/alat/pisah-pdf' => ['entry' => 'split-pdf.entry.js', 'ready' => false],
-            '/alat/atur-halaman' => ['entry' => 'organize-pdf.entry.js', 'ready' => false],
-            '/alat/pdf-ke-gambar' => ['entry' => 'pdf-to-image.entry.js', 'ready' => false],
-            '/alat/gambar' => ['entry' => 'image-tools.entry.js', 'ready' => false],
+            '/alat/gabung-pdf' => ['entry' => 'merge-pdf.entry.js', 'ready' => true, 'step1' => true],
+            '/alat/gambar-ke-pdf' => ['entry' => 'image-to-pdf.entry.js', 'ready' => true, 'step1' => true],
+            '/alat/pisah-pdf' => ['entry' => 'split-pdf.entry.js', 'ready' => true, 'step1' => true],
+            '/alat/atur-halaman' => ['entry' => 'organize-pdf.entry.js', 'ready' => true, 'step1' => true],
+            '/alat/pdf-ke-gambar' => ['entry' => 'pdf-to-image.entry.js', 'ready' => false, 'step1' => false],
+            '/alat/gambar' => ['entry' => 'image-tools.entry.js', 'ready' => false, 'step1' => false],
         ];
 
         foreach ($expectedEntries as $path => $meta) {

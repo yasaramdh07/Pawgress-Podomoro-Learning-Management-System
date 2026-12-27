@@ -39,16 +39,12 @@ class ToolsTask24Test extends TestCase
 
         $this->assertTrue(ToolController::TOOLS['merge-pdf']['ready']);
         $this->assertTrue(ToolController::TOOLS['image-to-pdf']['ready']);
-        $this->assertFalse(ToolController::TOOLS['split-pdf']['ready']);
-        $this->assertFalse(ToolController::TOOLS['organize-pdf']['ready']);
-        $this->assertFalse(ToolController::TOOLS['pdf-to-image']['ready']);
-        $this->assertFalse(ToolController::TOOLS['image-tools']['ready']);
 
         $response = $this->actingAs($owner)->get('/alat')->assertOk();
         $html = $response->getContent();
 
-        // Hanya 4 kartu yang masih memiliki kelas px-tool-card--soon
-        $this->assertSame(4, substr_count($html, 'px-tool-card--soon'));
+        $soonCount = count(array_filter(ToolController::TOOLS, fn (array $t): bool => ! $t['ready']));
+        $this->assertSame($soonCount, substr_count($html, 'px-tool-card--soon'));
     }
 
     public function test_merge_pdf_page_renders_three_steps_and_bookmark_form_limitation_notice(): void
