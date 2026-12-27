@@ -29,7 +29,7 @@ class ToolController extends Controller
             'short_desc' => 'Satukan beberapa PDF sesuai urutan.',
             'icon' => 'merge',
             'primary_label' => 'Gabung PDF',
-            'ready' => false,
+            'ready' => true,
         ],
         'image-to-pdf' => [
             'slug' => 'image-to-pdf',
@@ -38,7 +38,7 @@ class ToolController extends Controller
             'short_desc' => 'Ubah foto JPG, PNG, atau WebP jadi PDF.',
             'icon' => 'image-pdf',
             'primary_label' => 'Buat PDF',
-            'ready' => false,
+            'ready' => true,
         ],
         'split-pdf' => [
             'slug' => 'split-pdf',

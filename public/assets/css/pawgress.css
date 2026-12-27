@@ -4037,6 +4037,95 @@ body.px-kbd-open .px-savings-action-bar {
   pointer-events: none;
 }
 
+.px-file-row.is-dragging-row {
+  opacity: 0.5;
+}
+
+.px-file-row.is-drag-target {
+  border-color: var(--pink);
+}
+
+.px-tool-warn-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2) var(--s3);
+  padding: var(--s2) var(--s3);
+  background: var(--bg-deep);
+  border: var(--bw) solid var(--gold);
+  color: var(--gold);
+  font: 19px/1.25 var(--font-body);
+  overflow-wrap: anywhere;
+}
+
+.px-tool-warn-box[hidden],
+.px-tool-skip-box[hidden] {
+  display: none !important;
+}
+
+.px-tool-skip-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2) var(--s3);
+  padding: var(--s3);
+  background: var(--bg-deep);
+  border: var(--bw) solid var(--coral);
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+/* Pratinjau kecil satu halaman contoh pada Gambar ke PDF (desain-fase5.md 3.3) */
+.px-pdf-preview-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s3);
+  padding: var(--s3);
+  background: var(--bg-deep);
+  border: 2px solid var(--lav);
+}
+
+.px-pdf-preview-sheet {
+  position: relative;
+  width: 96px;
+  height: 136px;
+  background: #fff5fb;
+  border: var(--bw) solid var(--ink);
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.px-pdf-preview-sheet__inner {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border: 1px dashed rgba(43, 27, 74, 0.3);
+}
+
+.px-pdf-preview-sheet__img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.px-pdf-preview-sheet__placeholder {
+  width: 72%;
+  height: 58%;
+  background: var(--lav);
+  border: 2px solid var(--ink);
+}
+
 /* Reduced motion */
 @media (prefers-reduced-motion: reduce) {
   *,

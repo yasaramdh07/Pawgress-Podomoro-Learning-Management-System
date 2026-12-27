@@ -158,6 +158,28 @@ export function defaultName(prefix, date = new Date(), extension = '') {
 }
 
 /**
+ * Potong nama berkas di tengah dengan elipsis agar ekstensi di ujung kanan selalu terlihat.
+ *
+ * @param {string} filename
+ * @param {number} [maxChars=34]
+ * @returns {string}
+ */
+export function middleEllipsis(filename, maxChars = 34) {
+  const str = String(filename || '');
+  const limit = Math.max(12, Math.floor(Number(maxChars) || 34));
+  if (str.length <= limit) {
+    return str;
+  }
+
+  const dotIdx = str.lastIndexOf('.');
+  const ext = dotIdx > 0 && str.length - dotIdx <= 8 ? str.slice(dotIdx) : '';
+  const tailKeep = Math.min(12, ext.length + 5);
+  const headKeep = Math.max(4, limit - tailKeep - 1);
+
+  return `${str.slice(0, headKeep)}…${str.slice(str.length - tailKeep)}`;
+}
+
+/**
  * Urai string rentang halaman seperti "1-3, 5, 8-10" terhadap jumlah halaman PDF.
  *
  * @param {string} input

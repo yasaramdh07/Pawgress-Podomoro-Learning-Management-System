@@ -104,23 +104,28 @@ class ToolsTask23Test extends TestCase
             ->assertSee('Segera')
             ->assertSee('Word/Excel ke PDF belum tersedia di sini.');
 
-        // 4. Seluruh 6 halaman alat merender kondisi "Segera hadir" dengan ramah & menyertakan skrip entri klasik
+        // 4. Seluruh 6 halaman alat merender dengan ramah & menyertakan skrip entri klasik
         $expectedEntries = [
-            '/alat/gabung-pdf' => 'merge-pdf.entry.js',
-            '/alat/gambar-ke-pdf' => 'image-to-pdf.entry.js',
-            '/alat/pisah-pdf' => 'split-pdf.entry.js',
-            '/alat/atur-halaman' => 'organize-pdf.entry.js',
-            '/alat/pdf-ke-gambar' => 'pdf-to-image.entry.js',
-            '/alat/gambar' => 'image-tools.entry.js',
+            '/alat/gabung-pdf' => ['entry' => 'merge-pdf.entry.js', 'ready' => true],
+            '/alat/gambar-ke-pdf' => ['entry' => 'image-to-pdf.entry.js', 'ready' => true],
+            '/alat/pisah-pdf' => ['entry' => 'split-pdf.entry.js', 'ready' => false],
+            '/alat/atur-halaman' => ['entry' => 'organize-pdf.entry.js', 'ready' => false],
+            '/alat/pdf-ke-gambar' => ['entry' => 'pdf-to-image.entry.js', 'ready' => false],
+            '/alat/gambar' => ['entry' => 'image-tools.entry.js', 'ready' => false],
         ];
 
-        foreach ($expectedEntries as $path => $entryFile) {
-            $this->actingAs($partner)
+        foreach ($expectedEntries as $path => $meta) {
+            $response = $this->actingAs($partner)
                 ->get($path)
                 ->assertOk()
                 ->assertSee('Berkas diproses di perangkatmu dan tidak diunggah.')
-                ->assertSee('Segera hadir')
-                ->assertSee($entryFile, false);
+                ->assertSee($meta['entry'], false);
+
+            if ($meta['ready']) {
+                $response->assertSee('1. Pilih berkas')->assertDontSee('Segera hadir');
+            } else {
+                $response->assertSee('Segera hadir');
+            }
         }
     }
 
