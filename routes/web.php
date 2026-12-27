@@ -21,6 +21,7 @@ use App\Http\Controllers\ScheduleController;
 use App\Http\Controllers\StudyNoteController;
 use App\Http\Controllers\TaskController;
 use App\Http\Controllers\TimerController;
+use App\Http\Controllers\ToolController;
 use App\Http\Middleware\EnsureOwner;
 use App\Http\Middleware\EnsurePasswordChanged;
 use Illuminate\Support\Facades\Route;
@@ -137,6 +138,14 @@ Route::middleware(['auth', EnsurePasswordChanged::class])->group(function () {
     Route::get('/celengan/{goal}/export.pdf', [SavingsPdfController::class, 'export'])
         ->middleware('throttle:savings-pdf')
         ->name('savings.export-pdf');
+
+    Route::get('/alat', [ToolController::class, 'index'])->name('tools.index');
+    Route::get('/alat/gabung-pdf', [ToolController::class, 'mergePdf'])->name('tools.merge-pdf');
+    Route::get('/alat/gambar-ke-pdf', [ToolController::class, 'imageToPdf'])->name('tools.image-to-pdf');
+    Route::get('/alat/pisah-pdf', [ToolController::class, 'splitPdf'])->name('tools.split-pdf');
+    Route::get('/alat/atur-halaman', [ToolController::class, 'organizePdf'])->name('tools.organize-pdf');
+    Route::get('/alat/pdf-ke-gambar', [ToolController::class, 'pdfToImage'])->name('tools.pdf-to-image');
+    Route::get('/alat/gambar', [ToolController::class, 'imageTools'])->name('tools.image-tools');
 
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.index');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');

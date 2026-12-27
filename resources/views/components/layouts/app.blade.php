@@ -16,6 +16,7 @@
         ['label' => 'Jadwal & Agenda', 'route' => 'schedules.index', 'icon' => 'calendar'],
         ['label' => 'Catatan Belajar', 'route' => 'notes.index', 'icon' => 'note'],
         ['label' => 'Celengan', 'route' => 'savings.index', 'icon' => 'coin'],
+        ['label' => 'Alat', 'route' => 'tools.index', 'icon' => 'wrench'],
         ['label' => 'Musik', 'route' => 'music.index', 'icon' => 'music'],
         ['label' => 'Game', 'route' => 'game.index', 'icon' => 'gamepad'],
         ['label' => 'Tanya Wabul', 'route' => 'ai.index', 'icon' => 'paw'],
@@ -30,6 +31,7 @@
         ['label' => 'Timer Fokus', 'route' => 'timer.index', 'icon' => 'clock', 'badge' => 0],
         ['label' => 'Catatan Belajar', 'route' => 'notes.index', 'icon' => 'note', 'badge' => 0],
         ['label' => 'Celengan', 'route' => 'savings.index', 'icon' => 'coin', 'badge' => 0],
+        ['label' => 'Alat', 'route' => 'tools.index', 'icon' => 'wrench', 'badge' => 0],
         ['label' => 'Progres Berdua', 'route' => 'progress.index', 'icon' => 'chart', 'badge' => 0],
         ['label' => 'Pesan', 'route' => 'messages.index', 'icon' => 'mail', 'badge' => (int) $unreadMessages],
         ['label' => 'Alert', 'route' => 'alerts.index', 'icon' => 'bell', 'badge' => 0],
@@ -46,6 +48,7 @@
     $isNavActive = fn (string $routeName): bool => match ($routeName) {
         'game.index' => request()->routeIs('game.*'),
         'savings.index' => request()->routeIs('savings.*'),
+        'tools.index' => request()->routeIs('tools.*'),
         default => request()->routeIs($routeName),
     };
 

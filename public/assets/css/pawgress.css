@@ -3607,6 +3607,436 @@ body.px-kbd-open .px-savings-action-bar {
   border: 2px solid var(--lav);
 }
 
+/* ==========================================================================
+   Fase 5: Alat (PDF & Gambar Berbasis Browser, docs/desain-fase5.md)
+   ========================================================================== */
+
+.px-tool-privacy {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s2);
+  padding: var(--s2) var(--s3);
+  background: var(--panel-2);
+  border: 2px solid var(--lav);
+  color: var(--text-dim);
+  font: 19px/1.25 var(--font-body);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.px-tool-privacy .px-icon {
+  margin-top: 2px;
+  color: var(--mint);
+}
+
+/* 3.1 Hub Alat: 2 kolom di HP, 3 kolom di laptop */
+.px-tool-hub-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s2);
+}
+
+@media (min-width: 412px) {
+  .px-tool-hub-grid {
+    gap: var(--s3);
+  }
+}
+
+@media (min-width: 1024px) {
+  .px-tool-hub-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--s4);
+  }
+}
+
+.px-tool-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--s2);
+  min-height: 156px;
+  min-width: 0;
+  padding: var(--s3);
+  color: var(--text);
+  background: var(--panel);
+  border: var(--bw) solid var(--ink);
+  box-shadow: var(--shadow);
+  text-decoration: none;
+  touch-action: manipulation;
+}
+
+.px-tool-card--soon {
+  opacity: 0.72;
+  background: var(--panel-2);
+}
+
+@media (hover: hover) {
+  .px-tool-card:hover {
+    color: var(--text);
+    border-color: var(--pink);
+    text-decoration: none;
+  }
+
+  .px-tool-card--soon:hover {
+    border-color: var(--lav);
+  }
+}
+
+.px-tool-card__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--s1);
+  min-width: 0;
+}
+
+.px-tool-card__icon {
+  color: var(--pink);
+  flex-shrink: 0;
+}
+
+.px-tool-card--soon .px-tool-card__icon {
+  color: var(--lav);
+}
+
+.px-tool-card__title {
+  margin: 0;
+  font: 10px/1.45 var(--font-display);
+  color: var(--text);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.px-tool-card__desc {
+  margin: 0;
+  font: 19px/1.2 var(--font-body);
+  color: var(--text-dim);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.px-tool-office-note {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s2);
+  padding: var(--s3);
+  background: var(--bg-deep);
+  border: 2px solid var(--ink);
+  color: var(--text-dim);
+  font: 19px/1.25 var(--font-body);
+}
+
+/* 2.1 Dropzone */
+.px-dropzone-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+}
+
+.px-dropzone {
+  min-height: 140px;
+  padding: var(--s4) var(--s3);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: var(--s2);
+  background: var(--panel-2);
+  border: var(--bw) dashed var(--lav);
+  color: var(--text);
+  cursor: pointer;
+  user-select: none;
+  touch-action: manipulation;
+}
+
+.px-dropzone.is-dragover {
+  border-color: var(--pink);
+  background: var(--panel);
+}
+
+@media (hover: hover) {
+  .px-dropzone:hover {
+    border-color: var(--pink);
+  }
+}
+
+.px-dropzone[hidden],
+.px-dropzone__actions button[hidden],
+.px-progress-panel[hidden],
+.px-result-card[hidden],
+.px-tool-alert[hidden] {
+  display: none !important;
+}
+
+.px-dropzone__title {
+  font: 11px/1.45 var(--font-display);
+  color: var(--text);
+}
+
+.px-dropzone__drag-hint {
+  display: none;
+  font: 19px/1.2 var(--font-body);
+  color: var(--text-dim);
+}
+
+@media (min-width: 1024px) {
+  .px-dropzone__drag-hint {
+    display: inline;
+  }
+
+  .px-dropzone__camera-btn {
+    display: none;
+  }
+}
+
+.px-dropzone__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+
+/* 2.2 Baris berkas */
+.px-file-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+}
+
+.px-file-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2);
+  padding: var(--s2) var(--s3);
+  background: var(--panel-2);
+  border: var(--bw) solid var(--ink);
+  box-shadow: var(--shadow-sm);
+  min-width: 0;
+}
+
+.px-file-row__lead {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.px-file-row__grip {
+  display: none;
+  font: 12px/1 var(--font-display);
+  color: var(--lav);
+  cursor: grab;
+  user-select: none;
+  flex-shrink: 0;
+}
+
+@media (min-width: 1024px) {
+  .px-file-row__grip {
+    display: inline-block;
+  }
+}
+
+.px-file-row__thumb {
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg-deep);
+  border: 2px solid var(--ink);
+  overflow: hidden;
+  color: var(--lav);
+}
+
+.px-file-row__thumb img,
+.px-file-row__thumb canvas {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.px-file-row__info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.px-file-row__name {
+  font: 21px/1.2 var(--font-body);
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.px-file-row__controls {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+.px-file-row__btn {
+  width: 44px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text);
+  background: var(--bg-deep);
+  border: 2px solid var(--lav);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.px-file-row__btn--danger {
+  color: var(--coral);
+  border-color: var(--coral);
+}
+
+.px-file-row__btn[disabled] {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+@media (hover: hover) {
+  .px-file-row__btn:hover:not([disabled]) {
+    background: var(--panel);
+  }
+}
+
+/* 2.3 Kisi thumbnail halaman (2 / 3 / 4 / 6 kolom) */
+.px-page-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s2);
+}
+
+@media (min-width: 412px) {
+  .px-page-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 768px) {
+  .px-page-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--s3);
+  }
+}
+
+@media (min-width: 1200px) {
+  .px-page-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+/* 2.5 Slider kualitas */
+.px-slider-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+}
+
+.px-slider-field__val {
+  font: 22px/1.1 var(--font-body);
+  color: var(--gold);
+}
+
+.px-slider-touch {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+
+.px-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 12px;
+  background: var(--bg-deep);
+  border: 2px solid var(--ink);
+  cursor: pointer;
+}
+
+.px-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 28px;
+  height: 28px;
+  background: var(--pink);
+  border: var(--bw) solid var(--ink);
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+}
+
+.px-slider::-moz-range-thumb {
+  width: 28px;
+  height: 28px;
+  background: var(--pink);
+  border: var(--bw) solid var(--ink);
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+}
+
+/* 2.6 Kartu hasil & 2.7 Panel progres */
+.px-progress-panel {
+  padding: var(--s3);
+  background: var(--bg-deep);
+  border: var(--bw) solid var(--lav);
+}
+
+.px-result-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+  padding: var(--s3);
+  background: var(--bg-deep);
+  border: var(--bw) solid var(--mint);
+  box-shadow: var(--shadow-sm);
+}
+
+.px-tool-alert {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  padding: var(--s3);
+  background: var(--bg-deep);
+  border: var(--bw) solid var(--coral);
+  color: var(--coral);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* 3.2 Langkah halaman alat */
+.px-tool-step--disabled {
+  opacity: 0.55;
+}
+
+.px-tool-fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+.px-tool-fieldset[disabled] {
+  pointer-events: none;
+}
+
 /* Reduced motion */
 @media (prefers-reduced-motion: reduce) {
   *,
