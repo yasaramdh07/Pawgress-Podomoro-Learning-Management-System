@@ -74,7 +74,7 @@ class ToolController extends Controller
             'short_desc' => 'Kompres, ubah ukuran, dan ubah format.',
             'icon' => 'compress',
             'primary_label' => 'Kompres gambar',
-            'ready' => false,
+            'ready' => true,
         ],
     ];
 

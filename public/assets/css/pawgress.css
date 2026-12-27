@@ -4415,6 +4415,47 @@ body.px-kbd-open .px-savings-action-bar {
   border: 2px solid var(--lav);
 }
 
+/* Task 27: hasil per gambar alat Gambar */
+.px-img-results {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+  max-height: 280px;
+  overflow-y: auto;
+}
+
+.px-img-results[hidden] {
+  display: none !important;
+}
+
+.px-img-results__item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--s1) var(--s2);
+  background: var(--panel-2);
+  border: 2px solid var(--ink);
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font: 18px/1.25 var(--font-body);
+  color: var(--text);
+}
+
+.px-img-results__item--warn {
+  border-color: var(--gold);
+}
+
+.px-img-results__item--error {
+  border-color: var(--coral);
+}
+
+.px-img-results__meta {
+  color: var(--text-dim);
+}
+
 /* Reduced motion */
 @media (prefers-reduced-motion: reduce) {
   .px-page-card__skeleton {

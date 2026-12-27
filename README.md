@@ -57,6 +57,30 @@ Menu **Celengan** (`/savings`) membantu kedua pengguna merencanakan dan memantau
   - Data Celengan hanya dapat diakses oleh dua akun aplikasi, **tidak pernah masuk ke konteks Gemini AI** (termasuk agenda tertautnya), tidak memengaruhi XP/level/streak/`daily_stats`, dan ikut dibersihkan oleh Factory Reset.
   - Untuk hosting cPanel: aktifkan ekstensi PHP `dom`, `mbstring`, `gd`, `xml`, `libxml`, dan `zlib`, setel `memory_limit >= 256M`, serta pantau **kuota inode** karena paket `dompdf` menambah banyak berkas kecil di `vendor/` (lihat [`docs/DEPLOY.md`](docs/DEPLOY.md)).
 
+## Alat (PDF & Gambar di Browser)
+
+Menu **Alat** (`/alat`) berisi enam perkakas berkas yang **seluruhnya diproses di browser** (tanpa unggahan ke server):
+
+| Alat | Fungsi |
+|---|---|
+| Gabung PDF | Satukan beberapa PDF sesuai urutan (Naik/Turun/Hapus, seret di laptop) |
+| Gambar ke PDF | JPG/PNG/WebP (maks. 40) jadi satu PDF; ukuran A4/Letter/Sesuai gambar, orientasi, margin, kualitas; foto kamera (EXIF) ditegakkan otomatis; tombol **Foto langsung** di HP |
+| Pisah PDF | Mode Rentang, Setiap N halaman, atau Satu per halaman; satu hasil diunduh langsung, lebih dari satu dikemas ZIP |
+| Atur halaman | Kisi thumbnail: pilih, putar, hapus, geser, urungkan (>= 20 langkah), **Simpan susunan** atau **Ambil terpilih** |
+| PDF ke Gambar | Semua halaman, rentang, atau pilih manual menjadi JPG/PNG (ketajaman 1x/2x/3x); banyak halaman dikemas ZIP |
+| Gambar | Kompres, ubah ukuran (lebar maksimal atau persen, tidak pernah diperbesar), dan ubah format (JPG/PNG/WebP) |
+
+- **Privasi:** Berkas tidak pernah dikirim ke server, tidak disimpan, dan tidak dicatat. Semua route di bawah `/alat` hanya `GET` (diuji otomatis), tidak ada endpoint unggahan, dan `localStorage` hanya menyimpan preferensi opsi (format, kualitas, dsb.) tanpa nama atau isi berkas. Tidak ada XP, streak, maupun Gemini yang terlibat.
+- **Pustaka lokal:** `pdf-lib`, `pdf.js` (beserta worker same-origin), dan `JSZip` di-host sendiri di `public/assets/vendor/` dengan versi tetap dan checksum SHA-256 di [`docs/vendor.md`](docs/vendor.md) (diperiksa `VendorChecksumTest`). Tanpa npm/Vite dan tanpa paket Composer tambahan.
+- **Batas:** 50 MB per berkas, 200 MB total (peringatan di 100 MB), 300 halaman PDF (peringatan di 150 halaman untuk HP), 40 gambar, dan 16 megapiksel per kanvas (otomatis diturunkan).
+- **Keterbatasan yang diketahui:**
+  - Penanda (bookmark), tautan internal, dan formulir interaktif PDF tidak ikut terbawa saat menggabung, memisah, atau menyusun halaman.
+  - PDF berpassword belum didukung; Word/Excel/PowerPoint ke PDF tidak tersedia (pakai layanan lain seperti iLovePDF).
+  - Foto HEIC hanya bisa diproses bila browser mampu membacanya; WebP sebagai keluaran dinonaktifkan di browser yang tidak bisa menyimpannya.
+  - HP bermemori kecil bisa kewalahan pada PDF/gambar sangat besar; iPhone punya batas memori kanvas lebih ketat dan unduhan ada di panel unduhan Safari (tersedia tombol **Buka di tab baru**).
+  - Hasil kompres PNG terbatas karena formatnya lossless.
+- **Uji manual:** daftar berkas uji dan skenario ada di [`docs/alat-uji-manual.md`](docs/alat-uji-manual.md).
+
 ## Stack Teknis
 
 - Laravel (PHP 8.2+), Blade, SQLite mode WAL

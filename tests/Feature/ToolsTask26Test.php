@@ -18,10 +18,10 @@ class ToolsTask26Test extends TestCase
         User::factory()->create(['username' => 'wangiputri']);
 
         $this->assertTrue(ToolController::TOOLS['pdf-to-image']['ready']);
-        $this->assertFalse(ToolController::TOOLS['image-tools']['ready']);
+        $this->assertTrue(ToolController::TOOLS['image-tools']['ready']);
 
         $html = $this->actingAs($owner)->get('/alat')->assertOk()->getContent();
-        $this->assertSame(1, substr_count($html, 'px-tool-card--soon'));
+        $this->assertSame(0, substr_count($html, 'px-tool-card--soon'));
     }
 
     public function test_pdf_to_image_page_renders_options(): void

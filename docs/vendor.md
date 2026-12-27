@@ -29,3 +29,26 @@ Setiap berkas diunduh utuh tanpa modifikasi dari tarball paket resmi registri np
 | `public/assets/vendor/pdfjs-6.5.438/LICENSE` | 10174 | `0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594` |
 | `public/assets/vendor/jszip-3.10.2/jszip.min.js` | 97781 | `7f839b2d4688b845c105ebf5d2f9803075f91ea0fe72bdaac176c3a04dd3d2c1` |
 | `public/assets/vendor/jszip-3.10.2/LICENSE.markdown` | 33753 | `566c953c6090b1218ca6217dd7359d45dde46581968586dc607d59a78af6a9c4` |
+
+## Pemakaian per Alat
+
+| Alat | pdf-lib | pdf.js | JSZip |
+|---|:-:|:-:|:-:|
+| Gabung PDF | ya | thumbnail | - |
+| Gambar ke PDF | ya | - | - |
+| Pisah PDF | ya | thumbnail | ya (bila > 1 hasil) |
+| Atur halaman PDF | ya | thumbnail | - |
+| PDF ke Gambar | - | render halaman | ya (bila > 1 hasil) |
+| Gambar (kompres/ukuran/format) | - | - | ya (bila > 1 hasil) |
+
+Pustaka dimuat hanya di halaman yang membutuhkannya (public/assets/js/tools/core/loader.js). Tidak ada pustaka JavaScript lain yang dipakai fitur Alat; seluruh logika lain adalah kode Pawgress sendiri.
+
+## Ukuran Total
+
+Total berkas vendor sekitar 2,5 MB tidak terkompresi (pdf.worker.min.mjs 1,3 MB, pdf.min.mjs 0,5 MB, pdf-lib 0,5 MB, JSZip 0,1 MB, ditambah berkas lisensi). Berkas ini hanya diunduh browser saat alat yang memerlukannya dibuka. Server menyajikannya sebagai berkas statis tanpa proses PHP.
+
+## Cara Memeriksa atau Memperbarui
+
+1. Periksa checksum: php artisan test --filter=VendorChecksumTest (gagal bila ada berkas berubah atau hilang).
+2. Memperbarui versi: unduh tarball resmi dari registri npm (versi stabil minimal 14 hari), salin berkas dist ke public/assets/vendor/<nama>-<versi>/, hitung SHA-256 (Get-FileHash -Algorithm SHA256), perbarui tabel di atas, path di public/assets/js/tools/core/loader.js, dan hapus folder versi lama.
+3. Server harus menyajikan .mjs sebagai 	ext/javascript (AddType sudah ada di public/.htaccess).

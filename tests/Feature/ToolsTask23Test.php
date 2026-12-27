@@ -101,7 +101,7 @@ class ToolsTask23Test extends TestCase
             ->assertSee('Atur halaman')
             ->assertSee('PDF ke Gambar')
             ->assertSee('Gambar')
-            ->assertSee('Segera')
+            ->assertDontSee('px-tool-card--soon', false)
             ->assertSee('Word/Excel ke PDF belum tersedia di sini.');
 
         // 4. Seluruh 6 halaman alat merender dengan ramah & menyertakan skrip entri klasik
@@ -111,7 +111,7 @@ class ToolsTask23Test extends TestCase
             '/alat/pisah-pdf' => ['entry' => 'split-pdf.entry.js', 'ready' => true, 'step1' => true],
             '/alat/atur-halaman' => ['entry' => 'organize-pdf.entry.js', 'ready' => true, 'step1' => true],
             '/alat/pdf-ke-gambar' => ['entry' => 'pdf-to-image.entry.js', 'ready' => true, 'step1' => true],
-            '/alat/gambar' => ['entry' => 'image-tools.entry.js', 'ready' => false, 'step1' => false],
+            '/alat/gambar' => ['entry' => 'image-tools.entry.js', 'ready' => true, 'step1' => true],
         ];
 
         foreach ($expectedEntries as $path => $meta) {

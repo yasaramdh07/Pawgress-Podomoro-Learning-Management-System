@@ -212,6 +212,20 @@ php artisan view:cache
 
 ---
 
+### Catatan Deploy Fase 5 — Alat (Task 23–27)
+
+1. **Tanpa migrasi dan tanpa perubahan konfigurasi server.** Fase ini tidak menambah tabel, kolom, paket Composer, maupun variabel `.env`. Deploy seperti biasa (`.cpanel.yml` tetap menjalankan `pawgress:backup`, `migrate --force`, dan cache). Backup khusus tidak diperlukan karena database tidak disentuh.
+2. **Aset vendor sekitar 3–4 MB (sekali saja).** Folder `public/assets/vendor/` berisi `pdf-lib-1.17.1`, `pdfjs-6.5.438` (pustaka + worker), dan `jszip-3.10.2` (total sekitar 2,5 MB, ditambah lisensi dan kode Alat sekitar 0,5 MB). Hanya puluhan berkas, jadi dampak ke kuota inode kecil. Tidak ada `node_modules` di server.
+3. **Server hanya menyajikan berkas statis.** Pemrosesan berkas terjadi di browser; tidak ada beban CPU/memori tambahan di hosting dan tidak ada berkas unggahan yang tersimpan.
+4. **Pastikan `.htaccess` ikut ter-deploy.** `public/.htaccess` memuat `AddType text/javascript .mjs` agar worker `pdf.js` (`.mjs`) dimuat browser. Bila `.htaccess` lama masih dipakai, tambahkan baris itu secara manual.
+5. **Verifikasi pascadeploy (2 menit):**
+   - Buka `https://pawgress.my.id/alat` dan pastikan keenam kartu aktif tanpa badge "Segera".
+   - Buka `/alat/pisah-pdf`, pilih PDF kecil: thumbnail tampil (membuktikan worker `.mjs` termuat).
+   - Tab Network: tidak ada permintaan `POST` saat memproses berkas.
+   - Bila gagal memuat pustaka, lakukan hard refresh (cache aset lama) dan periksa `AddType` di atas.
+
+---
+
 ## 7. Cron Backup Harian & Prosedur Restore SQLite
 
 ### Jadwal Cron cPanel
