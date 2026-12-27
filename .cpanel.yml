@@ -3,7 +3,7 @@ deployment:
   tasks:
     # Sesuaikan CPANEL_USER dengan username akun cPanel di server produksi
     - export DEPLOYPATH=/home/ptidvwff/pawgress/
-    - mkdir -p "$DEPLOYPATH" "$DEPLOYPATH/database" "$DEPLOYPATH/storage/backups" "$DEPLOYPATH/storage/framework/cache" "$DEPLOYPATH/storage/framework/cache/data" "$DEPLOYPATH/storage/framework/sessions" "$DEPLOYPATH/storage/framework/views" "$DEPLOYPATH/storage/logs" "$DEPLOYPATH/bootstrap/cache" "$DEPLOYPATH/public/uploads"
+    - mkdir -p "$DEPLOYPATH" "$DEPLOYPATH/database" "$DEPLOYPATH/storage/backups" "$DEPLOYPATH/storage/fonts" "$DEPLOYPATH/storage/framework/cache" "$DEPLOYPATH/storage/framework/cache/data" "$DEPLOYPATH/storage/framework/cache/dompdf" "$DEPLOYPATH/storage/framework/sessions" "$DEPLOYPATH/storage/framework/views" "$DEPLOYPATH/storage/logs" "$DEPLOYPATH/bootstrap/cache" "$DEPLOYPATH/public/uploads"
     - /usr/bin/rsync -a --delete --exclude='.git' --exclude='.env' --exclude='vendor/' --exclude='database/database.sqlite' --exclude='database/database.sqlite-wal' --exclude='database/database.sqlite-shm' --exclude='storage/backups/' --exclude='storage/logs/' --exclude='storage/framework/sessions/' --exclude='public/uploads/' ./ "$DEPLOYPATH"
     - cd "$DEPLOYPATH" && composer install --no-dev --optimize-autoloader --no-interaction
     - cd "$DEPLOYPATH" && if [ -f database/database.sqlite ]; then php artisan pawgress:backup || true; fi

@@ -108,7 +108,7 @@ Buat sebagai Blade component di `resources/views/components/px/` dengan nama `<x
 .px-btn--mint { background: var(--mint); }
 .px-btn--danger { background: var(--coral); }
 .px-btn--ghost { background: transparent; color: var(--text); box-shadow: none; border-color: var(--lav); }
-```
+```     
 
 Satu tombol utama (pink) per layar. Aksi berbahaya selalu `--danger` dan butuh konfirmasi.
 

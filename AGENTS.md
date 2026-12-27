@@ -38,3 +38,17 @@ FASE 3: ATURAN TAMBAHAN
 - Game tidak boleh memanggil atau memengaruhi StatsService, StreakService, XP, level, leaderboard, maupun daily_stats.
 - Privasi: item privat tidak pernah terlihat oleh pengguna lain. Fitur baru wajib memakai Policy dan punya test privasi.
 - Factory reset harus ikut menghapus data tabel baru yang termasuk "data aktivitas".
+
+
+FASE 4 (CELENGAN): ATURAN TAMBAHAN
+- Docs tambahan: docs/prd-fase4.md dan docs/desain-fase4.md. Standar mobile di docs/desain-fase3.md bagian 2 berlaku untuk semua UI.
+- UANG: semua nominal adalah bilangan bulat rupiah (unsignedBigInteger), TANPA float atau desimal di mana pun (database, PHP, JS). Batas per isian 9.999.999.999. Parsing dan format nominal hanya lewat satu helper App\Support\Money (parse "1.250.000" menjadi 1250000, format menjadi "Rp1.250.000"). Nominal dari browser selalu divalidasi ulang di server.
+- Semua perhitungan (bagian per orang, pembulatan, kewajiban, terkumpul, sisa, perlu setor, status) berada di class murni App\Services\Savings\SavingsCalculator tanpa akses database, supaya bisa diuji unit dengan banyak kasus. Controller dan Blade tidak boleh menghitung sendiri.
+- Aturan pembulatan: bagian tiap orang = floor(nominal x persen / 100); sisa rupiah ditambahkan ke pengguna dengan ID terkecil.
+- Semua tanggal dan "hari ini" memakai Asia/Jakarta lewat helper jkt() dan jkt_today().
+- Data Celengan hanya dapat diakses oleh dua akun aplikasi lewat Policy. Data keuangan TIDAK BOLEH masuk konteks Gemini (chatbot, analisis, Wabul Rapihin).
+- Setiap perubahan data Celengan ditulis ke savings_activity_logs. Penghapusan memakai soft delete. Keperluan, setoran, dan target memakai lock_version untuk mencegah saling timpa (pola yang sama dengan Task 14).
+- Keuangan tidak memengaruhi XP, level, streak, leaderboard, atau daily_stats.
+- Factory reset harus menghapus semua tabel savings_*.
+- Diagram digambar dengan SVG murni tanpa library. PDF dibuat on-demand dan TIDAK disimpan di server.
+- Migrasi hanya menambah tabel/kolom. Jangan mengubah atau menghapus kolom yang sudah ada.
