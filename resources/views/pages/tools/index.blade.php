@@ -9,26 +9,34 @@
 
         <div class="px-tool-hub-grid" role="list" aria-label="Daftar perkakas berkas">
             @foreach ($tools as $tool)
-                <a
-                    href="{{ route($tool['route']) }}"
-                    role="listitem"
-                    class="px-tool-card {{ ! $tool['ready'] ? 'px-tool-card--soon' : '' }}"
-                >
-                    <div class="px-tool-card__top">
-                        <span class="px-tool-card__icon">
-                            <x-px.icon :name="$tool['icon']" :size="48" />
+                <div role="listitem" class="d-flex flex-column gap-1 min-w-0">
+                    <a
+                        href="{{ route($tool['route']) }}"
+                        class="px-tool-card flex-grow-1 {{ ! $tool['ready'] ? 'px-tool-card--soon' : '' }}"
+                    >
+                        <div class="px-tool-card__top">
+                            <span class="px-tool-card__icon">
+                                <x-px.icon :name="$tool['icon']" :size="48" />
+                            </span>
+
+                            @if (! $tool['ready'])
+                                <x-px.badge variant="private">Segera</x-px.badge>
+                            @endif
+                        </div>
+
+                        <div class="d-flex flex-column gap-1 min-w-0">
+                            <h2 class="px-tool-card__title">{{ $tool['title'] }}</h2>
+                            <p class="px-tool-card__desc">{{ $tool['short_desc'] }}</p>
+                        </div>
+                    </a>
+
+                    @if (! empty($tool['cross_route']))
+                        <span class="px-caption px-1">
+                            {{ $tool['cross_prefix'] }}
+                            <a href="{{ route($tool['cross_route']) }}" class="px-tool-cross-link">{{ $tool['cross_label'] }}</a>.
                         </span>
-
-                        @if (! $tool['ready'])
-                            <x-px.badge variant="private">Segera</x-px.badge>
-                        @endif
-                    </div>
-
-                    <div class="d-flex flex-column gap-1 min-w-0">
-                        <h2 class="px-tool-card__title">{{ $tool['title'] }}</h2>
-                        <p class="px-tool-card__desc">{{ $tool['short_desc'] }}</p>
-                    </div>
-                </a>
+                    @endif
+                </div>
             @endforeach
         </div>
 

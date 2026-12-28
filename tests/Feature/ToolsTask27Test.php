@@ -24,7 +24,7 @@ class ToolsTask27Test extends TestCase
     {
         $owner = $this->owner();
 
-        $this->assertCount(6, ToolController::TOOLS);
+        $this->assertCount(7, ToolController::TOOLS);
         foreach (ToolController::TOOLS as $slug => $tool) {
             $this->assertTrue($tool['ready'], "Alat {$slug} belum aktif.");
         }
@@ -81,7 +81,7 @@ class ToolsTask27Test extends TestCase
             }
         }
 
-        $this->assertSame(7, $alat);
+        $this->assertSame(8, $alat);
     }
 
     public function test_tool_scripts_do_not_send_files_over_network_or_use_persistent_browser_storage(): void

@@ -146,6 +146,7 @@ Route::middleware(['auth', EnsurePasswordChanged::class])->group(function () {
     Route::get('/alat/atur-halaman', [ToolController::class, 'organizePdf'])->name('tools.organize-pdf');
     Route::get('/alat/pdf-ke-gambar', [ToolController::class, 'pdfToImage'])->name('tools.pdf-to-image');
     Route::get('/alat/gambar', [ToolController::class, 'imageTools'])->name('tools.image-tools');
+    Route::get('/alat/kompres-dokumen', [ToolController::class, 'compressDoc'])->name('tools.compress-doc');
 
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.index');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');

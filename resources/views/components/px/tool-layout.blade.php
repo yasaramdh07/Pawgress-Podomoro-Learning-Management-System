@@ -74,15 +74,19 @@
 
             {{-- Bagian 3: Progres & Hasil --}}
             <x-px.card :title="$hideStepTwo ? '2. Hasil' : '3. Hasil'" class="px-tool-step--disabled" data-px-tool-step="3">
-                <div class="d-flex flex-column gap-3">
-                    <x-px.progress-panel :hidden="true" />
-                    <x-px.result-card :hidden="true">
-                        {{ $resultExtra ?? '' }}
-                    </x-px.result-card>
-                    <p class="px-caption m-0" data-px-tool-result-placeholder>
-                        Hasil akan muncul di sini setelah diproses.
-                    </p>
-                </div>
+                @isset($stepThree)
+                    {{ $stepThree }}
+                @else
+                    <div class="d-flex flex-column gap-3">
+                        <x-px.progress-panel :hidden="true" />
+                        <x-px.result-card :hidden="true">
+                            {{ $resultExtra ?? '' }}
+                        </x-px.result-card>
+                        <p class="px-caption m-0" data-px-tool-result-placeholder>
+                            Hasil akan muncul di sini setelah diproses.
+                        </p>
+                    </div>
+                @endisset
             </x-px.card>
 
             {{-- Daerah pengumuman urutan berkas untuk pembaca layar --}}

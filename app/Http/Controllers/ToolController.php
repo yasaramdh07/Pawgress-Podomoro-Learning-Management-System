@@ -75,6 +75,21 @@ class ToolController extends Controller
             'icon' => 'compress',
             'primary_label' => 'Kompres gambar',
             'ready' => true,
+            'cross_prefix' => 'Untuk dokumen, pakai',
+            'cross_label' => 'Kompres dokumen',
+            'cross_route' => 'tools.compress-doc',
+        ],
+        'compress-doc' => [
+            'slug' => 'compress-doc',
+            'route' => 'tools.compress-doc',
+            'title' => 'Kompres dokumen',
+            'short_desc' => 'Kecilkan PDF, PPT, Word, Excel.',
+            'icon' => 'compress-doc',
+            'primary_label' => 'Kecilkan berkas',
+            'ready' => true,
+            'cross_prefix' => 'Untuk foto, pakai',
+            'cross_label' => 'Alat Gambar',
+            'cross_route' => 'tools.image-tools',
         ],
     ];
 
@@ -119,6 +134,11 @@ class ToolController extends Controller
     public function imageTools(Request $request): View
     {
         return $this->renderTool($request, 'image-tools');
+    }
+
+    public function compressDoc(Request $request): View
+    {
+        return $this->renderTool($request, 'compress-doc');
     }
 
     private function renderTool(Request $request, string $key): View

@@ -4456,6 +4456,166 @@ body.px-kbd-open .px-savings-action-bar {
   color: var(--text-dim);
 }
 
+/* ==========================================================================
+   Fase 5b: Kompres Dokumen (docs/desain-fase5b.md)
+   ========================================================================== */
+
+.px-tool-cross-link {
+  color: var(--pink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@media (hover: hover) {
+  .px-tool-cross-link:hover {
+    color: var(--gold);
+  }
+}
+
+.px-target-custom-wrap {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  max-width: 220px;
+}
+
+.px-target-custom-wrap[hidden],
+.px-doc-batch-head[hidden],
+.px-doc-results[hidden] {
+  display: none !important;
+}
+
+.px-level-group-wrap.is-auto-selected {
+  opacity: 0.55;
+}
+
+.px-level-cards {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--s2);
+}
+
+@media (min-width: 768px) {
+  .px-level-cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.px-level-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 4px;
+  min-height: 56px;
+  padding: var(--s2) var(--s3);
+  text-align: left;
+  color: var(--text);
+  background: var(--panel-2);
+  border: var(--bw) solid var(--ink);
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  touch-action: manipulation;
+  min-width: 0;
+}
+
+.px-level-card__title {
+  font: 10px/1.4 var(--font-display);
+  color: inherit;
+}
+
+.px-level-card__desc {
+  font: 19px/1.2 var(--font-body);
+  color: var(--text-dim);
+}
+
+.px-level-card.is-active {
+  background: var(--pink);
+  color: var(--ink);
+}
+
+.px-level-card.is-active .px-level-card__desc {
+  color: var(--ink);
+}
+
+.px-level-card:focus-visible {
+  outline: 4px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.px-level-card[disabled] {
+  cursor: not-allowed;
+}
+
+@media (hover: hover) {
+  .px-level-card:not(.is-active):not([disabled]):hover {
+    border-color: var(--pink);
+  }
+}
+
+/* Kartu hasil per berkas dengan dua bar sebelum-sesudah (desain-fase5b.md 2.6) */
+.px-doc-batch-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+  padding: var(--s3);
+  background: var(--bg-deep);
+  border: var(--bw) solid var(--mint);
+}
+
+.px-doc-batch-head--warn {
+  border-color: var(--gold);
+}
+
+.px-doc-results {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+}
+
+.px-doc-result-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  padding: var(--s3);
+  background: var(--bg-deep);
+  border: var(--bw) solid var(--ink);
+  box-shadow: var(--shadow-sm);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.px-doc-result-card--success {
+  border-color: var(--mint);
+}
+
+.px-doc-result-card--target_unmet {
+  border-color: var(--gold);
+}
+
+.px-doc-result-card--optimal {
+  border-color: var(--lav);
+}
+
+.px-doc-result-card--skipped {
+  border-color: var(--panel-2);
+  opacity: 0.9;
+}
+
+.px-doc-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.px-doc-bar-row {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--s2);
+  font: 18px/1.1 var(--font-body);
+}
+
 /* Reduced motion */
 @media (prefers-reduced-motion: reduce) {
   .px-page-card__skeleton {

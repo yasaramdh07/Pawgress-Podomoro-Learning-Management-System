@@ -30,6 +30,11 @@
             <div class="d-flex flex-wrap align-items-center justify-content-between gap-2" data-px-img-summary-wrap hidden>
                 <span class="px-caption" data-px-img-summary></span>
             </div>
+
+            <span class="px-caption">
+                Untuk dokumen (PDF, PPT, Word, Excel), pakai
+                <a href="{{ route('tools.compress-doc') }}" class="px-tool-cross-link">Kompres dokumen</a>.
+            </span>
         </div>
     </x-slot:stepOne>
 
