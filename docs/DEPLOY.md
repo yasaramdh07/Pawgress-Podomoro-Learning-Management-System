@@ -212,17 +212,17 @@ php artisan view:cache
 
 ---
 
-### Catatan Deploy Fase 5 — Alat (Task 23–27)
+### Catatan Deploy Fase 5 & 5b — Alat & Kompres Dokumen (Task 23–29)
 
-1. **Tanpa migrasi dan tanpa perubahan konfigurasi server.** Fase ini tidak menambah tabel, kolom, paket Composer, maupun variabel `.env`. Deploy seperti biasa (`.cpanel.yml` tetap menjalankan `pawgress:backup`, `migrate --force`, dan cache). Backup khusus tidak diperlukan karena database tidak disentuh.
-2. **Aset vendor sekitar 3–4 MB (sekali saja).** Folder `public/assets/vendor/` berisi `pdf-lib-1.17.1`, `pdfjs-6.5.438` (pustaka + worker), dan `jszip-3.10.2` (total sekitar 2,5 MB, ditambah lisensi dan kode Alat sekitar 0,5 MB). Hanya puluhan berkas, jadi dampak ke kuota inode kecil. Tidak ada `node_modules` di server.
-3. **Server hanya menyajikan berkas statis.** Pemrosesan berkas terjadi di browser; tidak ada beban CPU/memori tambahan di hosting dan tidak ada berkas unggahan yang tersimpan.
-4. **Pastikan `.htaccess` ikut ter-deploy.** `public/.htaccess` memuat `AddType text/javascript .mjs` agar worker `pdf.js` (`.mjs`) dimuat browser. Bila `.htaccess` lama masih dipakai, tambahkan baris itu secara manual.
+1. **Tanpa migrasi dan tanpa perubahan konfigurasi server.** Fase 5 & 5b tidak menambah tabel, kolom, paket Composer, maupun variabel `.env`. Deploy seperti biasa (`.cpanel.yml` tetap menjalankan `pawgress:backup`, `migrate --force`, dan cache). Backup khusus tidak diperlukan karena database tidak disentuh.
+2. **Aset vendor sekitar 3–4 MB (sekali saja).** Folder `public/assets/vendor/` berisi `pdf-lib-1.17.1`, `pdfjs-6.5.438` (pustaka + worker), dan `jszip-3.10.2` (total sekitar 2,5 MB, ditambah lisensi dan kode Alat + Kompres Dokumen sekitar 0,6 MB). Hanya puluhan berkas, jadi dampak ke kuota inode sangat kecil. Tidak ada `node_modules` di server.
+3. **Server hanya menyajikan berkas statis.** Seluruh pemrosesan PDF, gambar, serta dokumen Office (`.pptx`, `.docx`, `.xlsx`) terjadi di browser; tidak ada beban CPU/memori tambahan di hosting dan tidak ada berkas unggahan yang tersimpan.
+4. **Pastikan `.htaccess` ikut ter-deploy.** `public/.htaccess` memuat `AddType text/javascript .mjs` agar worker `pdf.js` (`.mjs`) dimuat browser. Bila `.htaccess` lama di `public_html` masih dipakai terpisah, pastikan baris itu ikut ada.
 5. **Verifikasi pascadeploy (2 menit):**
-   - Buka `https://pawgress.my.id/alat` dan pastikan keenam kartu aktif tanpa badge "Segera".
-   - Buka `/alat/pisah-pdf`, pilih PDF kecil: thumbnail tampil (membuktikan worker `.mjs` termuat).
+   - Buka `https://pawgress.my.id/alat` dan pastikan **ketujuh kartu** (termasuk **Kompres dokumen**) aktif tanpa badge "Segera".
+   - Buka `/alat/pisah-pdf` atau `/alat/kompres-dokumen`, pilih PDF kecil: thumbnail / kompresi berjalan lancar (membuktikan worker `.mjs` termuat).
    - Tab Network: tidak ada permintaan `POST` saat memproses berkas.
-   - Bila gagal memuat pustaka, lakukan hard refresh (cache aset lama) dan periksa `AddType` di atas.
+   - Bila gagal memuat pustaka, lakukan hard refresh (`Ctrl + Shift + R`) dan periksa `AddType text/javascript .mjs` di `.htaccess`.
 
 ---
 

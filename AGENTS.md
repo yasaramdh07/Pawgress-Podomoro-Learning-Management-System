@@ -52,3 +52,26 @@ FASE 4 (CELENGAN): ATURAN TAMBAHAN
 - Factory reset harus menghapus semua tabel savings_*.
 - Diagram digambar dengan SVG murni tanpa library. PDF dibuat on-demand dan TIDAK disimpan di server.
 - Migrasi hanya menambah tabel/kolom. Jangan mengubah atau menghapus kolom yang sudah ada.
+
+
+FASE 5 (ALAT): ATURAN TAMBAHAN
+- Docs tambahan: docs/prd-fase5.md dan docs/desain-fase5.md. Standar mobile di docs/desain-fase3.md bagian 2 berlaku untuk semua UI.
+- SEMUA pemrosesan berkas terjadi di browser. DILARANG membuat route, controller, atau endpoint yang menerima unggahan berkas untuk fitur Alat, dan DILARANG mengirim isi atau nama berkas ke jaringan mana pun (termasuk analytics dan log). Semua route di bawah /alat hanya GET.
+- Tidak ada penyimpanan: jangan menyimpan isi atau nama berkas di database, storage, localStorage, sessionStorage, IndexedDB, atau cache. localStorage hanya boleh untuk preferensi opsi (format, kualitas, ukuran halaman), tanpa nama berkas.
+- Pustaka JS (pdf-lib, pdf.js beserta worker-nya, JSZip) di-HOST SENDIRI di public/assets/vendor/<nama>-<versi>/ dengan versi tetap (rilis stabil yang sudah minimal 14 hari). Boleh mengunduh berkas dist resmi sekali (dari paket npm resmi atau jsDelivr) untuk di-commit; tanpa build step dan tanpa npm di server; jangan commit node_modules. Catat nama, versi, sumber, lisensi, dan SHA-256 tiap berkas di docs/vendor.md, sertakan berkas lisensi, dan buat test PHPUnit yang gagal bila checksum berkas berbeda dari docs/vendor.md.
+- Dengan Turbo, modul ES hanya dieksekusi sekali per URL. Skrip entri tiap halaman alat harus berupa skrip klasik yang memanggil import() lalu init() pada setiap turbo:load, dan membersihkan semuanya pada turbo:before-cache (hentikan proses, lepas event listener, revoke object URL, kecilkan kanvas ke 0x0, tutup ImageBitmap, hancurkan dokumen pdf.js).
+- Logika murni (parser rentang halaman, perhitungan skala dan batas piksel, fit gambar ke halaman, pembersihan nama berkas, format ukuran, deteksi tipe dari magic bytes, pembaca orientasi EXIF JPEG, rencana pemisahan, penerapan susunan halaman) berada di modul ES tanpa akses DOM di public/assets/js/tools/core/, dengan test node --test di tests/js/ (hanya untuk pengembangan lokal; tidak butuh npm install dan tidak dijalankan di server).
+- Tipe berkas divalidasi dari isi (magic bytes), bukan hanya ekstensi. Batas: 50 MB per berkas, 200 MB total, 300 halaman PDF, 40 gambar, 16 megapiksel per kanvas.
+- Proses berat dikerjakan berurutan (satu berkas/halaman per waktu), memberi kesempatan UI bernapas (await setTimeout 0 secara berkala), menampilkan progres, dan bisa dibatalkan.
+- Keuangan, XP, streak, dan Gemini tidak terlibat dalam fitur ini.
+
+FASE 5b (KOMPRES DOKUMEN): ATURAN TAMBAHAN
+- Docs tambahan: docs/prd-fase5b.md dan docs/desain-fase5b.md. Semua aturan Fase 5 tetap berlaku (hanya di browser, tanpa unggahan, tanpa penyimpanan nama/isi berkas, route /alat hanya GET, pustaka di-host sendiri dengan checksum, skrip entri klasik dengan turbo:load dan turbo:before-cache, pembersihan memori).
+- Tidak menambah pustaka. Gunakan ulang pdf-lib, pdf.js, dan JSZip yang sudah ada di public/assets/vendor/. Periksa API versi yang terpasang di berkas vendor (jangan menebak dari ingatan).
+- Berkas asli TIDAK PERNAH diubah atau ditimpa. Hasil selalu berkas baru bernama <nama>-kecil.<ekstensi>. Bila hasil tidak lebih kecil daripada aslinya, buang hasil dan laporkan "Sudah optimal".
+- Setiap hasil WAJIB diverifikasi sebelum ditawarkan untuk diunduh. PDF: muat ulang dengan pdf-lib dan render halaman pertama dengan pdf.js tanpa galat dan bukan kanvas kosong. Office: muat ulang dengan JSZip dan pastikan [Content_Types].xml serta bagian utama format masih ada. Bila verifikasi gagal, buang hasil dan beri tahu pengguna.
+- Semua parameter tingkat kompres (kualitas, sisi terpanjang, skala raster) berada di SATU modul konfigurasi (core/compress-levels.js) sesuai tabel PRD 3.2, bukan tersebar di kode.
+- Logika murni (parameter tingkat, tangga percobaan target ukuran, keputusan ganti gambar, kelayakan gambar PDF dari dictionary berupa objek biasa, kelayakan media Office, hitung dimensi hasil, validasi struktur ZIP Office, ringkasan hasil) berada di modul ES tanpa DOM dengan test node --test di tests/js/.
+- Perlindungan zip bomb untuk berkas Office: batas 1.000 entri, total ukuran terdekompresi 500 MB, tolak nama entri yang mengandung path traversal (.. atau diawali /), dan hentikan sebelum mendekompres bila batas terlampaui.
+- Proses berurutan (satu gambar/halaman per waktu), progres dua tingkat (percobaan dan item), tombol Batal yang benar-benar menghentikan pekerjaan, maksimal 4 percobaan penuh per berkas, dan pembersihan memori (tutup ImageBitmap, kecilkan kanvas ke 0x0, hancurkan dokumen pdf.js) setelah tiap item.
+- Teks UI Indonesia sesuai tabel microcopy docs/desain-fase5b.md bagian 5.
