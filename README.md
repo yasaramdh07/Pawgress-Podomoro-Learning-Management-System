@@ -57,9 +57,9 @@ Menu **Celengan** (`/savings`) membantu kedua pengguna merencanakan dan memantau
   - Data Celengan hanya dapat diakses oleh dua akun aplikasi, **tidak pernah masuk ke konteks Gemini AI** (termasuk agenda tertautnya), tidak memengaruhi XP/level/streak/`daily_stats`, dan ikut dibersihkan oleh Factory Reset.
   - Untuk hosting cPanel: aktifkan ekstensi PHP `dom`, `mbstring`, `gd`, `xml`, `libxml`, dan `zlib`, setel `memory_limit >= 256M`, serta pantau **kuota inode** karena paket `dompdf` menambah banyak berkas kecil di `vendor/` (lihat [`docs/DEPLOY.md`](docs/DEPLOY.md)).
 
-## Alat (PDF & Gambar di Browser)
+## Alat (PDF, Dokumen Office, & Gambar di Browser)
 
-Menu **Alat** (`/alat`) berisi enam perkakas berkas yang **seluruhnya diproses di browser** (tanpa unggahan ke server):
+Menu **Alat** (`/alat`) berisi tujuh perkakas berkas yang **seluruhnya diproses di browser** (tanpa unggahan ke server):
 
 | Alat | Fungsi |
 |---|---|
@@ -69,17 +69,20 @@ Menu **Alat** (`/alat`) berisi enam perkakas berkas yang **seluruhnya diproses d
 | Atur halaman | Kisi thumbnail: pilih, putar, hapus, geser, urungkan (>= 20 langkah), **Simpan susunan** atau **Ambil terpilih** |
 | PDF ke Gambar | Semua halaman, rentang, atau pilih manual menjadi JPG/PNG (ketajaman 1x/2x/3x); banyak halaman dikemas ZIP |
 | Gambar | Kompres, ubah ukuran (lebar maksimal atau persen, tidak pernah diperbesar), dan ubah format (JPG/PNG/WebP) |
+| Kompres dokumen | Kecilkan PDF, PPTX, DOCX, dan XLSX (maks. 10 berkas) dengan 3 tingkat (**Seimbang / Hemat / Sangat hemat**) atau **target ukuran MB** (tangga otomatis maks. 4 percobaan), menghasilkan `<nama>-kecil.<ekstensi>` yang wajib lolos verifikasi sebelum diunduh |
 
-- **Privasi:** Berkas tidak pernah dikirim ke server, tidak disimpan, dan tidak dicatat. Semua route di bawah `/alat` hanya `GET` (diuji otomatis), tidak ada endpoint unggahan, dan `localStorage` hanya menyimpan preferensi opsi (format, kualitas, dsb.) tanpa nama atau isi berkas. Tidak ada XP, streak, maupun Gemini yang terlibat.
+- **Privasi:** Berkas tidak pernah dikirim ke server, tidak disimpan, dan tidak dicatat. Semua route di bawah `/alat` hanya `GET` (diuji otomatis), tidak ada endpoint unggahan, dan `localStorage` hanya menyimpan preferensi opsi (format, kualitas, tingkat, target ukuran) tanpa nama atau isi berkas. Tidak ada XP, streak, maupun Gemini yang terlibat.
 - **Pustaka lokal:** `pdf-lib`, `pdf.js` (beserta worker same-origin), dan `JSZip` di-host sendiri di `public/assets/vendor/` dengan versi tetap dan checksum SHA-256 di [`docs/vendor.md`](docs/vendor.md) (diperiksa `VendorChecksumTest`). Tanpa npm/Vite dan tanpa paket Composer tambahan.
-- **Batas:** 50 MB per berkas, 200 MB total (peringatan di 100 MB), 300 halaman PDF (peringatan di 150 halaman untuk HP), 40 gambar, dan 16 megapiksel per kanvas (otomatis diturunkan).
+- **Batas & perlindungan:** 50 MB per berkas, 200 MB total (peringatan di 100 MB), 300 halaman PDF (peringatan di 150 halaman untuk HP), 40 gambar (10 dokumen pada Kompres dokumen), 16 megapiksel per kanvas (otomatis diturunkan), serta perlindungan zip bomb Office (maks. 1.000 entri, 500 MB terdekompresi, tolak path traversal).
 - **Keterbatasan yang diketahui:**
   - Penanda (bookmark), tautan internal, dan formulir interaktif PDF tidak ikut terbawa saat menggabung, memisah, atau menyusun halaman.
-  - PDF berpassword belum didukung; Word/Excel/PowerPoint ke PDF tidak tersedia (pakai layanan lain seperti iLovePDF).
+  - Pada **Kompres dokumen (PDF)**: strategi bawaan (*Hemat gambar*) hanya mengecilkan stream JPEG RGB 8-bit agar teks tetap utuh (scan hitam-putih JBIG2/CCITT, CMYK, atau berpalet dilewati); mode opsional *Jadikan gambar* hanya berjalan atas persetujuan pengguna dan membuat teks PDF tidak bisa dipilih/dicari lagi.
+  - Pada **Kompres dokumen (Office)**: hanya mengecilkan gambar JPEG (EXIF orientasi 1) dan PNG di folder `media/` tanpa mengubah XML/tata letak; berkas Office hasil perlu dibuka dulu di PowerPoint/Word/Excel sebelum dikirim ke portal tugas. Format lama OLE (`.doc/.ppt/.xls`), berkas bermakro (`.docm/.pptm/.xlsm`), dokumen berpassword, serta video/audio tersemat di dalam slide tidak dikompres.
+  - Konversi Word/Excel/PowerPoint ke PDF tidak tersedia di sini (pakai layanan lain seperti iLovePDF).
   - Foto HEIC hanya bisa diproses bila browser mampu membacanya; WebP sebagai keluaran dinonaktifkan di browser yang tidak bisa menyimpannya.
   - HP bermemori kecil bisa kewalahan pada PDF/gambar sangat besar; iPhone punya batas memori kanvas lebih ketat dan unduhan ada di panel unduhan Safari (tersedia tombol **Buka di tab baru**).
   - Hasil kompres PNG terbatas karena formatnya lossless.
-- **Uji manual:** daftar berkas uji dan skenario ada di [`docs/alat-uji-manual.md`](docs/alat-uji-manual.md).
+- **Uji manual:** daftar berkas uji dan skenario lengkap ada di [`docs/alat-uji-manual.md`](docs/alat-uji-manual.md).
 
 ## Stack Teknis
 

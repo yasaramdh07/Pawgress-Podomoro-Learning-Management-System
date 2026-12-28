@@ -18,6 +18,18 @@ Semua alat memproses berkas **di browser**. Dokumen ini adalah daftar periksa uj
 | IHEIC | Foto HEIC | Foto dari iPhone (format efisien tinggi) | Pesan HEIC bila browser tidak bisa membaca |
 | BIG60 | Berkas 60 MB | Gabungkan PDF/ gambar besar, atau `fsutil file createnew besar.pdf 62914560` lalu beri header PDF | Penolakan 50 MB per berkas |
 | FAKE | Tipe berkas palsu | Ganti nama `dokumen.txt` menjadi `dokumen.pdf` dan `.exe` menjadi `.jpg` | Validasi magic bytes |
+| PCAM | PDF hasil scan kamera/CamScanner (gambar JPEG berwarna) | Scan catatan/tugas beberapa halaman lewat CamScanner/Adobe Scan | Kompres dokumen PDF (Hemat gambar) |
+| PTEXT | PDF dari Word yang hanya teks murni | Ekspor dokumen teks tanpa gambar dari Word ke PDF | Kompres dokumen PDF ("Sudah optimal") |
+| PPHOTO | PDF berisi banyak foto beresolusi tinggi | Ekspor dokumen/slide bergambar penuh ke PDF | Target ukuran 1/2/5 MB pada PDF |
+| PALPHA | PDF dengan gambar bertransparansi (`SMask`) | Ekspor desain dengan PNG bayangan/alfa ke PDF | Kompres PDF tetap menjaga `SMask` |
+| PBW | PDF scan hitam-putih (`JBIG2` / `CCITT`) | Scan dokumen mode B&W 1-bit di mesin fotokopi/scanner | Gambar non-JPEG dilewati & dilaporkan "Sudah optimal" |
+| PPPTX | PPTX berisi banyak foto kamera | Masukkan 10+ foto HP ke slide PowerPoint lalu simpan `.pptx` | Kompres PPTX ke target 5 MB |
+| PPPTXPNG | PPTX berisi screenshot PNG besar | Tempel beberapa tangkapan layar penuh (2560px+) ke slide `.pptx` | Perkecil resolusi PNG sambil menjaga transparansi |
+| PDOCX | DOCX dengan foto | Masukkan beberapa foto besar ke laporan Word `.docx` | Kompres DOCX dengan tata letak tetap utuh |
+| PXLSX | XLSX dengan gambar | Sisipkan foto/bukti ke lembar kerja Excel `.xlsx` | Kompres XLSX dengan lembar tetap utuh |
+| OLDOC | Berkas `.doc` / `.ppt` / `.xls` lama (OLE2) | Simpan dokumen sebagai "Word 97-2003 Document (.doc)" | Penolakan format lama dengan saran simpan ulang |
+| MACRO | Berkas bermakro (`.pptm` / `.docm` / `.xlsm`) | Simpan dokumen sebagai Macro-Enabled di Office | Penolakan berkas bermakro |
+| PVIDEO | PPTX berisi video tersemat (`.mp4`) | Sisipkan video MP4 10+ MB ke dalam slide `.pptx` | Pesan khusus bahwa ukuran besar berasal dari video/audio |
 
 ## B. Skenario per alat
 
@@ -77,6 +89,19 @@ Tandai setiap baris: Lulus / Gagal / Tidak berlaku, beserta perangkat dan browse
 7. JPG kecil sudah optimal dengan format Asli tanpa resize: muncul "Sudah optimal, ukuran asli dipertahankan."
 8. WebP dinonaktifkan dengan keterangan bila browser tidak bisa menyimpan WebP (mis. Safari lama).
 9. Satu gambar: unduhan langsung; banyak gambar: ZIP.
+
+### B7. Kompres dokumen (`/alat/kompres-dokumen` — Fase 5b)
+1. **PDF scan / foto (PCAM & PPHOTO) dengan target `1 MB`, `2 MB`, dan `5 MB`:** tangga percobaan berjalan bertahap (maks. 4 percobaan), berhenti begitu ukuran `<= target`, teks PDF (bila ada) tetap bisa dipilih/dicari, dan berkas `<nama>-kecil.pdf` terbuka normal di HP & laptop tanpa warna aneh atau gambar terbalik.
+2. **PDF khusus teks (PTEXT) & scan hitam-putih (PBW):** hasil tidak membesar; berkas dilaporkan **"Sudah optimal"** dan berkas asli dipertahankan.
+3. **PDF bertransparansi (PALPHA):** gambar dengan `SMask` tetap punya transparansi halus tanpa latar hitam rusak.
+4. **Target mustahil (mis. target `0,2 MB` pada PDF 15 MB tanpa mencentang jadikan gambar):** status **"Belum mencapai ..."** tampil jujur dengan hasil terkecil yang dicapai serta tombol saran **Pisah PDF** dan **Izinkan jadikan gambar**.
+5. **Mode "Boleh jadikan gambar jika perlu":** banner peringatan emas tampil sebelum & sesudah proses; ukuran PDF turun jauh dan teks memang tidak bisa dipilih lagi. Saat daftar hanya berisi berkas Office, kotak centang ini otomatis disembunyikan.
+6. **PPTX banyak foto (PPPTX) & screenshot PNG (PPPTXPNG) ke target `5 MB`:** hasil `<nama>-kecil.pptx` jauh lebih kecil (minimal hemat >= 5%), muncul banner *"Buka hasilnya di PowerPoint/Word/Excel dulu sebelum dikirim."*, dan saat dibuka di PowerPoint / WPS / LibreOffice tiap slide memiliki posisi, ukuran, serta potongan gambar yang sama persis dengan aslinya.
+7. **DOCX bergambar (PDOCX) & XLSX bergambar (PXLSX):** ukuran turun, tata letak halaman/sel tidak bergeser, dan berkas terbuka tanpa peringatan korup.
+8. **PPTX berisi video (PVIDEO):** tampil pesan khusus *"Berkas ini besar karena video/audio di dalamnya, yang tidak bisa dikompres di sini."*
+9. **Penolakan per baris tanpa menggagalkan berkas lain:** masukkan OLDOC (`.doc` lama), MACRO (`.pptm`/`.docm`), dan PLOCK (berpassword) bersama PDF/PPTX valid — ketiganya ditandai `Dilewati` dengan pesan microcopy yang tepat sementara PDF/PPTX valid tetap selesai diproses.
+10. **Tombol Batal di tengah percobaan (mis. pada P100 atau PPPTX besar):** proses berhenti seketika, muncul *"Proses dibatalkan. Tidak ada berkas yang dibuat."*, dan tidak ada berkas setengah jadi yang terunduh.
+11. **Uji kirim akhir:** unggah satu hasil `<nama>-kecil.pdf` atau `<nama>-kecil.pptx` yang sudah diperiksa ke portal pengumpulan tugas sungguhan.
 
 ## C. Pemeriksaan lintas alat
 

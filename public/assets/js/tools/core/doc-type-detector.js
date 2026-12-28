@@ -11,12 +11,26 @@ export const OFFICE_ZIP_LIMITS = Object.freeze({
   MAX_UNCOMPRESSED_BYTES: 500 * MB,
 });
 
+export const OFFICE_MAIN_PARTS = Object.freeze({
+  pptx: 'ppt/presentation.xml',
+  docx: 'word/document.xml',
+  xlsx: 'xl/workbook.xml',
+});
+
+export const OFFICE_MIMES = Object.freeze({
+  pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+});
+
 export const DOC_COMPRESS_MICROCOPY = Object.freeze({
   LEGACY_OFFICE: 'Format lama (.doc/.ppt/.xls). Simpan ulang sebagai .docx/.pptx/.xlsx.',
   LOCKED: 'Berkas ini terkunci password dan belum bisa diproses.',
   MACRO: 'Berkas dengan makro belum didukung.',
   SUSPICIOUS_ZIP: 'Struktur berkas ini tidak wajar, jadi tidak diproses.',
   VERIFICATION_FAILED: 'Hasil kompres tidak lolos pemeriksaan, jadi dibuang. Coba tingkat lain.',
+  HEAVY_AV_MEDIA: 'Berkas ini besar karena video/audio di dalamnya, yang tidak bisa dikompres di sini.',
+  OFFICE_CHECK_BANNER: 'Buka hasilnya di PowerPoint/Word/Excel dulu sebelum dikirim.',
   unsupportedDoc(name) {
     const clean = String(name || 'Berkas ini').trim() || 'Berkas ini';
     return `${clean} bukan dokumen yang didukung alat ini.`;
@@ -41,7 +55,6 @@ function containsAsciiOrUtf16Le(bytes, needle) {
     return false;
   }
 
-  // Cek ASCII
   for (let i = 0; i <= bytes.length - needle.length; i += 1) {
     let match = true;
     for (let j = 0; j < needle.length; j += 1) {
@@ -55,7 +68,6 @@ function containsAsciiOrUtf16Le(bytes, needle) {
     }
   }
 
-  // Cek UTF-16LE (dipakai nama stream direktori OLE2 seperti "E\0n\0c\0r\0y\0p\0t\0e\0d\0P\0a\0c\0k\0a\0g\0e\0")
   const wideLen = needle.length * 2;
   for (let i = 0; i <= bytes.length - wideLen; i += 1) {
     let match = true;
@@ -74,7 +86,7 @@ function containsAsciiOrUtf16Le(bytes, needle) {
 }
 
 /**
- * Deteksi header awal berkas dokumen dari magic bytes (tanpa membuka ZIP).
+ * Deteksi kontainer dokumen dari magic bytes awal berkas.
  *
  * @param {Uint8Array|ArrayBuffer} headBuffer
  * @returns {'pdf'|'zip'|'ole_legacy'|'ole_encrypted'|'unknown'}
@@ -157,30 +169,53 @@ export function isSafeZipEntryPath(entryName) {
 }
 
 /**
- * Validasi daftar entri ZIP Office (perlindungan zip bomb & deteksi format PPTX/DOCX/XLSX).
- * Dijalankan pada metadata entri SEBELUM mendekompres isi berkas apa pun.
+ * Periksa apakah isi XML [Content_Types].xml menandakan dokumen bermakro (.pptm/.docm/.xlsm).
  *
- * @param {Array<{ name: string, dir?: boolean, uncompressedSize?: number }>} entries
- * @param {{ maxEntries?: number, maxUncompressedBytes?: number }} [limits]
+ * @param {string} contentTypesXml
+ * @returns {boolean}
+ */
+export function hasMacroContentType(contentTypesXml) {
+  if (typeof contentTypesXml !== 'string' || !contentTypesXml) {
+    return false;
+  }
+  return /macroEnabled|vbaProject|vbaData/i.test(contentTypesXml);
+}
+
+/**
+ * Fungsi murni validasi struktur ZIP Office & anti zip-bomb.
+ * Menerima daftar nama entri (string[]) ATAU objek metadata entri ({ name, dir?, uncompressedSize? }[])
+ * SEBELUM mendekompres isi berkas apa pun.
+ *
+ * @param {Array<string|{ name: string, dir?: boolean, uncompressedSize?: number }>} entries
+ * @param {{
+ *   maxEntries?: number,
+ *   maxUncompressedBytes?: number,
+ *   contentTypesXml?: string|null,
+ *   fileName?: string
+ * }} [options={}]
  * @returns {{
  *   ok: boolean,
  *   reason: 'suspicious_zip'|'macro'|'not_office'|null,
  *   message: string|null,
  *   kind: 'pptx'|'docx'|'xlsx'|null,
+ *   mediaPrefix: 'ppt/media/'|'word/media/'|'xl/media/'|null,
  *   mediaImageCount: number,
+ *   mediaAvCount: number,
  *   totalUncompressedBytes: number
  * }}
  */
-export function inspectOfficeZipEntries(entries, limits = {}) {
-  const maxEntries = Number(limits.maxEntries) || OFFICE_ZIP_LIMITS.MAX_ENTRIES;
-  const maxUncompressed = Number(limits.maxUncompressedBytes) || OFFICE_ZIP_LIMITS.MAX_UNCOMPRESSED_BYTES;
+export function inspectOfficeZipEntries(entries, options = {}) {
+  const maxEntries = Number(options.maxEntries) || OFFICE_ZIP_LIMITS.MAX_ENTRIES;
+  const maxUncompressed = Number(options.maxUncompressedBytes) || OFFICE_ZIP_LIMITS.MAX_UNCOMPRESSED_BYTES;
 
   const fail = (reason, message) => ({
     ok: false,
     reason,
     message,
     kind: null,
+    mediaPrefix: null,
     mediaImageCount: 0,
+    mediaAvCount: 0,
     totalUncompressedBytes: 0,
   });
 
@@ -194,17 +229,22 @@ export function inspectOfficeZipEntries(entries, limits = {}) {
   let hasWordMain = false;
   let hasXlMain = false;
   let hasMacro = false;
-  let mediaImageCount = 0;
 
-  for (const entry of entries) {
-    const rawName = String((entry && entry.name) || '');
+  const mediaCounts = { pptx: 0, docx: 0, xlsx: 0 };
+  const avCounts = { pptx: 0, docx: 0, xlsx: 0 };
+
+  for (const item of entries) {
+    const isStringItem = typeof item === 'string';
+    const rawName = isStringItem ? item : String((item && item.name) || '');
+    const isDir = !isStringItem && Boolean(item && item.dir);
+
     if (!isSafeZipEntryPath(rawName)) {
       return fail('suspicious_zip', DOC_COMPRESS_MICROCOPY.SUSPICIOUS_ZIP);
     }
 
-    const size = Number(entry && entry.uncompressedSize);
-    if (Number.isFinite(size)) {
-      if (size < 0) {
+    if (!isStringItem && item && item.uncompressedSize !== undefined) {
+      const size = Number(item.uncompressedSize);
+      if (!Number.isFinite(size) || size < 0) {
         return fail('suspicious_zip', DOC_COMPRESS_MICROCOPY.SUSPICIOUS_ZIP);
       }
       totalUncompressed += size;
@@ -218,12 +258,11 @@ export function inspectOfficeZipEntries(entries, limits = {}) {
 
     if (lower === '[content_types].xml') {
       hasContentTypes = true;
-    }
-    if (lower === 'ppt/presentation.xml') {
+    } else if (lower === OFFICE_MAIN_PARTS.pptx) {
       hasPptMain = true;
-    } else if (lower === 'word/document.xml') {
+    } else if (lower === OFFICE_MAIN_PARTS.docx) {
       hasWordMain = true;
-    } else if (lower === 'xl/workbook.xml') {
+    } else if (lower === OFFICE_MAIN_PARTS.xlsx) {
       hasXlMain = true;
     }
 
@@ -231,32 +270,48 @@ export function inspectOfficeZipEntries(entries, limits = {}) {
       hasMacro = true;
     }
 
-    if (
-      !entry.dir &&
-      /^(ppt|word|xl)\/media\/[^/]+\.(jpe?g|png|gif|webp|bmp|tiff?|emf|wmf|svg)$/i.test(norm)
-    ) {
-      mediaImageCount += 1;
+    if (!isDir && !norm.endsWith('/')) {
+      const mediaMatch = norm.match(/^(ppt|word|xl)\/media\/([^/]+)$/i);
+      if (mediaMatch) {
+        const folder = mediaMatch[1].toLowerCase();
+        const leaf = mediaMatch[2];
+        const bucket = folder === 'ppt' ? 'pptx' : (folder === 'word' ? 'docx' : 'xlsx');
+
+        if (/\.(jpe?g|png|gif|webp|bmp|tiff?|emf|wmf|svg|ico|wdp)$/i.test(leaf)) {
+          mediaCounts[bucket] += 1;
+        } else if (/\.(mp4|m4v|mov|avi|wmv|webm|mkv|3gp|mp3|wav|m4a|aac|ogg|wma|flac)$/i.test(leaf)) {
+          avCounts[bucket] += 1;
+        }
+      }
     }
   }
 
   if (!hasContentTypes) {
-    return fail('not_office', null);
+    return fail('not_office', DOC_COMPRESS_MICROCOPY.unsupportedDoc(options.fileName));
   }
 
   let kind = null;
+  let mediaPrefix = null;
   if (hasPptMain) {
     kind = 'pptx';
+    mediaPrefix = 'ppt/media/';
   } else if (hasWordMain) {
     kind = 'docx';
+    mediaPrefix = 'word/media/';
   } else if (hasXlMain) {
     kind = 'xlsx';
+    mediaPrefix = 'xl/media/';
   }
 
   if (!kind) {
-    return fail('not_office', null);
+    return fail('not_office', DOC_COMPRESS_MICROCOPY.unsupportedDoc(options.fileName));
   }
 
-  if (hasMacro) {
+  if (
+    hasMacro ||
+    hasMacroContentType(options.contentTypesXml || '') ||
+    /\.(pptm|docm|xlsm)$/i.test(String(options.fileName || '').trim())
+  ) {
     return fail('macro', DOC_COMPRESS_MICROCOPY.MACRO);
   }
 
@@ -265,7 +320,9 @@ export function inspectOfficeZipEntries(entries, limits = {}) {
     reason: null,
     message: null,
     kind,
-    mediaImageCount,
+    mediaPrefix,
+    mediaImageCount: mediaCounts[kind],
+    mediaAvCount: avCounts[kind],
     totalUncompressedBytes: totalUncompressed,
   };
 }

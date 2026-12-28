@@ -1,8 +1,7 @@
 /**
- * Modul halaman Alat: Kompres dokumen (/alat/kompres-dokumen) — Task 28 (PDF).
- * Mengenali PDF, PPTX, DOCX, XLSX dari isi berkas (maks. 10 berkas).
- * Pada Task 28 memproses PDF (2 strategi, 3 tingkat, target ukuran <= 4 percobaan, verifikasi wajib),
- * sedangkan berkas Office valid ditandai "Segera" di barisnya dan dilewati.
+ * Modul halaman Alat: Kompres dokumen (/alat/kompres-dokumen) — Task 28 & 29 (PDF, PPTX, DOCX, XLSX).
+ * Memproses hingga 10 dokumen secara berurutan di browser dengan 3 tingkat atau target ukuran
+ * (maks. 4 percobaan penuh per berkas), progres dua tingkat, Batal, dan verifikasi wajib.
  */
 
 import { LIMITS } from '../core/limits.js';
@@ -29,6 +28,7 @@ import { createLifecycle } from '../core/lifecycle.js';
 import { triggerBlobDownload } from '../core/download.js';
 import { loadJsZip, loadPdfLib } from '../core/loader.js';
 import { compressSinglePdfFile } from '../pdf-compressor.js';
+import { compressSingleOfficeFile } from '../office-compressor.js';
 import { bindToolUiControls } from '../ui-bindings.js';
 import {
   announceLive,
@@ -52,18 +52,20 @@ const ALLOWED_PREFS = Object.freeze({
   targetPreset: ['', '1', '2', '5', '10', 'custom'],
 });
 
-const KIND_BADGE_TEXT = Object.freeze({
-  pdf: 'PDF',
-  pptx: 'PPT',
-  docx: 'DOC',
-  xlsx: 'XLS',
-  skipped: '!',
-});
+const OFFICE_KINDS = new Set(['pptx', 'docx', 'xlsx']);
 
 const OFFICE_LABELS = Object.freeze({
   pptx: 'PowerPoint',
   docx: 'Word',
   xlsx: 'Excel',
+});
+
+const KIND_ICONS_SVG = Object.freeze({
+  pdf: '<svg width="20" height="20" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" shape-rendering="crispEdges"><rect x="3" y="1" width="7" height="2"/><rect x="10" y="2" width="2" height="2"/><rect x="11" y="3" width="2" height="12"/><rect x="3" y="1" width="2" height="14"/><rect x="3" y="13" width="10" height="2"/><rect x="6" y="7" width="4" height="2"/><rect x="6" y="10" width="3" height="1"/></svg>',
+  pptx: '<svg width="20" height="20" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" shape-rendering="crispEdges"><rect x="1" y="2" width="14" height="2"/><rect x="1" y="4" width="2" height="8"/><rect x="13" y="4" width="2" height="8"/><rect x="1" y="11" width="14" height="2"/><rect x="4" y="6" width="4" height="4"/><rect x="9" y="6" width="3" height="1"/><rect x="9" y="8" width="3" height="2"/><rect x="7" y="13" width="2" height="2"/></svg>',
+  docx: '<svg width="20" height="20" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" shape-rendering="crispEdges"><rect x="3" y="1" width="7" height="2"/><rect x="10" y="2" width="2" height="2"/><rect x="11" y="3" width="2" height="12"/><rect x="3" y="1" width="2" height="14"/><rect x="3" y="13" width="10" height="2"/><rect x="6" y="5" width="4" height="2"/><rect x="6" y="8" width="4" height="2"/><rect x="6" y="11" width="3" height="1"/></svg>',
+  xlsx: '<svg width="20" height="20" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" shape-rendering="crispEdges"><rect x="2" y="2" width="12" height="2"/><rect x="2" y="12" width="12" height="2"/><rect x="2" y="4" width="2" height="8"/><rect x="12" y="4" width="2" height="8"/><rect x="6" y="4" width="2" height="8"/><rect x="4" y="7" width="8" height="2"/></svg>',
+  skipped: '<svg width="20" height="20" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" shape-rendering="crispEdges"><rect x="7" y="3" width="2" height="7"/><rect x="7" y="12" width="2" height="2"/></svg>',
 });
 
 const TRASH_SVG =
@@ -189,7 +191,6 @@ export function init(rootEl) {
    *   kind: 'pdf'|'pptx'|'docx'|'xlsx'|'skipped',
    *   pageCount: number,
    *   mediaImageCount: number,
-   *   comingSoonOffice: boolean,
    *   skipReason: string|null,
    *   lastStatusBadge: { text: string, variant: string }|null
    * }>}
@@ -217,11 +218,15 @@ export function init(rootEl) {
   }
 
   function getTotalBytes() {
-    return items.reduce((acc, it) => acc + it.size, 0);
+    return items.reduce((acc, it) => acc + (it.kind !== 'skipped' ? it.size : 0), 0);
   }
 
-  function getProcessablePdfItems() {
-    return items.filter((it) => it.kind === 'pdf' && !it.skipReason);
+  function getProcessableItems() {
+    return items.filter((it) => (it.kind === 'pdf' || OFFICE_KINDS.has(it.kind)) && !it.skipReason);
+  }
+
+  function hasProcessablePdf() {
+    return items.some((it) => it.kind === 'pdf' && !it.skipReason);
   }
 
   function resolveTargetConfig() {
@@ -285,7 +290,7 @@ export function init(rootEl) {
 
       const thumb = document.createElement('div');
       thumb.className = 'px-file-row__thumb';
-      thumb.textContent = KIND_BADGE_TEXT[item.kind] || 'DOK';
+      thumb.innerHTML = KIND_ICONS_SVG[item.kind] || KIND_ICONS_SVG.skipped;
 
       const info = document.createElement('div');
       info.className = 'px-file-row__info';
@@ -299,12 +304,7 @@ export function init(rootEl) {
       nameStrong.textContent = middleEllipsis(item.name, 32);
       nameLine.appendChild(nameStrong);
 
-      if (item.comingSoonOffice) {
-        const soonBadge = document.createElement('span');
-        soonBadge.className = 'px-badge px-badge--private';
-        soonBadge.textContent = 'Segera';
-        nameLine.appendChild(soonBadge);
-      } else if (item.lastStatusBadge) {
+      if (item.lastStatusBadge) {
         const stBadge = document.createElement('span');
         stBadge.className = `px-badge px-badge--${item.lastStatusBadge.variant}`;
         stBadge.textContent = item.lastStatusBadge.text;
@@ -315,9 +315,9 @@ export function init(rootEl) {
       metaSpan.className = 'px-caption';
       if (item.kind === 'pdf') {
         metaSpan.textContent = `${item.pageCount} halaman · ${formatBytes(item.size)}`;
-      } else if (item.comingSoonOffice) {
+      } else if (OFFICE_KINDS.has(item.kind)) {
         const kindLabel = OFFICE_LABELS[item.kind] || 'Office';
-        metaSpan.textContent = `${kindLabel} · ${item.mediaImageCount} gambar · ${formatBytes(item.size)} (kompres Office menyusul di tahap berikutnya)`;
+        metaSpan.textContent = `${kindLabel} · ${item.mediaImageCount} gambar · ${formatBytes(item.size)}`;
       } else {
         metaSpan.style.color = 'var(--coral)';
         metaSpan.textContent = `Dilewati: ${item.skipReason || 'Tidak didukung'}`;
@@ -360,7 +360,9 @@ export function init(rootEl) {
     }
 
     const totalBytes = getTotalBytes();
-    const totalPdfPages = getProcessablePdfItems().reduce((acc, it) => acc + it.pageCount, 0);
+    const totalPdfPages = items
+      .filter((it) => it.kind === 'pdf' && !it.skipReason)
+      .reduce((acc, it) => acc + it.pageCount, 0);
     const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
 
     const msgs = [];
@@ -424,8 +426,9 @@ export function init(rootEl) {
 
   function syncUiState() {
     const hasAnyRow = items.length > 0;
-    const validPdfItems = getProcessablePdfItems();
-    const hasValidPdf = validPdfItems.length > 0;
+    const validItems = getProcessableItems();
+    const hasValidDoc = validItems.length > 0;
+    const hasPdf = hasProcessablePdf();
     const atLimit = items.length >= MAX_COMPRESS_FILES;
 
     if (dropzoneBox) {
@@ -448,18 +451,17 @@ export function init(rootEl) {
 
     renderFileRows();
 
-    setStepEnabled(rootEl, 2, hasValidPdf && !isBusy);
+    setStepEnabled(rootEl, 2, hasValidDoc && !isBusy);
 
     const targetCfg = resolveTargetConfig();
 
-    // Sinkronkan chip target ukuran (role="radio")
     if (targetGroup) {
       targetGroup.querySelectorAll('[data-px-target-chip]').forEach((btn) => {
         const val = btn.dataset.pxTargetChip;
         const checked = prefs.targetPreset === val;
         btn.classList.toggle('is-active', checked);
         btn.setAttribute('aria-checked', checked ? 'true' : 'false');
-        btn.disabled = !hasValidPdf || isBusy;
+        btn.disabled = !hasValidDoc || isBusy;
       });
     }
     if (targetClearBtn) {
@@ -470,7 +472,7 @@ export function init(rootEl) {
       customWrap.hidden = prefs.targetPreset !== 'custom';
     }
     if (customInput) {
-      customInput.disabled = !hasValidPdf || isBusy;
+      customInput.disabled = !hasValidDoc || isBusy;
       if (!targetCfg.ok && prefs.targetPreset === 'custom') {
         customInput.setAttribute('aria-invalid', 'true');
       } else {
@@ -478,12 +480,11 @@ export function init(rootEl) {
       }
     }
     if (targetErrorBox && targetErrorText) {
-      const showErr = hasValidPdf && !targetCfg.ok;
+      const showErr = hasValidDoc && !targetCfg.ok;
       targetErrorBox.hidden = !showErr;
       targetErrorText.textContent = showErr ? targetCfg.error : '';
     }
 
-    // Sinkronkan kartu tingkat (redup dengan label "Dipilih otomatis" bila target diisi)
     if (levelWrap) {
       levelWrap.classList.toggle('is-auto-selected', targetCfg.hasTarget);
     }
@@ -496,24 +497,24 @@ export function init(rootEl) {
         const checked = prefs.level === val;
         btn.classList.toggle('is-active', checked);
         btn.setAttribute('aria-checked', checked ? 'true' : 'false');
-        btn.disabled = !hasValidPdf || isBusy || targetCfg.hasTarget;
+        btn.disabled = !hasValidDoc || isBusy || targetCfg.hasTarget;
       });
     }
 
-    // Opsi khusus PDF & banner peringatan mode jadikan gambar
+    // Opsi "jadikan gambar" khusus PDF disembunyikan bila hanya ada berkas Office (PRD 3.5 / desain 2.3)
     if (pdfOptionsWrap) {
-      pdfOptionsWrap.hidden = hasAnyRow && !items.some((it) => it.kind === 'pdf');
+      pdfOptionsWrap.hidden = hasAnyRow && !hasPdf;
     }
     if (allowRasterCheck) {
       allowRasterCheck.checked = Boolean(prefs.allowRaster);
-      allowRasterCheck.disabled = !hasValidPdf || isBusy;
+      allowRasterCheck.disabled = !hasPdf || isBusy;
     }
     if (rasterBanner) {
-      rasterBanner.hidden = !prefs.allowRaster || !hasValidPdf;
+      rasterBanner.hidden = !prefs.allowRaster || !hasPdf;
     }
 
     if (submitBtn) {
-      submitBtn.disabled = !hasValidPdf || isBusy || !targetCfg.ok;
+      submitBtn.disabled = !hasValidDoc || isBusy || !targetCfg.ok;
     }
   }
 
@@ -549,12 +550,10 @@ export function init(rootEl) {
         kind: 'skipped',
         pageCount: 0,
         mediaImageCount: 0,
-        comingSoonOffice: false,
         skipReason: ToolError.fileTooLarge(formatMegabytesNumber(size), name).message,
       };
     }
 
-    // Baca 8 KB pertama untuk magic bytes PDF / ZIP / OLE2 (termasuk deteksi EncryptedPackage)
     const headBuf = await blob.slice(0, 8192).arrayBuffer();
     const container = detectDocumentContainerFromBytes(headBuf);
 
@@ -563,7 +562,6 @@ export function init(rootEl) {
         kind: 'skipped',
         pageCount: 0,
         mediaImageCount: 0,
-        comingSoonOffice: false,
         skipReason: DOC_COMPRESS_MICROCOPY.LOCKED,
       };
     }
@@ -573,7 +571,6 @@ export function init(rootEl) {
         kind: 'skipped',
         pageCount: 0,
         mediaImageCount: 0,
-        comingSoonOffice: false,
         skipReason: DOC_COMPRESS_MICROCOPY.LEGACY_OFFICE,
       };
     }
@@ -592,7 +589,6 @@ export function init(rootEl) {
             kind: 'skipped',
             pageCount: 0,
             mediaImageCount: 0,
-            comingSoonOffice: false,
             skipReason: 'Berkas PDF kosong atau rusak.',
           };
         }
@@ -601,7 +597,6 @@ export function init(rootEl) {
             kind: 'skipped',
             pageCount: 0,
             mediaImageCount: 0,
-            comingSoonOffice: false,
             skipReason: ToolError.tooManyPages(pageCount).message,
           };
         }
@@ -610,7 +605,6 @@ export function init(rootEl) {
           kind: 'pdf',
           pageCount,
           mediaImageCount: 0,
-          comingSoonOffice: false,
           skipReason: null,
         };
       } catch (err) {
@@ -619,7 +613,6 @@ export function init(rootEl) {
             kind: 'skipped',
             pageCount: 0,
             mediaImageCount: 0,
-            comingSoonOffice: false,
             skipReason: DOC_COMPRESS_MICROCOPY.LOCKED,
           };
         }
@@ -627,7 +620,6 @@ export function init(rootEl) {
           kind: 'skipped',
           pageCount: 0,
           mediaImageCount: 0,
-          comingSoonOffice: false,
           skipReason: 'Berkas PDF ini rusak atau tidak dapat dibaca.',
         };
       }
@@ -639,7 +631,6 @@ export function init(rootEl) {
         const zipBuf = await blob.arrayBuffer();
         const zip = await JSZip.loadAsync(zipBuf);
 
-        // Ekstrak metadata entri tanpa mendekompres isi berkas (anti zip bomb)
         const rawEntries = Object.values(zip.files).map((entry) => ({
           name: entry.unsafeOriginalName || entry.name,
           dir: Boolean(entry.dir),
@@ -649,32 +640,45 @@ export function init(rootEl) {
               : 0,
         }));
 
-        const officeCheck = inspectOfficeZipEntries(rawEntries);
+        // 1. Cek batas zip bomb & struktur entri sebelum membaca isi berkas apa pun
+        let officeCheck = inspectOfficeZipEntries(rawEntries, { fileName: name });
         if (!officeCheck.ok) {
-          if (officeCheck.reason === 'suspicious_zip' || officeCheck.reason === 'macro') {
-            return {
-              kind: 'skipped',
-              pageCount: 0,
-              mediaImageCount: 0,
-              comingSoonOffice: false,
-              skipReason: officeCheck.message,
-            };
-          }
           return {
             kind: 'skipped',
             pageCount: 0,
             mediaImageCount: 0,
-            comingSoonOffice: false,
-            skipReason: DOC_COMPRESS_MICROCOPY.unsupportedDoc(name),
+            skipReason: officeCheck.message || DOC_COMPRESS_MICROCOPY.unsupportedDoc(name),
           };
         }
 
-        // Berkas Office valid (PPTX/DOCX/XLSX): ditandai "Segera" di Task 28
+        // 2. Baca [Content_Types].xml untuk mendeteksi format bermakro (.pptm/.docm/.xlsm)
+        const ctKey = Object.keys(zip.files).find(
+          (k) => k.replace(/\\/g, '/').toLowerCase() === '[content_types].xml'
+        );
+        if (ctKey) {
+          const ctEntry = zip.files[ctKey];
+          const ctSize = (ctEntry._data && ctEntry._data.uncompressedSize) || 0;
+          if (ctSize <= 2 * 1024 * 1024) {
+            const ctXml = await ctEntry.async('string');
+            officeCheck = inspectOfficeZipEntries(rawEntries, {
+              fileName: name,
+              contentTypesXml: ctXml,
+            });
+            if (!officeCheck.ok) {
+              return {
+                kind: 'skipped',
+                pageCount: 0,
+                mediaImageCount: 0,
+                skipReason: officeCheck.message || DOC_COMPRESS_MICROCOPY.MACRO,
+              };
+            }
+          }
+        }
+
         return {
           kind: officeCheck.kind,
           pageCount: 0,
           mediaImageCount: officeCheck.mediaImageCount,
-          comingSoonOffice: true,
           skipReason: null,
         };
       } catch (_zipErr) {
@@ -682,7 +686,6 @@ export function init(rootEl) {
           kind: 'skipped',
           pageCount: 0,
           mediaImageCount: 0,
-          comingSoonOffice: false,
           skipReason: DOC_COMPRESS_MICROCOPY.SUSPICIOUS_ZIP,
         };
       }
@@ -692,7 +695,6 @@ export function init(rootEl) {
       kind: 'skipped',
       pageCount: 0,
       mediaImageCount: 0,
-      comingSoonOffice: false,
       skipReason: DOC_COMPRESS_MICROCOPY.unsupportedDoc(name),
     };
   }
@@ -744,7 +746,6 @@ export function init(rootEl) {
           kind: inspected.kind,
           pageCount: inspected.pageCount,
           mediaImageCount: inspected.mediaImageCount,
-          comingSoonOffice: inspected.comingSoonOffice,
           skipReason: inspected.skipReason,
           lastStatusBadge: null,
         });
@@ -794,7 +795,6 @@ export function init(rootEl) {
     const card = document.createElement('div');
     card.className = `px-doc-result-card px-doc-result-card--${record.status}`;
 
-    // Kepala kartu: nama berkas + chip status (ikon + teks)
     const head = document.createElement('div');
     head.className = 'd-flex flex-wrap align-items-center justify-content-between gap-2';
 
@@ -806,13 +806,11 @@ export function init(rootEl) {
     head.append(nameStrong, buildStatusBadgeEl(record.status, record.badgeText));
     card.appendChild(head);
 
-    // Teks ringkasan utama
     const headlineP = document.createElement('p');
     headlineP.className = 'px-prose m-0';
     headlineP.textContent = record.headline;
     card.appendChild(headlineP);
 
-    // Dua bar segmen sebelum-sesudah secara proporsional (desain-fase5b.md 2.6 & 6)
     if (record.showBars) {
       const barsWrap = document.createElement('div');
       barsWrap.className = 'px-doc-bars';
@@ -843,7 +841,6 @@ export function init(rootEl) {
       card.appendChild(barsWrap);
     }
 
-    // Penjelasan cara / alasan
     if (record.methodSummary) {
       const methodP = document.createElement('p');
       methodP.className = 'px-caption m-0';
@@ -851,7 +848,22 @@ export function init(rootEl) {
       card.appendChild(methodP);
     }
 
-    // Peringatan sesudah proses bila mode "Jadikan gambar" benar-benar dipakai
+    // Pesan khusus bila berkas Office besar karena video/audio tersemat
+    if (record.avNotice && (!record.methodSummary || !record.methodSummary.includes(record.avNotice))) {
+      const avBox = document.createElement('div');
+      avBox.className = 'px-tool-warn-box';
+      avBox.textContent = record.avNotice;
+      card.appendChild(avBox);
+    }
+
+    // Banner pengingat buka hasil Office sebelum dikirim (desain-fase5b.md 2.6 & 5)
+    if (record.officeCheckBanner) {
+      const officeBanner = document.createElement('div');
+      officeBanner.className = 'px-savings-notice';
+      officeBanner.textContent = record.officeCheckBanner;
+      card.appendChild(officeBanner);
+    }
+
     if (record.usedRaster) {
       const rasterWarn = document.createElement('div');
       rasterWarn.className = 'px-tool-warn-box';
@@ -859,8 +871,8 @@ export function init(rootEl) {
       card.appendChild(rasterWarn);
     }
 
-    // Saran tindak lanjut saat target ukuran belum tercapai (desain-fase5b.md 2.6)
-    if (record.status === RESULT_STATUS.TARGET_UNMET) {
+    // Saran tindak lanjut saat target ukuran belum tercapai
+    if (record.status === RESULT_STATUS.TARGET_UNMET && record.docKind === 'pdf') {
       const suggestBox = document.createElement('div');
       suggestBox.className = 'd-flex flex-column gap-2 pt-1';
 
@@ -899,16 +911,16 @@ export function init(rootEl) {
       card.appendChild(suggestBox);
     }
 
-    // Tombol Unduh per berkas bila ada hasil terverifikasi yang lebih kecil dari aslinya
     if (record.blob && record.outputFilename) {
       const actions = document.createElement('div');
       actions.className = 'd-flex flex-wrap align-items-center gap-2 pt-1';
 
+      const extDot = `.${record.docKind || 'pdf'}`;
       let lastDl = null;
       const doDownload = () => {
         lastDl = triggerBlobDownload(record.blob, record.outputFilename, {
           fallbackName: 'dokumen-kecil',
-          extension: '.pdf',
+          extension: extDot,
           lifecycle,
         });
         activeDownloads.push(lastDl);
@@ -928,7 +940,7 @@ export function init(rootEl) {
         if (!lastDl) {
           lastDl = triggerBlobDownload(record.blob, record.outputFilename, {
             fallbackName: 'dokumen-kecil',
-            extension: '.pdf',
+            extension: extDot,
             lifecycle,
           });
           activeDownloads.push(lastDl);
@@ -945,9 +957,9 @@ export function init(rootEl) {
   }
 
   async function runCompression() {
-    const validPdfs = getProcessablePdfItems();
+    const validDocs = getProcessableItems();
     const targetCfg = resolveTargetConfig();
-    if (isBusy || validPdfs.length === 0 || !targetCfg.ok || lifecycle.disposed) {
+    if (isBusy || validDocs.length === 0 || !targetCfg.ok || lifecycle.disposed) {
       return;
     }
 
@@ -976,36 +988,22 @@ export function init(rootEl) {
     const downloadableOutputs = [];
 
     try {
-      let pdfCursor = 0;
+      let docCursor = 0;
 
       for (const item of items) {
         tracker.throwIfAborted();
-
-        if (item.comingSoonOffice) {
-          const officeLabel = OFFICE_LABELS[item.kind] || 'Office';
-          item.lastStatusBadge = { text: 'Segera', variant: 'private' };
-          resultRecords.push({
-            originalName: item.name,
-            status: RESULT_STATUS.SKIPPED,
-            badgeText: 'Dilewati: Segera',
-            headline: `Dukungan kompres ${officeLabel} segera hadir di pembaruan berikutnya.`,
-            methodSummary: 'Berkas ini dilewati tanpa perubahan.',
-            showBars: false,
-            blob: null,
-            outputFilename: null,
-            usedRaster: false,
-          });
-          continue;
-        }
 
         if (item.kind === 'skipped' || item.skipReason) {
           item.lastStatusBadge = { text: 'Dilewati', variant: 'urgent' };
           resultRecords.push({
             originalName: item.name,
+            docKind: 'skipped',
             status: RESULT_STATUS.SKIPPED,
             badgeText: `Dilewati: ${middleEllipsis(item.skipReason || 'Tidak didukung', 28)}`,
             headline: item.skipReason || DOC_COMPRESS_MICROCOPY.unsupportedDoc(item.name),
             methodSummary: '',
+            avNotice: null,
+            officeCheckBanner: null,
             showBars: false,
             blob: null,
             outputFilename: null,
@@ -1014,39 +1012,60 @@ export function init(rootEl) {
           continue;
         }
 
-        pdfCursor += 1;
-        const filePrefix = validPdfs.length > 1 ? `[Berkas ${pdfCursor}/${validPdfs.length}] ` : '';
+        docCursor += 1;
+        const filePrefix = validDocs.length > 1 ? `[Berkas ${docCursor}/${validDocs.length}] ` : '';
+
+        const reportProgress = (info) => {
+          const attemptLine = `${filePrefix}Percobaan ${info.attempt} dari ${info.maxAttempts}: ${info.stepLabel}`;
+          const itemPct = info.itemTotal > 0 ? Math.round((info.itemCurrent / info.itemTotal) * 100) : 0;
+          const overallPct = Math.min(
+            99,
+            Math.round(((docCursor - 1 + itemPct / 100) / validDocs.length) * 100)
+          );
+          setTwoLevelProgress(true, overallPct, attemptLine, info.itemText);
+        };
 
         try {
-          const res = await compressSinglePdfFile({
-            file: item.file,
-            pageCount: item.pageCount,
-            hasTarget: targetCfg.hasTarget,
-            targetBytes: targetCfg.bytes,
-            targetLabel: targetCfg.label,
-            manualLevel: prefs.level,
-            allowRaster: Boolean(prefs.allowRaster),
-            lifecycle,
-            tracker,
-            onProgress(info) {
-              const attemptLine = `${filePrefix}Percobaan ${info.attempt} dari ${info.maxAttempts}: ${info.stepLabel}`;
-              const itemPct = info.itemTotal > 0 ? Math.round((info.itemCurrent / info.itemTotal) * 100) : 0;
-              const overallPct = Math.min(
-                99,
-                Math.round(((pdfCursor - 1 + itemPct / 100) / validPdfs.length) * 100)
-              );
-              setTwoLevelProgress(true, overallPct, attemptLine, info.itemText);
-            },
-          });
+          let res;
+          if (item.kind === 'pdf') {
+            res = await compressSinglePdfFile({
+              file: item.file,
+              pageCount: item.pageCount,
+              hasTarget: targetCfg.hasTarget,
+              targetBytes: targetCfg.bytes,
+              targetLabel: targetCfg.label,
+              manualLevel: prefs.level,
+              allowRaster: Boolean(prefs.allowRaster),
+              lifecycle,
+              tracker,
+              onProgress: reportProgress,
+            });
+          } else {
+            res = await compressSingleOfficeFile({
+              file: item.file,
+              fileName: item.name,
+              expectedKind: item.kind,
+              hasTarget: targetCfg.hasTarget,
+              targetBytes: targetCfg.bytes,
+              targetLabel: targetCfg.label,
+              manualLevel: prefs.level,
+              lifecycle,
+              tracker,
+              onProgress: reportProgress,
+            });
+          }
 
           if (res.verificationFailed) {
             item.lastStatusBadge = { text: 'Gagal cek', variant: 'urgent' };
             resultRecords.push({
               originalName: item.name,
+              docKind: item.kind,
               status: RESULT_STATUS.SKIPPED,
               badgeText: 'Dilewati: Gagal verifikasi',
               headline: res.errorMessage || DOC_COMPRESS_MICROCOPY.VERIFICATION_FAILED,
               methodSummary: 'Berkas asli tetap aman dan tidak ada hasil rusak yang ditawarkan.',
+              avNotice: null,
+              officeCheckBanner: null,
               showBars: false,
               blob: null,
               outputFilename: null,
@@ -1063,19 +1082,23 @@ export function init(rootEl) {
 
           let outName = null;
           if (outcome.useCandidate && res.blob) {
-            outName = buildCompressedFilename(item.name, 'pdf', usedOutputNames);
+            outName = buildCompressedFilename(item.name, item.kind, usedOutputNames);
             downloadableOutputs.push({
               filename: outName,
+              ext: `.${item.kind}`,
               blob: res.blob,
             });
           }
 
           resultRecords.push({
             originalName: item.name,
+            docKind: item.kind,
             status: outcome.status,
             badgeText: outcome.badgeText,
             headline: outcome.headline,
             methodSummary: outcome.methodSummary,
+            avNotice: outcome.avNotice || null,
+            officeCheckBanner: outcome.officeCheckBanner || null,
             showBars: true,
             originalBytes: outcome.originalBytes,
             finalBytes: outcome.finalBytes,
@@ -1092,14 +1115,17 @@ export function init(rootEl) {
           }
           const msg = isEncryptedPdfError(fileErr)
             ? DOC_COMPRESS_MICROCOPY.LOCKED
-            : 'Berkas gagal diproses karena struktur PDF tidak didukung.';
+            : ((fileErr && fileErr.message) || 'Berkas gagal diproses karena struktur dokumen tidak didukung.');
           item.lastStatusBadge = { text: 'Dilewati', variant: 'urgent' };
           resultRecords.push({
             originalName: item.name,
+            docKind: item.kind,
             status: RESULT_STATUS.SKIPPED,
             badgeText: 'Dilewati: Galat berkas',
             headline: msg,
             methodSummary: '',
+            avNotice: null,
+            officeCheckBanner: null,
             showBars: false,
             blob: null,
             outputFilename: null,
@@ -1151,7 +1177,6 @@ export function init(rootEl) {
         batchHead.hidden = false;
       }
 
-      // Tombol Unduh semua (ZIP) bila >= 2 hasil berhasil dikecilkan; bila tepat 1 hasil & berhasil penuh, unduh otomatis
       if (zipBtn) {
         if (downloadableOutputs.length > 1) {
           zipBtn.hidden = false;
@@ -1183,7 +1208,7 @@ export function init(rootEl) {
         const only = downloadableOutputs[0];
         const dl = triggerBlobDownload(only.blob, only.filename, {
           fallbackName: 'dokumen-kecil',
-          extension: '.pdf',
+          extension: only.ext,
           lifecycle,
         });
         activeDownloads.push(dl);
@@ -1206,7 +1231,6 @@ export function init(rootEl) {
     }
   }
 
-  // Interaksi chip target ukuran (klik chip aktif lagi -> membatalkan target)
   if (targetGroup) {
     const activateTargetBtn = (btn, allowToggleOff = true) => {
       if (isBusy || btn.disabled) {
@@ -1256,7 +1280,6 @@ export function init(rootEl) {
     });
   }
 
-  // Interaksi kartu tingkat kompres (role="radiogroup" + panah keyboard)
   if (levelGroup) {
     const activateLevelBtn = (btn) => {
       if (isBusy || btn.disabled) {
