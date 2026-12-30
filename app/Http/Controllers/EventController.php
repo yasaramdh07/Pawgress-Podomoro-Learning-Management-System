@@ -36,10 +36,23 @@ class EventController extends Controller
             ? "Agenda berdua disimpan. {$partner->name} bisa melihatnya."
             : 'Agenda disimpan.';
 
+        $rawDays = (string) $request->input('days', '7');
+        if ($rawDays === 'all') {
+            $daysParam = 'all';
+        } else {
+            $window = in_array((int) $rawDays, [3, 7], true) ? (int) $rawDays : 7;
+            $todayStr = jkt_today()->toDateString();
+            $maxStr = jkt_today()->copy()->addDays($window - 1)->toDateString();
+            $eventDateStr = $event->date?->format('Y-m-d') ?? $todayStr;
+
+            // Bila agenda yang baru disimpan berada di luar jendela 3/7 hari, arahkan ke tampilan "Semua" agar langsung terlihat
+            $daysParam = ($eventDateStr < $todayStr || $eventDateStr > $maxStr) ? 'all' : $window;
+        }
+
         $redirect = redirect()
             ->route('schedules.index', [
                 'tab' => 'agenda',
-                'days' => (int) $request->input('days', 7),
+                'days' => $daysParam,
                 'partner' => $request->boolean('partner') ? '1' : '0',
             ])
             ->with('status', $status);

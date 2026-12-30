@@ -173,7 +173,7 @@
                 @endforeach
             </div>
         @else
-            {{-- Tab Agenda 3 / 7 hari --}}
+            {{-- Tab Agenda 3 hari / 7 hari / Semua --}}
             <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
                 <div class="px-chips" role="navigation" aria-label="Rentang hari agenda">
                     <x-px.chip
@@ -188,7 +188,19 @@
                     >
                         7 hari
                     </x-px.chip>
+                    <x-px.chip
+                        :href="route('schedules.index', ['tab' => 'agenda', 'days' => 'all', 'partner' => $partnerFlag])"
+                        :active="$days === 'all'"
+                    >
+                        Semua
+                    </x-px.chip>
                 </div>
+
+                @if (! empty($isAllDays))
+                    <span class="px-caption">
+                        Menampilkan seluruh agenda &amp; deadline tugas tanpa batas hari.
+                    </span>
+                @endif
             </div>
 
             {{-- Tambah agenda sekali jalan --}}
@@ -302,104 +314,29 @@
 
             {{-- Daftar hari agenda --}}
             <div class="d-flex flex-column gap-3">
-                @foreach ($agendaDays as $day)
-                    <x-px.card :title="$day['label'] . ($day['is_today'] ? ' (Hari ini)' : '')">
-                        @if (empty($day['items']))
-                            <p class="px-caption m-0">Tidak ada jadwal atau deadline.</p>
-                        @else
-                            <ul class="px-agenda-list">
-                                @foreach ($day['items'] as $item)
-                                    <li class="px-agenda-item {{ ! empty($item['is_shared']) ? 'px-agenda-item--shared' : ($item['is_partner'] ? 'px-agenda-item--partner' : '') }} {{ $item['is_overlapping'] ? 'px-agenda-item--overlap' : '' }}">
-                                        <div class="d-flex flex-wrap align-items-start justify-content-between gap-3">
-                                            <div class="d-flex flex-column gap-1 flex-grow-1" style="min-width: 0;">
-                                                <div class="d-flex flex-wrap align-items-center gap-2">
-                                                    <span class="px-caption">{{ $item['time_label'] }}</span>
-
-                                                    <x-px.badge :variant="$item['source'] === 'task' ? 'new' : 'info'">
-                                                        {{ $item['source_label'] }}
-                                                    </x-px.badge>
-
-                                                    @if (! empty($item['is_shared']))
-                                                        <x-px.shared-badge :avatars="$item['shared_avatars'] ?? []" />
-                                                    @endif
-
-                                                    @if (! empty($item['is_savings']))
-                                                        <x-px.badge variant="new" icon="coin">Celengan</x-px.badge>
-                                                    @endif
-
-                                                    @if ($item['is_overlapping'])
-                                                        <x-px.badge variant="urgent" icon="alert">
-                                                            Tumpang tindih
-                                                        </x-px.badge>
-                                                    @endif
-
-                                                    @if ($item['is_private'])
-                                                        <x-px.badge variant="private">Privat</x-px.badge>
-                                                    @endif
-                                                </div>
-
-                                                @if ($item['url'])
-                                                    <a href="{{ $item['url'] }}" class="px-row-link">
-                                                        <strong>{{ $item['title'] }}</strong>
-                                                    </a>
-                                                @else
-                                                    <strong>{{ $item['title'] }}</strong>
-                                                @endif
-
-                                                @if (! empty($item['notes']))
-                                                    <p class="px-caption m-0">{{ $item['notes'] }}</p>
-                                                @endif
-
-                                                @if ($item['is_partner'] && empty($item['is_shared']))
-                                                    <span class="px-partner-pill">
-                                                        <img src="{{ $item['owner_avatar'] }}" alt="{{ $item['owner_name'] }}" width="20" height="20">
-                                                        <span>{{ $item['owner_name'] }}</span>
-                                                    </span>
-                                                @endif
-                                            </div>
-
-                                            @if ($item['source'] === 'event' && ($item['can_edit'] ?? ! $item['is_partner']))
-                                                <div class="px-actions-split flex-shrink-0">
-                                                    <x-px.button :href="$item['url']" variant="ghost">
-                                                        Edit
-                                                    </x-px.button>
-                                                    <x-px.button
-                                                        id="btn-del-event-{{ $item['id'] }}"
-                                                        variant="danger"
-                                                        icon="trash"
-                                                        class="px-action-danger"
-                                                        data-px-modal-open="del-event-{{ $item['id'] }}"
-                                                        aria-label="Hapus {{ $item['title'] }}"
-                                                    >
-                                                        Hapus
-                                                    </x-px.button>
-                                                </div>
-
-                                                <x-px.modal id="del-event-{{ $item['id'] }}" title="Hapus agenda ini?">
-                                                    @if (! empty($item['is_savings']))
-                                                        <p class="m-0">Hapus agenda ini? Agenda juga akan hilang dari agenda pasangan, tetapi target di Celengan tidak ikut terhapus.</p>
-                                                    @elseif (! empty($item['is_shared']))
-                                                        <p class="m-0">Hapus agenda ini? Agenda juga akan hilang dari agenda pasangan.</p>
-                                                    @else
-                                                        <p class="m-0">Hapus agenda "{{ $item['title'] }}"?</p>
-                                                    @endif
-                                                    <x-slot:footer>
-                                                        <x-px.button variant="ghost" data-px-modal-close data-px-modal-focus>Batal</x-px.button>
-                                                        <form method="POST" action="{{ $item['delete_url'] }}">
-                                                            @csrf
-                                                            @method('DELETE')
-                                                            <x-px.button type="submit" variant="danger" icon="trash">Hapus agenda</x-px.button>
-                                                        </form>
-                                                    </x-slot:footer>
-                                                </x-px.modal>
-                                            @endif
-                                        </div>
-                                    </li>
-                                @endforeach
-                            </ul>
-                        @endif
+                @if (! empty($isAllDays) && empty($agendaDays))
+                    <x-px.card title="Agenda mendatang">
+                        <p class="px-caption m-0">Belum ada agenda atau deadline mendatang.</p>
                     </x-px.card>
-                @endforeach
+                @else
+                    @foreach ($agendaDays as $day)
+                        @include('pages.schedules._agenda_day_card', ['day' => $day])
+                    @endforeach
+                @endif
+
+                @if (! empty($isAllDays) && ! empty($pastAgendaDays))
+                    <details class="px-chart-alt">
+                        <summary class="px-chart-alt__summary">
+                            <span>Agenda yang sudah lewat ({{ count($pastAgendaDays) }} tanggal)</span>
+                            <span aria-hidden="true">+</span>
+                        </summary>
+                        <div class="px-chart-alt__body d-flex flex-column gap-3">
+                            @foreach ($pastAgendaDays as $pastDay)
+                                @include('pages.schedules._agenda_day_card', ['day' => $pastDay])
+                            @endforeach
+                        </div>
+                    </details>
+                @endif
             </div>
         @endif
     </div>

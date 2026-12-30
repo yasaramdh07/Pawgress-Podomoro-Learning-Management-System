@@ -251,4 +251,71 @@ class ScheduleAndAgendaTest extends TestCase
             ->assertSee('Rapat sore')
             ->assertSee('Tumpang tindih');
     }
+
+    public function test_all_agendas_mode_shows_far_future_and_past_events_while_respecting_privacy(): void
+    {
+        Carbon::setTestNow(Carbon::create(2026, 12, 30, 2, 0, 0, 'UTC')); // Wed 09:00 WIB
+        $owner = User::factory()->owner()->create();
+        $partner = User::factory()->create();
+
+        // Far-future personal event (+45 days)
+        Event::factory()->create([
+            'user_id' => $owner->id,
+            'title' => 'Sidang Skripsi Februari',
+            'date' => '2027-02-13',
+            'is_private' => false,
+        ]);
+
+        // Far-future shared event (+90 days)
+        Event::factory()->shared()->create([
+            'user_id' => $partner->id,
+            'title' => 'Trip Bandung Berdua',
+            'date' => '2027-03-30',
+        ]);
+
+        // Partner private far-future event (must NEVER leak!)
+        Event::factory()->private()->create([
+            'user_id' => $partner->id,
+            'title' => 'Kejutan Ulang Tahun Rahasia',
+            'date' => '2027-02-20',
+        ]);
+
+        // Past event (-10 days)
+        Event::factory()->create([
+            'user_id' => $owner->id,
+            'title' => 'Rapat Akhir Semester Lalu',
+            'date' => '2026-12-20',
+        ]);
+
+        // 7-day mode hides +45d and +90d events
+        $this->actingAs($owner)
+            ->get('/schedules?tab=agenda&days=7')
+            ->assertOk()
+            ->assertDontSee('Sidang Skripsi Februari')
+            ->assertDontSee('Trip Bandung Berdua');
+
+        // "Semua" (days=all) shows all upcoming & past visible events, without leaking partner private items
+        $this->actingAs($owner)
+            ->get('/schedules?tab=agenda&days=all&partner=1')
+            ->assertOk()
+            ->assertSee('Sidang Skripsi Februari')
+            ->assertSee('Trip Bandung Berdua')
+            ->assertSee('Rapat Akhir Semester Lalu')
+            ->assertSee('Agenda yang sudah lewat (1 tanggal)')
+            ->assertDontSee('Kejutan Ulang Tahun Rahasia');
+
+        // Creating a far-future event while on 7-day view redirects automatically to days=all so it stays visible
+        $this->actingAs($owner)
+            ->post(route('events.store'), [
+                'title' => 'Liburan Semester Depan',
+                'date' => '2027-06-15',
+                'days' => '7',
+                'partner' => '0',
+            ])
+            ->assertRedirect(route('schedules.index', [
+                'tab' => 'agenda',
+                'days' => 'all',
+                'partner' => '0',
+            ]));
+    }
 }

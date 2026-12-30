@@ -75,6 +75,78 @@ class AgendaBuilder
     }
 
     /**
+     * Build an unlimited agenda view ("Semua") grouping all visible one-off events
+     * and unfinished task deadlines by Asia/Jakarta date (upcoming ascending, past descending).
+     *
+     * @return array{
+     *     upcoming: array<int, array{date: string, label: string, relative_label: string|null, is_today: bool, is_past: bool, items: array<int, array<string, mixed>>}>,
+     *     past: array<int, array{date: string, label: string, relative_label: string|null, is_today: bool, is_past: bool, items: array<int, array<string, mixed>>}>
+     * }
+     */
+    public function buildAll(User $user, bool $includePartner = false): array
+    {
+        $today = jkt_today()->startOfDay();
+        $todayKey = $today->toDateString();
+        $partner = $this->workspacePartner($user);
+
+        $eventsByDate = $this->loadAllEvents($user, $includePartner, $partner)
+            ->groupBy(fn (Event $event) => $event->date->format('Y-m-d'));
+
+        $tasksByDate = $this->loadAllTasks($user, $includePartner, $partner)
+            ->groupBy(fn (Task $task) => jkt($task->deadline)->toDateString());
+
+        $allDateKeys = $eventsByDate->keys()
+            ->merge($tasksByDate->keys())
+            ->unique()
+            ->values()
+            ->all();
+
+        $upcomingKeys = array_values(array_filter($allDateKeys, fn (string $d): bool => $d >= $todayKey));
+        sort($upcomingKeys);
+
+        $pastKeys = array_values(array_filter($allDateKeys, fn (string $d): bool => $d < $todayKey));
+        rsort($pastKeys);
+
+        $buildGroup = function (string $dateKey) use ($today, $todayKey, $eventsByDate, $tasksByDate, $user, $partner): array {
+            $day = Carbon::createFromFormat('Y-m-d', $dateKey, 'Asia/Jakarta')->startOfDay();
+            $diffDays = (int) $today->diffInDays($day, false);
+
+            $items = [];
+            foreach ($eventsByDate->get($dateKey, collect()) as $event) {
+                $items[] = $this->mapEvent($event, $user, $partner);
+            }
+            foreach ($tasksByDate->get($dateKey, collect()) as $task) {
+                $items[] = $this->mapTask($task, $user);
+            }
+
+            $items = $this->sortItems($items);
+            $this->markOverlaps($items);
+
+            $relativeLabel = match (true) {
+                $diffDays === 0 => 'Hari ini',
+                $diffDays === 1 => 'Besok',
+                $diffDays > 1 => "{$diffDays} hari lagi",
+                $diffDays === -1 => 'Kemarin',
+                default => abs($diffDays) . ' hari lalu',
+            };
+
+            return [
+                'date' => $dateKey,
+                'label' => $day->copy()->locale('id')->translatedFormat('l, j M Y'),
+                'relative_label' => $relativeLabel,
+                'is_today' => $dateKey === $todayKey,
+                'is_past' => $diffDays < 0,
+                'items' => $items,
+            ];
+        };
+
+        return [
+            'upcoming' => array_map($buildGroup, $upcomingKeys),
+            'past' => array_map($buildGroup, $pastKeys),
+        ];
+    }
+
+    /**
      * Get today's agenda entries (own items + shared events) for the dashboard card.
      *
      * @return array<int, array<string, mixed>>
@@ -238,6 +310,59 @@ class AgendaBuilder
             ->where('status', '!=', Task::STATUS_DONE)
             ->whereNotNull('deadline')
             ->whereBetween('deadline', [$start->copy()->utc(), $end->copy()->utc()]);
+
+        if ($includePartner && $partner) {
+            $query->where(function ($q) use ($user, $partner) {
+                $q->where('user_id', $user->getKey())
+                    ->orWhere(function ($pq) use ($partner) {
+                        $pq->where('user_id', $partner->getKey())
+                            ->where('is_private', false);
+                    });
+            });
+        } else {
+            $query->where('user_id', $user->getKey());
+        }
+
+        return $query->get();
+    }
+
+    /**
+     * @return Collection<int, Event>
+     */
+    private function loadAllEvents(User $user, bool $includePartner, ?User $partner = null): Collection
+    {
+        $query = Event::query()
+            ->with(['user:id,name,username,avatar_path', 'savingsGoal:id,title'])
+            ->orderBy('date');
+
+        if ($includePartner) {
+            $query->visibleTo($user);
+        } else {
+            $query->where(function ($q) use ($user, $partner) {
+                $q->where('user_id', $user->getKey());
+
+                if ($partner) {
+                    $q->orWhere(function ($pq) use ($partner) {
+                        $pq->where('user_id', $partner->getKey())
+                            ->where('is_shared', true);
+                    });
+                }
+            });
+        }
+
+        return $query->get();
+    }
+
+    /**
+     * @return Collection<int, Task>
+     */
+    private function loadAllTasks(User $user, bool $includePartner, ?User $partner = null): Collection
+    {
+        $query = Task::query()
+            ->with('user:id,name,username,avatar_path')
+            ->where('status', '!=', Task::STATUS_DONE)
+            ->whereNotNull('deadline')
+            ->orderBy('deadline');
 
         if ($includePartner && $partner) {
             $query->where(function ($q) use ($user, $partner) {

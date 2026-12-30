@@ -26,20 +26,23 @@ class ScheduleController extends Controller
             $tab = 'routine';
         }
 
-        $days = (int) $request->query('days', 7);
-        if (! in_array($days, [3, 7], true)) {
-            $days = 7;
-        }
+        $rawDays = (string) $request->query('days', '7');
+        $isAllDays = $rawDays === 'all';
+        $days = $isAllDays ? 'all' : (in_array((int) $rawDays, [3, 7], true) ? (int) $rawDays : 7);
 
         $includePartner = $request->boolean('partner');
         $user = $request->user();
 
+        $allAgenda = $isAllDays ? $agendaBuilder->buildAll($user, $includePartner) : null;
+
         return view('pages.schedules.index', [
             'tab' => $tab,
             'days' => $days,
+            'isAllDays' => $isAllDays,
             'includePartner' => $includePartner,
             'routineGrid' => $scheduleService->weeklyGrid($user, $includePartner),
-            'agendaDays' => $agendaBuilder->build($user, $days, $includePartner),
+            'agendaDays' => $isAllDays ? $allAgenda['upcoming'] : $agendaBuilder->build($user, (int) $days, $includePartner),
+            'pastAgendaDays' => $isAllDays ? $allAgenda['past'] : [],
             'user' => $user,
         ]);
     }
