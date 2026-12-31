@@ -20,7 +20,7 @@ Pawgress adalah web app produktivitas berdua bertema pixel retro pink-ungu denga
 - **Musik YouTube** — Daftar putar YouTube per pengguna (`youtube.com/watch`, `youtu.be`, dan playlist `list`) dengan mini-player YouTube IFrame API lintas halaman Turbo Drive yang hanya mulai dari klik pengguna. *(Batasan perangkat: di HP musik sering berhenti saat layar mati atau tab di-background.)*
 - **Game 3D ("Tumpuk Wabul" & "Wabul Run")** — Hub mini game pixel 3D untuk rehat jeda belajar dengan rekor pribadi, rekor tertinggi pasangan, integrasi pengingat akhir jeda timer, serta isolasi penuh dari XP dan streak (detail di bawah).
 - **Celengan (Tabungan Berdua)** — Pencatat target menabung bersama (*Hanya mencatat, bukan dompet*) dengan rincian keperluan & porsi penanggung (`Kamu`, `Pasangan`, `Berdua 50:50`, atau persen kustom bulat rupiah), pencatatan setoran lintas akun, evaluasi status otomatis (`Aktif` ↔ `Tercapai`) & toast milestone Wabul, 4 diagram SVG murni tanpa library, sinkronisasi satu arah ke Agenda Berdua, jejak riwayat perubahan dengan soft-delete & tombol **Pulihkan**, serta ekspor laporan PDF A4 on-demand (detail di bawah).
-- **Aplikasi Terpasang (PWA Dasar)** — Dapat dipasang ke layar utama Android/Desktop lewat prompt browser maupun iPhone/iPad lewat petunjuk Safari (`<x-px.install-card>`), lengkap dengan ikon `maskable` 512px, pintasan cepat (`Timer`, `Tugas`, `Pesan`), serta halaman mandiri `/offline` dari service worker tanpa pernah menyimpan halaman atau data pengguna di cache.
+- **Aplikasi Terpasang (PWA) & Pengaturan Notifikasi Push** — Dapat dipasang ke layar utama Android/Desktop maupun iPhone/iPad (`<x-px.install-card>`), menyajikan halaman mandiri `/offline` dari service worker tanpa pernah meng-cache data pengguna, serta mendukung langganan **Web Push (VAPID)** multi-perangkat (maks. 10 perangkat/pengguna) dengan halaman `/notifikasi` untuk mengatur jenis notifikasi, jam tenang `Asia/Jakarta`, sembunyikan pratinjau layar kunci, dan pengiriman notifikasi uji.
 - **Reset Data (Factory Reset) & Backup** — Khusus akun pemilik (`is_owner`), verifikasi berlapis (PIN ter-hash di `.env`, password akun, ketik `RESET`), pembatasan percobaan 5 kali / 15 menit, serta backup otomatis SQLite (`WAL checkpoint` + rotasi 5 arsip terakhir) sebelum transaksi reset dijalankan.
 
 ## Mini Game 3D (Rehat Jeda Belajar)
@@ -92,6 +92,7 @@ Menu **Alat** (`/alat`) berisi tujuh perkakas berkas yang **seluruhnya diproses 
 - JavaScript vanilla + Turbo Drive lewat CDN (`@hotwired/turbo@8.0.12`)
 - Three.js ESM lewat CDN (`three@0.180.0`, dimuat dinamis khusus di halaman game)
 - `barryvdh/laravel-dompdf` (`^3.1.2`) untuk pembangkitan laporan PDF A4 Celengan secara on-demand di server
+- `minishlink/web-push` (`^11.0`, terpasang `v11.0.1`) untuk pengiriman Web Push terenkripsi (RFC 8291 / VAPID; wajib ekstensi PHP `openssl`, `curl`, `mbstring`, sedangkan `bcmath`/`gmp` opsional untuk akselerasi)
 - Tanpa langkah build npm/Vite
 
 ## Pratinjau Layar (Placeholder Screenshot)

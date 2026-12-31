@@ -36,3 +36,4 @@
 <script src="{{ $assetV('assets/js/pwa/register.js') }}" defer></script>
 <script src="{{ $assetV('assets/js/pwa/platform.js') }}" defer></script>
 <script src="{{ $assetV('assets/js/pwa/install.js') }}" defer></script>
+<script src="{{ $assetV('assets/js/pwa/push.js') }}" defer></script>

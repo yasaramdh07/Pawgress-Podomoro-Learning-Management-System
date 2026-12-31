@@ -13,7 +13,8 @@ Pastikan paket cPanel memenuhi kebutuhan berikut:
   - `pdo_sqlite` dan `sqlite3` (wajib untuk SQLite WAL)
   - `gd` (wajib untuk proses unggah/validasi avatar serta penyematan logo PNG pada ekspor PDF Celengan)
   - `dom`, `mbstring`, `xml`, `libxml`, `zlib` (wajib untuk pembangkitan PDF `barryvdh/laravel-dompdf` / `dompdf`)
-  - `fileinfo`, `openssl`, `tokenizer`, `ctype`, `json`
+  - `curl`, `openssl` (dengan dukungan kurva EC `prime256v1` dan cipher `aes-128-gcm`), serta `mbstring` (wajib untuk Web Push VAPID `minishlink/web-push`); ekstensi `bcmath` atau `gmp` bersifat opsional namun disarankan untuk mempercepat kriptografi ECDSA
+  - `fileinfo`, `tokenizer`, `ctype`, `json`
 - **Batas memori PHP (`memory_limit`):** disarankan minimal **`256M`** agar ekspor PDF Celengan multi-halaman berjalan lancar tanpa kehabisan memori.
 - **Akses Terminal / SSH** di cPanel
 - **Composer** tersedia di PATH (atau `$HOME/bin/composer`)
@@ -223,6 +224,30 @@ php artisan view:cache
    - Buka `/alat/pisah-pdf` atau `/alat/kompres-dokumen`, pilih PDF kecil: thumbnail / kompresi berjalan lancar (membuktikan worker `.mjs` termuat).
    - Tab Network: tidak ada permintaan `POST` saat memproses berkas.
    - Bila gagal memuat pustaka, lakukan hard refresh (`Ctrl + Shift + R`) dan periksa `AddType text/javascript .mjs` di `.htaccess`.
+
+---
+
+### Catatan Deploy Fase 6 — PWA & Notifikasi Web Push (Task 30–31)
+
+1. **Paket Composer Baru & Persyaratan Ekstensi PHP:**
+   - Paket yang ditambahkan: **`minishlink/web-push` `^11.0`** (terkunci pada **`v11.0.1`**, mendukung PHP `>= 8.2`, teruji pada PHP `8.3` dan Laravel `13`).
+   - **Ekstensi PHP wajib:** **`openssl`** (mendukung kurva `prime256v1` dan cipher `aes-128-gcm`), **`curl`**, dan **`mbstring`**.
+   - **Apakah `gmp` atau `bcmath` wajib pada `v11.0.1`?** **Tidak wajib** (hanya *suggested* / opsional). Pustaka kriptografi turunannya (`web-token/jwt-library` `4.4.0` & `spomky-labs/pki-framework` `1.7.0` melalui `brick/math`) otomatis memakai kalkulator PHP murni bila `gmp` dan `bcmath` sama-sama tidak tersedia, namun mengaktifkan salah satu dari **`bcmath`** atau **`gmp`** di cPanel *Select PHP Version / MultiPHP* sangat disarankan agar penandatanganan VAPID jauh lebih cepat.
+
+2. **Pengukuran Jumlah Berkas `vendor/` (Pemantauan Inode cPanel):**
+   - Jumlah berkas `vendor/` **sebelum** `minishlink/web-push`: **`9.280` berkas** (lingkungan lengkap termasuk paket dev).
+   - Jumlah berkas `vendor/` **sesudah** `minishlink/web-push` (`v11.0.1` + 8 paket turunan `php-http/*`, `spomky-labs/*`, `web-token/*`): **`9.961` berkas** (bertambah **`+681` berkas**).
+   - Di server produksi cPanel, selalu jalankan `composer install --no-dev --optimize-autoloader` dan periksa sisa inode terlebih dahulu (`find ~/pawgress | wc -l` atau panel **File Usage** di cPanel).
+
+3. **Backup Database, Migrasi, & Kunci VAPID di `.env`:**
+   - **Wajib backup sebelum deploy Task 31:** jalankan `php artisan pawgress:backup` sebelum `php artisan migrate --force` (migrasi menambah tabel `push_subscriptions`, `notification_settings`, dan `notification_logs`).
+   - Buat pasangan kunci VAPID satu kali lewat terminal:
+     ```bash
+     php artisan pawgress:make-vapid-keys
+     ```
+     Perintah ini hanya mencetak kunci ke layar (tidak menulis berkas atau log). Tempelkan `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, dan `VAPID_SUBJECT` (mis. `mailto:admin@pawgress.my.id`) ke `.env` server, lalu segarkan cache konfigurasi (`php artisan config:cache`).
+   - **Penting:** Jangan pernah meng-commit kunci privat VAPID. Mengganti pasangan kunci VAPID di kemudian hari akan membuat seluruh langganan perangkat lama tidak berlaku sehingga pengguna harus mengaktifkan ulang notifikasi di tiap perangkat.
+   - Pastikan `public/.htaccess` tetap menyertakan aturan `Cache-Control "no-cache"` untuk `sw.js` dan `manifest.webmanifest` serta handler PHP 8.3 bawaan MultiPHP cPanel di bagian paling bawah berkas.
 
 ---
 

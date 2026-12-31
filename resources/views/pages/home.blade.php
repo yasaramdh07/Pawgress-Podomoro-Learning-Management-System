@@ -53,6 +53,36 @@
         {{-- Kartu Pasang Pawgress (tampil sekali per perangkat, bisa disembunyikan 7 hari) --}}
         <x-px.install-card :dismissible="true" />
 
+        {{-- Banner ajakan aktifkan notifikasi (muncul bila perangkat mendukung & izin belum pernah ditanya) --}}
+        @php
+            $homeVapidPublicKey = trim((string) config('pawgress.push.vapid.public_key', ''));
+        @endphp
+        <section
+            class="px-card px-push-invite-banner"
+            data-px-push-banner
+            data-vapid-public-key="{{ $homeVapidPublicKey }}"
+            data-subscribe-url="{{ route('push.subscriptions.store') }}"
+            aria-label="Ajakan mengaktifkan notifikasi"
+            hidden
+        >
+            <div class="px-card__body d-flex flex-column gap-3">
+                <div class="d-flex align-items-center gap-3">
+                    <x-px.wabul mood="happy" :size="48" class="flex-shrink-0" />
+                    <p class="px-prose m-0 min-w-0">
+                        Aktifkan notifikasi biar alert dan pengingat sampai ke HP.
+                    </p>
+                </div>
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <x-px.button id="btn-home-push-enable" type="button" icon="bell" data-px-push-banner-enable>
+                        Aktifkan
+                    </x-px.button>
+                    <x-px.button type="button" variant="ghost" data-px-push-banner-dismiss>
+                        Nanti
+                    </x-px.button>
+                </div>
+            </div>
+        </section>
+
         {{-- Dua kolom di desktop, satu kolom di HP --}}
         <div class="row g-4">
             <div class="col-12 col-lg-7 d-flex flex-column gap-4">
@@ -276,4 +306,5 @@
     </div>
 
     @include('partials.send-alert-modal')
+    @include('partials.push-permission-modal')
 </x-layouts.app>

@@ -133,23 +133,25 @@ test('computeDismissUntil & isDismissalActive: masa sembunyi 7 hari dihitung mur
 });
 
 test('sw-core getStaleCacheNames: menghapus semua cache selain versi aktif', () => {
-  assert.equal(SwCore.CACHE_NAME, 'pawgress-offline-v1');
+  assert.equal(SwCore.CACHE_NAME, 'pawgress-offline-v2');
   assert.equal(SwCore.OFFLINE_URL, '/offline');
 
   const keys = [
     'pawgress-offline-v0',
     'pawgress-offline-v1',
+    'pawgress-offline-v2',
     'old-runtime-cache',
     'workbox-precache-v2',
   ];
 
   assert.deepEqual(SwCore.getStaleCacheNames(keys), [
     'pawgress-offline-v0',
+    'pawgress-offline-v1',
     'old-runtime-cache',
     'workbox-precache-v2',
   ]);
 
-  assert.deepEqual(SwCore.getStaleCacheNames(['pawgress-offline-v1']), []);
+  assert.deepEqual(SwCore.getStaleCacheNames(['pawgress-offline-v2']), []);
   assert.deepEqual(SwCore.getStaleCacheNames([]), []);
   assert.deepEqual(SwCore.getStaleCacheNames(null), []);
 });

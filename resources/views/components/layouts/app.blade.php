@@ -21,6 +21,7 @@
         ['label' => 'Game', 'route' => 'game.index', 'icon' => 'gamepad'],
         ['label' => 'Tanya Wabul', 'route' => 'ai.index', 'icon' => 'paw'],
         ['label' => 'Alert', 'route' => 'alerts.index', 'icon' => 'bell'],
+        ['label' => 'Notifikasi', 'route' => 'notifications.index', 'icon' => 'settings'],
         ['label' => 'Profil', 'route' => 'profile.index', 'icon' => 'user'],
     ];
 
@@ -38,6 +39,7 @@
         ['label' => 'Musik', 'route' => 'music.index', 'icon' => 'music', 'badge' => 0],
         ['label' => 'Game', 'route' => 'game.index', 'icon' => 'gamepad', 'badge' => 0],
         ['label' => 'Tanya Wabul', 'route' => 'ai.index', 'icon' => 'paw', 'badge' => 0],
+        ['label' => 'Notifikasi', 'route' => 'notifications.index', 'icon' => 'settings', 'badge' => 0],
         ['label' => 'Profil', 'route' => 'profile.index', 'icon' => 'user', 'badge' => 0],
     ];
 

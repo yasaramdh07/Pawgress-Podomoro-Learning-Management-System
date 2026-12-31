@@ -4,6 +4,8 @@
    - Hanya precache halaman mandiri /offline (TANPA menyimpan halaman pengguna/API).
    - Hapus seluruh cache bernama lain saat activate.
    - Hanya tangani navigasi GET (jaringan dulu, fallback /offline saat gagal).
+   - Setiap push WAJIB menampilkan notifikasi (userVisibleOnly), termasuk saat payload rusak.
+   - Ketukan notifikasi hanya membuka tautan internal situs yang sudah divalidasi.
    ========================================================================== */
 'use strict';
 
@@ -62,6 +64,67 @@ self.addEventListener('fetch', function (event) {
           }
         );
       }
+    })()
+  );
+});
+
+self.addEventListener('push', function (event) {
+  var rawText = null;
+  if (event.data) {
+    try {
+      rawText = event.data.text();
+    } catch (_err) {
+      rawText = null;
+    }
+  }
+
+  var built = SwCore.buildNotificationOptions(rawText, self.location.origin);
+  event.waitUntil(
+    self.registration.showNotification(built.title, built.options)
+  );
+});
+
+self.addEventListener('notificationclick', function (event) {
+  event.notification.close();
+
+  var rawUrl =
+    event.notification &&
+    event.notification.data &&
+    typeof event.notification.data.url === 'string'
+      ? event.notification.data.url
+      : '/';
+
+  var safePath = SwCore.safeNotificationUrl(rawUrl, self.location.origin);
+  var targetUrl = new URL(safePath, self.location.origin).href;
+
+  event.waitUntil(
+    (async function () {
+      var windowClients = await self.clients.matchAll({
+        type: 'window',
+        includeUncontrolled: true,
+      });
+
+      for (var i = 0; i < windowClients.length; i += 1) {
+        var client = windowClients[i];
+        try {
+          var clientOrigin = new URL(client.url).origin;
+          if (clientOrigin === self.location.origin) {
+            if (typeof client.navigate === 'function') {
+              await client.navigate(targetUrl);
+            }
+            if (typeof client.focus === 'function') {
+              return await client.focus();
+            }
+          }
+        } catch (_err) {
+          // Lanjut periksa tab/jendela lain.
+        }
+      }
+
+      if (self.clients.openWindow) {
+        return await self.clients.openWindow(targetUrl);
+      }
+      return null;
     })()
   );
 });

@@ -11,9 +11,11 @@ use App\Http\Controllers\GameController;
 use App\Http\Controllers\MessageController;
 use App\Http\Controllers\MusicController;
 use App\Http\Controllers\NoteTidyController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\OfflineController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ProgressController;
+use App\Http\Controllers\PushSubscriptionController;
 use App\Http\Controllers\SavingsContributionController;
 use App\Http\Controllers\SavingsController;
 use App\Http\Controllers\SavingsItemController;
@@ -165,6 +167,21 @@ Route::middleware(['auth', EnsurePasswordChanged::class])->group(function () {
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::put('/profile/password', [ProfileController::class, 'updatePassword'])->name('profile.password');
     Route::post('/profile/avatar', [ProfileController::class, 'updateAvatar'])->name('profile.avatar');
+
+    Route::get('/notifikasi', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::put('/notifikasi/pengaturan', [NotificationController::class, 'updateSettings'])
+        ->middleware('throttle:push-settings')
+        ->name('notifications.settings.update');
+
+    Route::post('/push/subscriptions', [PushSubscriptionController::class, 'store'])
+        ->middleware('throttle:push-subscribe')
+        ->name('push.subscriptions.store');
+    Route::delete('/push/subscriptions/{subscription}', [PushSubscriptionController::class, 'destroy'])
+        ->middleware('throttle:push-subscribe')
+        ->name('push.subscriptions.destroy');
+    Route::post('/push/test', [PushSubscriptionController::class, 'test'])
+        ->middleware('throttle:push-test')
+        ->name('push.test');
 
     Route::middleware(EnsureOwner::class)->group(function () {
         Route::get('/factory-reset', [FactoryResetController::class, 'edit'])->name('factory-reset.edit');

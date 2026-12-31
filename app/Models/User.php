@@ -121,6 +121,30 @@ class User extends Authenticatable
     }
 
     /**
+     * Get Web Push device subscriptions belonging to this user.
+     */
+    public function pushSubscriptions(): HasMany
+    {
+        return $this->hasMany(PushSubscription::class)->orderByDesc('last_used_at')->orderByDesc('id');
+    }
+
+    /**
+     * Get notification preferences belonging to this user.
+     */
+    public function notificationSetting(): HasOne
+    {
+        return $this->hasOne(NotificationSetting::class);
+    }
+
+    /**
+     * Get notification delivery logs belonging to this user.
+     */
+    public function notificationLogs(): HasMany
+    {
+        return $this->hasMany(NotificationLog::class);
+    }
+
+    /**
      * Get the other user (partner) in this two-person workspace.
      */
     public function partner(): ?self

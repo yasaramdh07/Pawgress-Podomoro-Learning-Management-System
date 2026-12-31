@@ -8,6 +8,8 @@ use App\Listeners\HandleFocusSessionFinished;
 use App\Listeners\HandleTaskCompleted;
 use App\Services\AlertService;
 use App\Services\MessageService;
+use App\Services\Notifications\PushTransport;
+use App\Services\Notifications\WebPushTransport;
 use App\Services\StatsService;
 use App\Services\StreakService;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -25,7 +27,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->bind(PushTransport::class, WebPushTransport::class);
     }
 
     /**
@@ -39,6 +41,30 @@ class AppServiceProvider extends ServiceProvider
                 : 'ip:' . $request->ip();
 
             return Limit::perMinute(10)->by($key);
+        });
+
+        RateLimiter::for('push-subscribe', function (Request $request): Limit {
+            $key = $request->user()
+                ? 'user:' . $request->user()->getKey()
+                : 'ip:' . $request->ip();
+
+            return Limit::perMinute(20)->by($key);
+        });
+
+        RateLimiter::for('push-test', function (Request $request): Limit {
+            $key = $request->user()
+                ? 'user:' . $request->user()->getKey()
+                : 'ip:' . $request->ip();
+
+            return Limit::perMinute(5)->by($key);
+        });
+
+        RateLimiter::for('push-settings', function (Request $request): Limit {
+            $key = $request->user()
+                ? 'user:' . $request->user()->getKey()
+                : 'ip:' . $request->ip();
+
+            return Limit::perMinute(30)->by($key);
         });
 
         Event::listen(TaskCompleted::class, HandleTaskCompleted::class);

@@ -4691,6 +4691,278 @@ html.is-standalone [data-px-install-card] {
   }
 }
 
+/* ==========================================================================
+   Fase 6 (Task 31): Pengaturan Notifikasi, Switch Pixel, Chip Status, & Perangkat
+   ========================================================================== */
+
+/* 2.3 Chip status perangkat */
+.px-status-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  min-height: 36px;
+  max-width: 100%;
+  padding: var(--s1) var(--s3);
+  font: 20px/1.2 var(--font-body);
+  color: var(--ink);
+  background: var(--lav);
+  border: var(--bw) solid var(--ink);
+  box-shadow: var(--shadow-sm);
+  overflow-wrap: anywhere;
+}
+
+.px-status-chip__icons {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.px-status-chip--mint {
+  background: var(--mint);
+  color: var(--ink);
+}
+
+.px-status-chip--lav {
+  background: var(--lav);
+  color: var(--ink);
+}
+
+.px-status-chip--coral {
+  background: var(--coral);
+  color: var(--ink);
+}
+
+.px-status-chip--gold {
+  background: var(--gold);
+  color: var(--ink);
+}
+
+.px-status-chip--dim {
+  background: var(--bg-deep);
+  color: var(--text-dim);
+  border-color: var(--lav);
+}
+
+/* 2.4 Sakelar (switch) pixel 56x28 */
+.px-switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  min-height: 44px;
+  min-width: 0;
+}
+
+.px-switch-row__label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1 1 auto;
+  min-width: 0;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.px-switch-row__text {
+  font: 22px/1.2 var(--font-body);
+  color: var(--text);
+}
+
+.px-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 56px;
+  min-height: 44px;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.px-switch__input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  border: 0;
+}
+
+.px-switch__track {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 68px;
+  height: 28px;
+  background: var(--bg-deep);
+  border: var(--bw) solid var(--ink);
+  box-shadow: var(--shadow-sm);
+}
+
+.px-switch__thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  background: var(--text-dim);
+  border: 2px solid var(--ink);
+  transition: transform 0.14s steps(3, end);
+}
+
+.px-switch__state {
+  font: 14px/1 var(--font-body);
+  letter-spacing: 0.02em;
+  user-select: none;
+}
+
+.px-switch__state--on {
+  display: none;
+  padding-left: 6px;
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.px-switch__state--off {
+  display: block;
+  margin-left: auto;
+  padding-right: 6px;
+  color: var(--text-dim);
+}
+
+.px-switch__input:checked + .px-switch__track {
+  background: var(--mint);
+}
+
+.px-switch__input:checked + .px-switch__track .px-switch__thumb {
+  transform: translateX(40px);
+  background: var(--ink);
+}
+
+.px-switch__input:checked + .px-switch__track .px-switch__state--on {
+  display: block;
+}
+
+.px-switch__input:checked + .px-switch__track .px-switch__state--off {
+  display: none;
+}
+
+.px-switch__input:focus-visible + .px-switch__track {
+  outline: 4px solid var(--gold);
+  outline-offset: 2px;
+}
+
+/* Sub-opsi deadline & pemilih jam tenang */
+.px-deadline-suboptions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  padding: var(--s2) var(--s3);
+  margin-left: var(--s2);
+  background: var(--bg-deep);
+  border-left: var(--bw) solid var(--lav);
+}
+
+.px-deadline-suboptions.is-dimmed,
+.px-quiet-time-grid.is-dimmed {
+  opacity: 0.55;
+}
+
+.px-quiet-time-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s3);
+}
+
+/* 2.5 Baris perangkat */
+.px-device-list {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+}
+
+.px-device-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  padding: var(--s3);
+  background: var(--bg-deep);
+  border: 2px solid var(--lav);
+  min-width: 0;
+}
+
+.px-device-row__info {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.px-device-row__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  background: var(--panel);
+  border: 2px solid var(--ink);
+  color: var(--lav);
+  flex-shrink: 0;
+}
+
+.px-device-row__actions {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+/* Kotak penjelasan, umpan balik, dan petunjuk buka blokir */
+.px-push-explain-box,
+.px-push-unblock-steps,
+.px-push-hint-box {
+  padding: var(--s3);
+  background: var(--bg-deep);
+  border: 2px solid var(--lav);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.px-push-hint-box {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s2);
+  font: 20px/1.3 var(--font-body);
+  color: var(--text-dim);
+}
+
+.px-push-unblock-steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  font: 20px/1.3 var(--font-body);
+}
+
+.px-push-feedback {
+  padding: var(--s2) var(--s3);
+  background: var(--bg-deep);
+  border: 2px solid var(--mint);
+  color: var(--mint);
+  font: 20px/1.3 var(--font-body);
+  overflow-wrap: anywhere;
+}
+
+.px-push-feedback.is-error {
+  border-color: var(--coral);
+  color: var(--coral);
+}
+
 /* Reduced motion */
 @media (prefers-reduced-motion: reduce) {
   .px-page-card__skeleton {

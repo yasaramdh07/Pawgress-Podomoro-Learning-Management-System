@@ -110,6 +110,15 @@
                 </form>
             </x-px.card>
 
+            <x-px.card title="Notifikasi">
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+                    <span class="px-caption">Atur notifikasi push perangkat, pengingat deadline, dan jam tenang.</span>
+                    <x-px.button :href="route('notifications.index')" variant="lav" icon="bell">
+                        Notifikasi
+                    </x-px.button>
+                </div>
+            </x-px.card>
+
             <x-px.card title="Preferensi Bunyi">
                 <div class="d-flex flex-column gap-2">
                     <label class="px-check">
