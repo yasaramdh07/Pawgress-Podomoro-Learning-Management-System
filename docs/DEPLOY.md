@@ -227,27 +227,86 @@ php artisan view:cache
 
 ---
 
-### Catatan Deploy Fase 6 — PWA & Notifikasi Web Push (Task 30–31)
+### Catatan Deploy Fase 6 — PWA & Notifikasi Web Push (Task 30–33)
 
-1. **Paket Composer Baru & Persyaratan Ekstensi PHP:**
+1. **Paket Composer Baru & Pemeriksaan Ekstensi PHP:**
    - Paket yang ditambahkan: **`minishlink/web-push` `^11.0`** (terkunci pada **`v11.0.1`**, mendukung PHP `>= 8.2`, teruji pada PHP `8.3` dan Laravel `13`).
-   - **Ekstensi PHP wajib:** **`openssl`** (mendukung kurva `prime256v1` dan cipher `aes-128-gcm`), **`curl`**, dan **`mbstring`**.
-   - **Apakah `gmp` atau `bcmath` wajib pada `v11.0.1`?** **Tidak wajib** (hanya *suggested* / opsional). Pustaka kriptografi turunannya (`web-token/jwt-library` `4.4.0` & `spomky-labs/pki-framework` `1.7.0` melalui `brick/math`) otomatis memakai kalkulator PHP murni bila `gmp` dan `bcmath` sama-sama tidak tersedia, namun mengaktifkan salah satu dari **`bcmath`** atau **`gmp`** di cPanel *Select PHP Version / MultiPHP* sangat disarankan agar penandatanganan VAPID jauh lebih cepat.
-
-2. **Pengukuran Jumlah Berkas `vendor/` (Pemantauan Inode cPanel):**
-   - Jumlah berkas `vendor/` **sebelum** `minishlink/web-push`: **`9.280` berkas** (lingkungan lengkap termasuk paket dev).
-   - Jumlah berkas `vendor/` **sesudah** `minishlink/web-push` (`v11.0.1` + 8 paket turunan `php-http/*`, `spomky-labs/*`, `web-token/*`): **`9.961` berkas** (bertambah **`+681` berkas**).
-   - Di server produksi cPanel, selalu jalankan `composer install --no-dev --optimize-autoloader` dan periksa sisa inode terlebih dahulu (`find ~/pawgress | wc -l` atau panel **File Usage** di cPanel).
-
-3. **Backup Database, Migrasi, & Kunci VAPID di `.env`:**
-   - **Wajib backup sebelum deploy Task 31:** jalankan `php artisan pawgress:backup` sebelum `php artisan migrate --force` (migrasi menambah tabel `push_subscriptions`, `notification_settings`, dan `notification_logs`).
-   - Buat pasangan kunci VAPID satu kali lewat terminal:
+   - **Ekstensi PHP wajib:** **`openssl`** (mendukung kurva EC `prime256v1` dan cipher `aes-128-gcm`), **`curl`**, dan **`mbstring`**.
+   - **Apakah `gmp` atau `bcmath` wajib pada `v11.0.1`?** **Tidak wajib** (opsional / *suggested*). Pustaka kriptografi turunannya (`web-token/jwt-library` `4.4.0` & `spomky-labs/pki-framework` `1.7.0` lewat `brick/math`) otomatis jatuh ke kalkulator PHP murni bila keduanya tidak ada, namun mengaktifkan **`bcmath`** atau **`gmp`** sangat disarankan agar penandatanganan VAPID lebih cepat.
+   - Cara memeriksa ekstensi pada biner PHP CLI yang dipakai domain di cPanel Terminal:
      ```bash
-     php artisan pawgress:make-vapid-keys
+     /usr/local/bin/ea-php83 -m | grep -E 'openssl|curl|mbstring|bcmath|gmp'
      ```
-     Perintah ini hanya mencetak kunci ke layar (tidak menulis berkas atau log). Tempelkan `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, dan `VAPID_SUBJECT` (mis. `mailto:admin@pawgress.my.id`) ke `.env` server, lalu segarkan cache konfigurasi (`php artisan config:cache`).
-   - **Penting:** Jangan pernah meng-commit kunci privat VAPID. Mengganti pasangan kunci VAPID di kemudian hari akan membuat seluruh langganan perangkat lama tidak berlaku sehingga pengguna harus mengaktifkan ulang notifikasi di tiap perangkat.
-   - Pastikan `public/.htaccess` tetap menyertakan aturan `Cache-Control "no-cache"` untuk `sw.js` dan `manifest.webmanifest` serta handler PHP 8.3 bawaan MultiPHP cPanel di bagian paling bawah berkas.
+
+2. **Pemeriksaan Permintaan Keluar (Outbound HTTPS):**
+   - Server hosting harus dapat membuka koneksi HTTPS keluar (port `443`) ke layanan push vendor browser (Google FCM, Apple Web Push, Mozilla Autopush, Microsoft WNS).
+   - Verifikasi dari Terminal cPanel:
+     ```bash
+     curl -I --connect-timeout 3 --max-time 5 https://fcm.googleapis.com
+     curl -I --connect-timeout 3 --max-time 5 https://web.push.apple.com
+     ```
+     Selama koneksi TLS berhasil dan server merespons HTTP status (mis. `200`, `400`, atau `404` tanpa *Connection timed out*), koneksi keluar siap dipakai.
+
+3. **Pengukuran Inode Setelah `composer install`:**
+   - Jumlah berkas `vendor/` **sebelum** `minishlink/web-push`: **`9.280` berkas** (lokal termasuk `require-dev`).
+   - Jumlah berkas `vendor/` **sesudah** `minishlink/web-push` (`v11.0.1` + 8 paket turunan): **`9.961` berkas** (bertambah **`+681` berkas**).
+   - Sebelum dan sesudah menjalankan `composer install --no-dev --optimize-autoloader` di server cPanel, pantau sisa inode:
+     ```bash
+     quota -s
+     find ~/pawgress | wc -l
+     ```
+
+4. **Backup Database, Migrasi, & Pembuatan Kunci VAPID di `.env`:**
+   - **Wajib backup sebelum migrasi:**
+     ```bash
+     cd /home/CPANEL_USER/pawgress
+     /usr/local/bin/ea-php83 artisan pawgress:backup
+     /usr/local/bin/ea-php83 artisan migrate --force
+     ```
+   - **Membuat pasangan kunci VAPID (cukup satu kali):**
+     ```bash
+     /usr/local/bin/ea-php83 artisan pawgress:make-vapid-keys
+     ```
+     Perintah ini **hanya mencetak pasangan kunci ke layar** (tidak menulis berkas atau log). Salin ketiga baris ke `/home/CPANEL_USER/pawgress/.env`:
+     ```env
+     VAPID_PUBLIC_KEY=isi_kunci_publik_base64url
+     VAPID_PRIVATE_KEY=isi_kunci_privat_base64url
+     VAPID_SUBJECT=mailto:admin@pawgress.my.id
+     ```
+     Lalu segarkan cache konfigurasi:
+     ```bash
+     /usr/local/bin/ea-php83 artisan config:cache
+     /usr/local/bin/ea-php83 artisan route:cache
+     /usr/local/bin/ea-php83 artisan view:cache
+     ```
+   - **Konsekuensi mengganti kunci VAPID:** Kunci publik VAPID diikat ke setiap langganan perangkat di browser. Bila di kemudian hari `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` diganti, **seluruh perangkat yang sudah berlangganan tidak lagi dapat menerima push dan wajib menekan "Aktifkan notifikasi" ulang**. Jangan pernah meng-commit kunci privat ke Git.
+
+5. **Aturan `public/.htaccess` untuk `sw.js`, `manifest.webmanifest`, & MultiPHP:**
+   - Pastikan `public/.htaccess` di server memuat:
+     - `AddType application/manifest+json .webmanifest` di dalam `<IfModule mod_mime.c>`
+     - `Header set Cache-Control "no-cache"` untuk `^(sw\.js|manifest\.webmanifest)$` di dalam `<IfModule mod_headers.c>` agar pembaruan service worker tidak tertahan cache browser.
+   - **Penting di cPanel MultiPHP:** Jangan menghapus blok `# php -- BEGIN cPanel-generated handler` (`AddHandler application/x-httpd-ea-php83 .php .php8 .phtml`) di bagian paling bawah `public/.htaccess` agar domain tidak jatuh kembali ke PHP bawaan server.
+
+6. **Pengaturan Cron cPanel untuk Pengingat Terjadwal (`schedule:run`):**
+   - Pengingat deadline tugas, timer, dan agenda dijalankan oleh scheduler Laravel (`pawgress:notify-due` setiap menit dengan `withoutOverlapping`, serta `pawgress:prune-notifications` setiap hari pukul `03:10`).
+   - **Mencari path biner PHP CLI yang benar di cPanel:**
+     1. Buka cPanel -> **MultiPHP Manager**, catat versi PHP yang dipakai domain `pawgress.my.id` (misalnya `PHP 8.3 (ea-php83)`).
+     2. Gunakan biner EasyApache yang lengkap ekstensinya (`/usr/local/bin/ea-php83`), **bukan** `/usr/local/bin/php` bila default server masih PHP 7.4 dan pastikan `pdo_sqlite`, `openssl`, `curl`, `mbstring` aktif dengan `/usr/local/bin/ea-php83 -m`.
+   - **Menambahkan Cron Job di cPanel -> Cron Jobs (interval `* * * * *` / setiap menit):**
+     ```cron
+     * * * * * cd /home/CPANEL_USER/pawgress && /usr/local/bin/ea-php83 artisan schedule:run >> /dev/null 2>&1
+     ```
+   - **Catatan interval minimum hosting:**
+     - Periksa kebijakan paket shared hosting cPanel kamu: sebagian paket mengizinkan cron tiap **1 menit (`* * * * *`)**, sementara sebagian paket hemat membatasi minimum **5 menit (`*/5 * * * *`)** atau 15 menit.
+     - Bila interval cron lebih dari 1 menit (mis. 5 menit), pengingat deadline tugas dan agenda tetap berjalan dalam jendela 30 menitnya, **tetapi notifikasi Timer Fokus ("Fokus selesai" / "Jeda habis") akan datang terlambat** (hingga 5 menit setelah fase berakhir sehingga bisa tidak lagi berguna).
+     - **Alert pasangan dan pesan baru TIDAK terpengaruh interval cron** karena dikirim langsung saat permintaan selesai (`afterResponse`), bukan lewat cron.
+   - **Cara memeriksa scheduler & uji kering (`--dry-run`):**
+     ```bash
+     cd /home/CPANEL_USER/pawgress
+     /usr/local/bin/ea-php83 artisan schedule:list
+     /usr/local/bin/ea-php83 artisan pawgress:notify-due --dry-run
+     ```
+     Selain itu, buka halaman `/notifikasi` di aplikasi: bagian **Catatan** menampilkan `"Pemeriksa pengingat terakhir berjalan: X menit lalu"` dan otomatis memunculkan peringatan merah **`"Cron mungkin tidak berjalan."`** bila `pawgress:notify-due` belum berjalan lebih dari 10 menit.
 
 ---
 

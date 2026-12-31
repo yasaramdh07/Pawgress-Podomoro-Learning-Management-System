@@ -27,7 +27,9 @@
                                 <li>Semua catatan belajar</li>
                                 <li>Semua pesan percakapan</li>
                                 <li>Semua riwayat obrolan Tanya Wabul (Gemini)</li>
-                                <li>Semua daftar musik YouTube</li>
+                                <li>Semua daftar musik YouTube dan skor mini game</li>
+                                <li>Semua target, setoran, dan riwayat Celengan</li>
+                                <li>Semua log pengiriman pengingat notifikasi</li>
                                 <li>Semua statistik harian, XP, dan streak</li>
                             </ul>
                         </div>
@@ -40,6 +42,7 @@
                                 <li>Kedua akun pengguna (owner dan pasangan)</li>
                                 <li>Username dan password saat ini</li>
                                 <li>Foto profil masing-masing akun</li>
+                                <li>Perangkat terdaftar dan pengaturan notifikasi</li>
                             </ul>
                         </div>
                     </div>

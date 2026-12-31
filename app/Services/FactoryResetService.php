@@ -38,6 +38,7 @@ class FactoryResetService
         'savings_item_shares',
         'savings_items',
         'savings_goals',
+        'notification_logs',
         'daily_stats',
         'streaks',
     ];

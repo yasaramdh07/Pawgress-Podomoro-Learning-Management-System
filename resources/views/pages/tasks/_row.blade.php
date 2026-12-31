@@ -10,6 +10,7 @@
 @endphp
 
 <li
+    id="task-{{ $task->id }}"
     class="px-task-row {{ $isDone ? 'is-done' : '' }} {{ ! $isOwner ? 'px-task-row--partner' : '' }}"
     data-px-task-row
     data-px-active-group="{{ $activeGroup }}"

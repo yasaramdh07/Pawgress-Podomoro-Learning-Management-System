@@ -20,7 +20,7 @@ Pawgress adalah web app produktivitas berdua bertema pixel retro pink-ungu denga
 - **Musik YouTube** — Daftar putar YouTube per pengguna (`youtube.com/watch`, `youtu.be`, dan playlist `list`) dengan mini-player YouTube IFrame API lintas halaman Turbo Drive yang hanya mulai dari klik pengguna. *(Batasan perangkat: di HP musik sering berhenti saat layar mati atau tab di-background.)*
 - **Game 3D ("Tumpuk Wabul" & "Wabul Run")** — Hub mini game pixel 3D untuk rehat jeda belajar dengan rekor pribadi, rekor tertinggi pasangan, integrasi pengingat akhir jeda timer, serta isolasi penuh dari XP dan streak (detail di bawah).
 - **Celengan (Tabungan Berdua)** — Pencatat target menabung bersama (*Hanya mencatat, bukan dompet*) dengan rincian keperluan & porsi penanggung (`Kamu`, `Pasangan`, `Berdua 50:50`, atau persen kustom bulat rupiah), pencatatan setoran lintas akun, evaluasi status otomatis (`Aktif` ↔ `Tercapai`) & toast milestone Wabul, 4 diagram SVG murni tanpa library, sinkronisasi satu arah ke Agenda Berdua, jejak riwayat perubahan dengan soft-delete & tombol **Pulihkan**, serta ekspor laporan PDF A4 on-demand (detail di bawah).
-- **Aplikasi Terpasang (PWA) & Pengaturan Notifikasi Push** — Dapat dipasang ke layar utama Android/Desktop maupun iPhone/iPad (`<x-px.install-card>`), menyajikan halaman mandiri `/offline` dari service worker tanpa pernah meng-cache data pengguna, serta mendukung langganan **Web Push (VAPID)** multi-perangkat (maks. 10 perangkat/pengguna) dengan halaman `/notifikasi` untuk mengatur jenis notifikasi, jam tenang `Asia/Jakarta`, sembunyikan pratinjau layar kunci, dan pengiriman notifikasi uji.
+- **Aplikasi Terpasang (PWA) & Notifikasi Web Push** — Dapat dipasang ke layar utama Android/Desktop maupun iPhone/iPad (`<x-px.install-card>`), menyajikan halaman mandiri `/offline` tanpa pernah meng-cache data pengguna, serta mengirim **Web Push (VAPID)** terenkripsi untuk alert pasangan, pesan baru, 3 slot pengingat deadline tugas, tanda fase timer habis saat layar tertutup, dan pengingat agenda 30 menit sebelumnya (detail di bawah).
 - **Reset Data (Factory Reset) & Backup** — Khusus akun pemilik (`is_owner`), verifikasi berlapis (PIN ter-hash di `.env`, password akun, ketik `RESET`), pembatasan percobaan 5 kali / 15 menit, serta backup otomatis SQLite (`WAL checkpoint` + rotasi 5 arsip terakhir) sebelum transaksi reset dijalankan.
 
 ## Mini Game 3D (Rehat Jeda Belajar)
@@ -84,6 +84,33 @@ Menu **Alat** (`/alat`) berisi tujuh perkakas berkas yang **seluruhnya diproses 
   - HP bermemori kecil bisa kewalahan pada PDF/gambar sangat besar; iPhone punya batas memori kanvas lebih ketat dan unduhan ada di panel unduhan Safari (tersedia tombol **Buka di tab baru**).
   - Hasil kompres PNG terbatas karena formatnya lossless.
 - **Uji manual:** daftar berkas uji dan skenario lengkap ada di [`docs/alat-uji-manual.md`](docs/alat-uji-manual.md).
+
+## Aplikasi Terpasang (PWA) & Notifikasi Web Push
+
+Pawgress mendukung pemasangan ke layar utama (mode `standalone`) dan pengiriman notifikasi **Web Push standar VAPID** tanpa akun Firebase maupun layanan berbayar pihak ketiga:
+
+- **Pemasangan & Halaman Offline (`/manifest.webmanifest`, `/sw.js`, `/offline`):**
+  - Android & laptop (Chrome/Edge) menampilkan tombol **Pasang aplikasi**; iPhone/iPad (Safari) menampilkan 3 langkah **Bagikan > Tambah ke Layar Utama** melalui `<x-px.install-card>`.
+  - Service worker hanya mem-precache halaman mandiri `/offline` (tanpa cookie, tanpa sesi, tanpa data pengguna) dan **tidak pernah** menyimpan halaman aplikasi atau respons API di cache.
+- **Jenis Notifikasi & Kendali Privasi (`/notifikasi`):**
+  - **Alert pasangan** (*Semangat* / *Ingetin*, urgensi tinggi, dikirim `afterResponse`, tanpa pernah membocorkan judul tugas yang tertaut) dan **Pesan baru** (tag per percakapan, dikirim `afterResponse`).
+  - **Pengingat deadline tugas** (pilihan per pengguna: malam sebelumnya `19.00`, `2 jam sebelum` khusus deadline berjam, dan pagi hari-H `07.30` WIB dalam jendela 30 menit; tugas privat hanya diingatkan ke pemiliknya sendiri).
+  - **Timer Fokus** (`Fokus selesai` / `Jeda habis`: hanya dikirim bila fase berakhir `> 20 detik` dan `< 15 menit` tanpa ada layar terbuka yang melanjutkannya, sehingga tidak berbunyi ganda saat aplikasi sedang dibuka; server tidak memajukan fase sendiri).
+  - **Agenda** (opsional, bawaan mati: 30 menit sebelum agenda berjam mulai; agenda berdua dikirim ke kedua akun sesuai pengaturan masing-masing).
+  - **Jam tenang** (bawaan `22.00–06.00` WIB; selama jam tenang tidak ada push yang dikirim dan alert/pesan tetap menunggu di aplikasi) serta opsi **Sembunyikan isi di layar kunci** (`hide_preview`).
+  - **Privasi ketat:** Isi notifikasi tidak pernah disimpan di `notification_logs`. Data **Celengan, nominal uang, dan Gemini AI** tidak pernah masuk ke notifikasi.
+- **Cara Mengisi Kunci VAPID & Cron:**
+  1. Jalankan `php artisan pawgress:make-vapid-keys` satu kali, lalu tempel `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, dan `VAPID_SUBJECT` ke `.env` (jangan pernah di-commit; mengganti kunci mengharuskan semua perangkat mengaktifkan ulang notifikasi).
+  2. Pasang cron setiap menit untuk menjalankan scheduler Laravel (`pawgress:notify-due` tiap menit + `pawgress:prune-notifications` harian):
+     ```cron
+     * * * * * cd /path/ke/pawgress && /path/ke/php artisan schedule:run >> /dev/null 2>&1
+     ```
+     Periksa jadwal dengan `php artisan schedule:list` dan uji kering dengan `php artisan pawgress:notify-due --dry-run`.
+- **Catatan iPhone & Keterbatasan yang Diketahui:**
+  - **iPhone / iPad:** Web Push hanya tersedia di **iOS 16.4 ke atas** dan **wajib dipasang ke Layar Utama** terlebih dahulu lewat Safari, lalu izin diminta dari dalam aplikasi yang dibuka dari Layar Utama.
+  - **Ketepatan & perangkat:** Pengingat terjadwal bergantung pada cron sehingga ketepatannya dalam hitungan menit (bila hosting membatasi cron `>= 5` menit, notifikasi timer akan terlambat, sedangkan alert dan pesan tetap instan). Mode hemat daya HP, perangkat mati/offline lama, atau pembatasan latar vendor HP dapat menunda atau menggugurkan pengiriman.
+  - Tanpa tombol aksi di notifikasi, tanpa snooze, tanpa retry otomatis, tanpa lencana angka di ikon aplikasi, dan tanpa penyimpanan data offline.
+  - Panduan skenario pengujian lintas perangkat tersedia di [`docs/notifikasi-uji-manual.md`](docs/notifikasi-uji-manual.md).
 
 ## Stack Teknis
 
@@ -161,9 +188,9 @@ Username dan password sementara akan ditampilkan satu kali di terminal saat peri
   ```bash
   php artisan test
   ```
-- Jalankan unit test aturan permainan JavaScript murni:
+- Jalankan unit test JavaScript murni (aturan permainan, Alat, dan PWA/Service Worker):
   ```bash
-  node --test tests/Unit/tumpuk-wabul-rules.test.cjs tests/Unit/wabul-run-rules.test.cjs
+  node --test tests/js/*.test.mjs tests/Unit/tumpuk-wabul-rules.test.cjs tests/Unit/wabul-run-rules.test.cjs
   ```
 - Panduan lengkap deploy ke cPanel melalui Git Version Control tersedia di [`docs/DEPLOY.md`](docs/DEPLOY.md).
 

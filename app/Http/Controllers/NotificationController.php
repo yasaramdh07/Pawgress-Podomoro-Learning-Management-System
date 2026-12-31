@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\Notifications\UpdateNotificationSettingsRequest;
 use App\Models\NotificationSetting;
+use App\Services\Notifications\DueReminderService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -12,7 +13,7 @@ use Illuminate\View\View;
 
 class NotificationController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request, DueReminderService $dueReminderService): View
     {
         $user = $request->user();
         $setting = NotificationSetting::forUser($user);
@@ -32,6 +33,7 @@ class NotificationController extends Controller
             'subscriptions' => $subscriptions,
             'deviceMap' => $deviceMap,
             'vapidPublicKey' => trim((string) config('pawgress.push.vapid.public_key', '')),
+            'cronStatus' => $dueReminderService->lastRunStatus(),
         ]);
     }
 

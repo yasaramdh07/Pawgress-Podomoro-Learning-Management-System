@@ -276,13 +276,27 @@
             @endif
         </x-px.card>
 
-        {{-- Catatan keterbatasan jujur --}}
+        {{-- Catatan keterbatasan jujur & status pemeriksa pengingat (cron) --}}
         <x-px.card title="Catatan">
-            <ul class="px-notes-bullet m-0 ps-3 d-flex flex-column gap-2">
-                <li><strong>iPhone / iPad:</strong> Notifikasi hanya berjalan di iOS 16.4 ke atas setelah Pawgress dipasang ke Layar Utama lewat Safari.</li>
-                <li><strong>Ketepatan waktu:</strong> Pengingat dikirim dalam hitungan menit, bukan detik.</li>
-                <li><strong>Kondisi perangkat:</strong> Pengiriman tidak dijamin bila perangkat mati atau offline terlalu lama, dan mode hemat daya HP dapat menunda notifikasi.</li>
-            </ul>
+            <div class="d-flex flex-column gap-3">
+                @if (! empty($cronStatus))
+                    <div class="px-push-hint-box" role="status">
+                        <x-px.icon name="clock" :size="16" class="flex-shrink-0" />
+                        <div class="d-flex flex-column gap-1 min-w-0">
+                            <span>{{ $cronStatus['label'] }}</span>
+                            @if (! empty($cronStatus['is_stale']) && ! empty($cronStatus['warning']))
+                                <strong style="color: var(--coral);">{{ $cronStatus['warning'] }}</strong>
+                            @endif
+                        </div>
+                    </div>
+                @endif
+
+                <ul class="px-notes-bullet m-0 ps-3 d-flex flex-column gap-2">
+                    <li><strong>iPhone / iPad:</strong> Notifikasi hanya berjalan di iOS 16.4 ke atas setelah Pawgress dipasang ke Layar Utama lewat Safari.</li>
+                    <li><strong>Ketepatan waktu:</strong> Pengingat dikirim dalam hitungan menit, bukan detik.</li>
+                    <li><strong>Kondisi perangkat:</strong> Pengiriman tidak dijamin bila perangkat mati atau offline terlalu lama, dan mode hemat daya HP dapat menunda notifikasi.</li>
+                </ul>
+            </div>
         </x-px.card>
     </div>
 
