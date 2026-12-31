@@ -40,7 +40,7 @@ class FoundationTest extends TestCase
             $response->assertOk();
             $response->assertSee('/assets/css/pawgress.css', false);
             $response->assertSee('@hotwired/turbo@8.0.12', false);
-            $response->assertSee('/assets/brand/site.webmanifest', false);
+            $response->assertSee('/manifest.webmanifest', false);
             $response->assertDontSee('@vite', false);
         }
     }

@@ -1,7 +1,7 @@
 <x-layouts.app title="Factory Reset">
     <div class="d-flex flex-column gap-4">
         <div>
-            <x-px.button :href="route('profile.index')" variant="ghost">Kembali ke profil</x-px.button>
+            <x-px.button :href="route('profile.index')" variant="ghost" icon="arrow-left">Kembali ke profil</x-px.button>
         </div>
 
         <x-px.card title="Zona bahaya · Factory Reset" variant="danger">

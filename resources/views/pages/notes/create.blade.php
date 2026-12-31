@@ -1,7 +1,7 @@
 <x-layouts.app title="Tulis Catatan">
     <div class="d-flex flex-column gap-4">
         <div>
-            <x-px.button :href="route('notes.index')" variant="ghost">Kembali ke catatan</x-px.button>
+            <x-px.button :href="route('notes.index')" variant="ghost" icon="arrow-left">Kembali ke catatan</x-px.button>
         </div>
 
         <x-px.card title="Tulis Catatan Belajar">

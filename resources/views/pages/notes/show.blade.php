@@ -1,7 +1,7 @@
 <x-layouts.app :title="$note->material">
     <div class="d-flex flex-column gap-4">
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
-            <x-px.button :href="route('notes.index')" variant="ghost">Kembali ke catatan</x-px.button>
+            <x-px.button :href="route('notes.index')" variant="ghost" icon="arrow-left">Kembali ke catatan</x-px.button>
 
             @if ($canEdit)
                 <div class="px-actions-split">

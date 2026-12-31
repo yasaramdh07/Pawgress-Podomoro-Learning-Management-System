@@ -5,7 +5,7 @@
 <x-layouts.app title="Ubah Tugas">
     <div class="d-flex flex-column gap-4">
         <div>
-            <x-px.button :href="route('tasks.index')" variant="ghost">Kembali ke daftar</x-px.button>
+            <x-px.button :href="route('tasks.index')" variant="ghost" icon="arrow-left">Kembali ke daftar</x-px.button>
         </div>
 
         <x-px.card title="Ubah Tugas">

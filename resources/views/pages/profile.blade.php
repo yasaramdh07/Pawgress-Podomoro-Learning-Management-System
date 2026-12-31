@@ -1,6 +1,6 @@
 <x-layouts.app title="Profil">
     <div class="row g-4">
-        <div class="col-12 col-lg-5">
+        <div class="col-12 col-lg-5 d-flex flex-column gap-4">
             <x-px.card title="Foto Profil">
                 <form method="POST" action="{{ route('profile.avatar') }}" enctype="multipart/form-data" class="d-flex flex-column gap-3">
                     @csrf
@@ -43,6 +43,8 @@
                     </div>
                 </form>
             </x-px.card>
+
+            <x-px.install-card />
         </div>
 
         <div class="col-12 col-lg-7 d-flex flex-column gap-4">

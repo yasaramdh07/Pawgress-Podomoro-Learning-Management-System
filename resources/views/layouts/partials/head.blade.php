@@ -1,6 +1,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#2b1b4a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Pawgress">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="csrf-token" content="{{ csrf_token() }}">
 
 <title>{{ isset($title) && $title !== '' ? $title . ' · ' : '' }}{{ config('app.name', 'Pawgress') }}</title>
@@ -8,7 +12,7 @@
 <link rel="icon" href="/assets/brand/favicon.ico" sizes="48x48">
 <link rel="icon" href="/assets/brand/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/assets/brand/apple-touch-icon.png">
-<link rel="manifest" href="/assets/brand/site.webmanifest">
+<link rel="manifest" href="/manifest.webmanifest">
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -29,3 +33,6 @@
 <script src="{{ $assetV('assets/js/music.js') }}" defer></script>
 <script src="{{ $assetV('assets/js/alerts.js') }}" defer></script>
 <script src="{{ $assetV('assets/js/money-input.js') }}" defer></script>
+<script src="{{ $assetV('assets/js/pwa/register.js') }}" defer></script>
+<script src="{{ $assetV('assets/js/pwa/platform.js') }}" defer></script>
+<script src="{{ $assetV('assets/js/pwa/install.js') }}" defer></script>

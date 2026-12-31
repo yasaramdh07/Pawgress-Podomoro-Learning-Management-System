@@ -1,7 +1,7 @@
 <x-layouts.app title="Ubah Jadwal Rutin">
     <div class="d-flex flex-column gap-4">
         <div>
-            <x-px.button :href="route('schedules.index', ['tab' => 'routine'])" variant="ghost">
+            <x-px.button :href="route('schedules.index', ['tab' => 'routine'])" variant="ghost" icon="arrow-left">
                 Kembali ke jadwal
             </x-px.button>
         </div>

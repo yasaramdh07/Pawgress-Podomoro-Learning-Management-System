@@ -216,19 +216,26 @@ for s, data in pngs:
 with open(os.path.join(OUT, "favicon.ico"), "wb") as f:
     f.write(header + entries + blobs)
 
-# Ikon layar utama / PWA
+# Ikon layar utama / PWA (manifest utama berada di public/manifest.webmanifest)
 for size, unit_ in ((180, 9), (192, 10), (512, 24)):
     name = "apple-touch-icon.png" if size == 180 else f"icon-{size}.png"
     to_img(tile2, unit_, bg=BG, size=size).save(os.path.join(OUT, name))
 
-with open(os.path.join(OUT, "site.webmanifest"), "w") as f:
-    f.write(
-        '{\n  "name": "Pawgress",\n  "short_name": "Pawgress",\n'
-        '  "icons": [\n'
-        '    {"src": "/assets/brand/icon-192.png", "sizes": "192x192", "type": "image/png"},\n'
-        '    {"src": "/assets/brand/icon-512.png", "sizes": "512x512", "type": "image/png"}\n'
-        "  ],\n"
-        '  "theme_color": "#2b1b4a",\n  "background_color": "#2b1b4a",\n  "display": "standalone"\n}\n'
-    )
+# --- Aset PWA (Fase 6) ---
+# Ikon maskable: kucing mengisi sekitar 56% sisi agar aman dari pemotongan bentuk adaptif
+to_img(tile2, 18, bg=BG, size=512).save(os.path.join(OUT, "icon-maskable-512.png"))
+
+# Ikon badge notifikasi Android: siluet putih di latar transparan (hanya alfa yang dipakai)
+grid = mood_grid("happy")
+badge = blank(16, 16)
+for y in range(16):
+    for x in range(16):
+        ch = grid[y][x]
+        if ch == ".":
+            continue
+        if 5 <= y <= 11 and 2 <= x <= 13 and ch in "KP":
+            continue  # mata, hidung, mulut, pipi menjadi lubang transparan
+        badge[y][x] = "#ffffff"
+to_img(badge, 6).save(os.path.join(OUT, "badge-96.png"))
 
 print("selesai:", sorted(os.listdir(OUT)))

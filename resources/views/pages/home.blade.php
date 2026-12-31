@@ -50,6 +50,9 @@
             {{ $dashboard['wabul']['message'] }}
         </x-px.dialog>
 
+        {{-- Kartu Pasang Pawgress (tampil sekali per perangkat, bisa disembunyikan 7 hari) --}}
+        <x-px.install-card :dismissible="true" />
+
         {{-- Dua kolom di desktop, satu kolom di HP --}}
         <div class="row g-4">
             <div class="col-12 col-lg-7 d-flex flex-column gap-4">

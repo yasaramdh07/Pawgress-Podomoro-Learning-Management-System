@@ -233,7 +233,7 @@ Tag di `<head>` (semua file ada di `public/assets/brand/`):
 <link rel="icon" href="/assets/brand/favicon.ico" sizes="48x48">
 <link rel="icon" href="/assets/brand/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/assets/brand/apple-touch-icon.png">
-<link rel="manifest" href="/assets/brand/site.webmanifest">
+<link rel="manifest" href="/manifest.webmanifest">
 <meta name="theme-color" content="#2b1b4a">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 ```
@@ -416,7 +416,7 @@ Bahasa Indonesia santai, kalimat kapital biasa, kata kerja aktif. Nama aksi sama
 | `logo-pawgress.png`, `logo-pawgress-on-dark.png` | Versi bitmap untuk README dan pratinjau |
 | `logo-icon.svg` | Kepala Wabul saja (header HP, avatar bawaan) |
 | `favicon.svg`, `favicon.ico`, `favicon-16.png`, `favicon-32.png` | Favicon |
-| `apple-touch-icon.png`, `icon-192.png`, `icon-512.png`, `site.webmanifest` | Ikon layar utama |
+| `apple-touch-icon.png`, `icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `badge-96.png` | Ikon layar utama, PWA maskable, dan badge notifikasi (manifest di `/manifest.webmanifest`) |
 | `wabul/wabul-{happy,excited,focus,sleepy,sad}.svg` | Ekspresi maskot |
 | `wabul-moods.png` | Pratinjau semua ekspresi |
 | `build_brand_assets.py` | Skrip pembuat ulang semua aset dari grid pixel |

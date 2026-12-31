@@ -11,7 +11,7 @@
     >
         <div class="px-game-hud">
             <div class="px-game-hud__left">
-                <x-px.button :href="$hubUrl" variant="ghost" class="px-game-back-btn">
+                <x-px.button :href="$hubUrl" variant="ghost" icon="arrow-left" class="px-game-back-btn">
                     Kembali
                 </x-px.button>
                 <span class="px-game-hud__title">Wabul Run</span>

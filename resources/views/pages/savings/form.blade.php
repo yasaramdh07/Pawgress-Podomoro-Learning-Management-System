@@ -32,7 +32,7 @@
 <x-layouts.app :title="$pageTitle">
     <div class="d-flex flex-column gap-4">
         <div class="px-actions-split">
-            <x-px.button :href="$isEdit ? route('savings.show', $goal) : route('savings.index')" variant="ghost">
+            <x-px.button :href="$isEdit ? route('savings.show', $goal) : route('savings.index')" variant="ghost" icon="arrow-left">
                 Kembali
             </x-px.button>
         </div>

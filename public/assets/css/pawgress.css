@@ -1217,7 +1217,7 @@ svg {
 
   .px-shell {
     display: block;
-    padding-left: 240px;
+    padding-left: calc(240px + var(--safe-left));
   }
 
   .px-mobile-header,
@@ -1231,13 +1231,17 @@ svg {
     top: 0;
     left: 0;
     bottom: 0;
-    width: 240px;
+    width: calc(240px + var(--safe-left));
     height: 100dvh;
     z-index: var(--z-nav);
     display: flex;
     flex-direction: column;
     gap: var(--s3);
-    padding: var(--s4) var(--s3);
+    padding:
+      calc(var(--s4) + var(--safe-top))
+      var(--s3)
+      calc(var(--s4) + var(--safe-bottom))
+      calc(var(--s3) + var(--safe-left));
     background: var(--panel-2);
     border-right: var(--bw) solid var(--ink);
     overflow-y: auto;
@@ -1354,7 +1358,11 @@ svg {
   }
 
   .px-main {
-    padding: var(--s5) var(--s6);
+    padding:
+      calc(var(--s5) + var(--safe-top))
+      calc(var(--s6) + var(--safe-right))
+      calc(var(--s5) + var(--safe-bottom))
+      var(--s6);
   }
 
   .px-desktop-header {
@@ -4614,6 +4622,73 @@ body.px-kbd-open .px-savings-action-bar {
   align-items: center;
   gap: var(--s2);
   font: 18px/1.1 var(--font-body);
+}
+
+/* ==========================================================================
+   Fase 6: Kartu Pasang PWA & Mode Standalone
+   ========================================================================== */
+
+.px-install-steps {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+}
+
+.px-install-step {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  min-height: 44px;
+  padding: var(--s2) var(--s3);
+  background: var(--bg-deep);
+  border: 2px solid var(--lav);
+  font: 20px/1.25 var(--font-body);
+  color: var(--text);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.px-install-step__num {
+  font: 10px/1.2 var(--font-display);
+  color: var(--gold);
+  flex-shrink: 0;
+}
+
+/* Cegah pull-to-refresh tidak sengaja pada layar Timer Fokus dan Game 3D */
+[data-px-timer-screen],
+.px-timer-console,
+.px-game-shell,
+.px-game-stage,
+html:has([data-px-timer-screen]),
+body:has([data-px-timer-screen]),
+html:has(.px-game-shell),
+body:has(.px-game-shell) {
+  overscroll-behavior-y: contain;
+}
+
+html.is-standalone [data-px-install-card] {
+  display: none !important;
+}
+
+@media (display-mode: standalone) {
+  [data-px-install-card] {
+    display: none !important;
+  }
+
+  html,
+  body {
+    overscroll-behavior-x: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .px-mobile-header,
+  .px-bottom-nav,
+  .px-sidebar {
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
 }
 
 /* Reduced motion */

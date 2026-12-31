@@ -1,7 +1,7 @@
 <x-layouts.app title="Detail Tugas">
     <div class="d-flex flex-column gap-4">
         <div class="d-flex flex-wrap justify-content-between gap-2">
-            <x-px.button :href="route('tasks.index')" variant="ghost">Kembali ke daftar</x-px.button>
+            <x-px.button :href="route('tasks.index')" variant="ghost" icon="arrow-left">Kembali ke daftar</x-px.button>
 
             @if ($canEdit)
                 <x-px.button :href="route('tasks.edit', $task)" variant="lav">Edit tugas</x-px.button>

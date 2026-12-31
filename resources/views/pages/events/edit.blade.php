@@ -15,7 +15,7 @@
 <x-layouts.app title="Ubah Agenda">
     <div class="d-flex flex-column gap-4">
         <div class="px-actions-split">
-            <x-px.button :href="route('schedules.index', ['tab' => 'agenda'])" variant="ghost">
+            <x-px.button :href="route('schedules.index', ['tab' => 'agenda'])" variant="ghost" icon="arrow-left">
                 Kembali ke agenda
             </x-px.button>
 
