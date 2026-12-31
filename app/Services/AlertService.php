@@ -6,6 +6,7 @@ use App\Models\FocusSession;
 use App\Models\Message;
 use App\Models\Task;
 use App\Models\User;
+use App\Services\Notifications\PushNotifier;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -126,7 +127,7 @@ class AlertService
 
         RateLimiter::hit($rateKey, self::RATE_DECAY_SECONDS);
 
-        return Message::create([
+        $alert = Message::create([
             'sender_id' => $from->getKey(),
             'receiver_id' => $partner->getKey(),
             'body' => $body,
@@ -137,6 +138,10 @@ class AlertService
             'reply_code' => null,
             'read_at' => null,
         ]);
+
+        app(PushNotifier::class)->dispatchAlertAfterResponse($alert);
+
+        return $alert;
     }
 
     public function isInFocusPhase(User $user): bool

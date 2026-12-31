@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Message;
 use App\Models\User;
+use App\Services\Notifications\PushNotifier;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
@@ -80,12 +81,16 @@ class MessageService
 
         RateLimiter::hit($rateKey, self::RATE_DECAY_SECONDS);
 
-        return Message::create([
+        $message = Message::create([
             'sender_id' => $sender->getKey(),
             'receiver_id' => $partner->getKey(),
             'body' => trim($body),
             'kind' => Message::KIND_MESSAGE,
         ]);
+
+        app(PushNotifier::class)->dispatchMessageAfterResponse($message);
+
+        return $message;
     }
 
     /**
